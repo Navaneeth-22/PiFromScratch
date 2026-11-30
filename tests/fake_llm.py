@@ -1,0 +1,136 @@
+"""A scripted, OpenAI-compatible HTTP server for tests.
+
+The agent talks to it through the real ``openai`` SDK over real HTTP (both
+streaming and non-streaming), so tests exercise the same code paths as a
+real provider: no API key, no network, no cost, fully deterministic.
+
+Each request pops the next reply from the script. A reply is a dict:
+    {"content": "text"}
+    {"tool_calls": [{"name": "read_file", "arguments": {"path": "x"}}], "content": "optional"}
+    {"reasoning": "thinking text", "content": "..."}
+or a function ``(request_body) -> dict`` for replies that depend on the request.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Callable
+
+Reply = dict | Callable[[dict], dict]
+
+
+class FakeLLM:
+    def __init__(self, script: list[Reply] | None = None) -> None:
+        self.script: list[Reply] = list(script or [])
+        self.requests: list[dict] = []
+        self._lock = threading.Lock()
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler_class())
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self._server.server_port}/v1"
+
+    def start(self) -> FakeLLM:
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._server.shutdown()
+        self._server.server_close()
+
+    def add(self, *replies: Reply) -> None:
+        with self._lock:
+            self.script.extend(replies)
+
+    def _next_reply(self, body: dict) -> dict:
+        with self._lock:
+            self.requests.append(body)
+            if not self.script:
+                return {"content": "(fake LLM: script exhausted)"}
+            reply = self.script.pop(0)
+        return reply(body) if callable(reply) else reply
+
+    def _handler_class(self):
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args: Any) -> None:  # keep test output quiet
+                pass
+
+            def do_POST(self) -> None:  # noqa: N802
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                reply = fake._next_reply(body)
+                if body.get("stream"):
+                    self._stream(body, reply)
+                else:
+                    self._json(body, reply)
+
+            def _tool_calls(self, reply: dict) -> list[dict]:
+                return [
+                    {
+                        "id": tc.get("id", f"call_{i}_{int(time.time() * 1000) % 100000}"),
+                        "type": "function",
+                        "function": {"name": tc["name"], "arguments": json.dumps(tc.get("arguments", {}))},
+                    }
+                    for i, tc in enumerate(reply.get("tool_calls", []))
+                ]
+
+            def _json(self, body: dict, reply: dict) -> None:
+                tool_calls = self._tool_calls(reply)
+                message: dict = {"role": "assistant", "content": reply.get("content")}
+                if tool_calls:
+                    message["tool_calls"] = tool_calls
+                if reply.get("reasoning"):
+                    message["reasoning"] = reply["reasoning"]
+                payload = {
+                    "id": "chatcmpl-fake",
+                    "object": "chat.completion",
+                    "created": int(time.time()),
+                    "model": body.get("model", "fake"),
+                    "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls" if tool_calls else "stop"}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120},
+                }
+                data = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def _stream(self, body: dict, reply: dict) -> None:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+
+                def send(delta: dict, finish: str | None = None) -> None:
+                    chunk = {
+                        "id": "chatcmpl-fake",
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": body.get("model", "fake"),
+                        "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
+                    }
+                    self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+                    self.wfile.flush()
+
+                send({"role": "assistant"})
+                if reply.get("reasoning"):
+                    send({"reasoning": reply["reasoning"]})
+                content = reply.get("content") or ""
+                for i in range(0, len(content), 7):  # split text into small deltas
+                    send({"content": content[i : i + 7]})
+                # Tool calls stream in fragments too: id + name first, then arguments in pieces.
+                for index, tc in enumerate(self._tool_calls(reply)):
+                    send({"tool_calls": [{"index": index, "id": tc["id"], "type": "function", "function": {"name": tc["function"]["name"], "arguments": ""}}]})
+                    args = tc["function"]["arguments"]
+                    for i in range(0, len(args), 5):
+                        send({"tool_calls": [{"index": index, "function": {"arguments": args[i : i + 5]}}]})
+                send({}, finish="tool_calls" if reply.get("tool_calls") else "stop")
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+
+        return Handler
