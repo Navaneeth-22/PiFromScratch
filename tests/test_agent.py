@@ -112,7 +112,10 @@ def test_compression_keeps_tool_pairs_and_recent_turns(fake_llm, cfg):
     fake_llm.add({"content": "- user is building a todo app\n- created todo.py"})
     from openai import OpenAI
 
-    comp = ContextCompressor(OpenAI(base_url=fake_llm.base_url, api_key="x"), "m", context_limit=1000, keep_recent=4)
+    from hermes_lite.resilience import Endpoint, ResilientLLM
+
+    llm = ResilientLLM([Endpoint("fake", OpenAI(base_url=fake_llm.base_url, api_key="x", max_retries=0), "m")])
+    comp = ContextCompressor(llm, context_limit=1000, keep_recent=4)
     msgs = [{"role": "system", "content": "sys"}, {"role": "user", "content": "build a todo app"}]
     for i in range(6):
         msgs += [

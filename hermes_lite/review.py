@@ -77,6 +77,7 @@ def run_review(parent: AIAgent) -> list[str]:
     fork = AIAgent(
         replace(parent.cfg, max_iterations=min(parent.cfg.max_iterations, 8)),  # a copy: don't touch the parent's config
         client=parent.client,
+        llm=parent.llm,
         toolsets=parent.toolsets,  # same tool *definitions* as the parent -> same cached prefix
         allowed_tools=REVIEW_TOOLS,  # ...but only these may actually run
         memory=parent.memory,
@@ -89,7 +90,11 @@ def run_review(parent: AIAgent) -> list[str]:
         stream=False,
     )
     fork.messages = [dict(m) for m in parent.messages]  # snapshot; parent keeps going independently
-    fork.run_conversation(REVIEW_PROMPT)
+    from hermes_lite.tracing import get_tracer
+
+    with get_tracer().span("agent.review", parent_session_id=parent.session_id) as span:
+        fork.run_conversation(REVIEW_PROMPT)
+        span.set(writes=len(notices))
     return notices
 
 

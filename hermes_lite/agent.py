@@ -29,13 +29,15 @@ from openai import OpenAI
 from hermes_lite import tools as _tools  # noqa: F401  (importing registers every tool)
 from hermes_lite.compression import ContextCompressor
 from hermes_lite.config import Config, make_client
-from hermes_lite.llm import Completion, complete
+from hermes_lite.llm import Completion
 from hermes_lite.memory import MemoryStore
 from hermes_lite.prompt_builder import build_system_prompt
+from hermes_lite.resilience import ResilientLLM
 from hermes_lite.review import review_in_background, run_review, should_review
 from hermes_lite.sessions import SessionDB
 from hermes_lite.skills import SkillStore
 from hermes_lite.tools.registry import ToolContext, registry
+from hermes_lite.tracing import get_tracer
 
 DEFAULT_TOOLSETS = ["terminal", "file", "memory", "skills", "session_search", "delegation"]
 
@@ -59,6 +61,7 @@ class AIAgent:
         self,
         cfg: Config,
         client: OpenAI | None = None,
+        llm: ResilientLLM | None = None,
         toolsets: list[str] | None = None,
         allowed_tools: list[str] | None = None,
         memory: MemoryStore | None = None,
@@ -74,7 +77,9 @@ class AIAgent:
         stream: bool | None = None,
     ) -> None:
         self.cfg = cfg
-        self.client = client or make_client(cfg)
+        self.client = client or make_client(cfg, max_retries=0)
+        # All model calls go through ResilientLLM: retries, fallback providers, tracing (lessons 15-16).
+        self.llm = llm or ResilientLLM.from_config(cfg, self.client)
         self.toolsets = toolsets or DEFAULT_TOOLSETS
         self.memory, self.skills, self.sessions = memory, skills, sessions
         self.callbacks = callbacks or AgentCallbacks()
@@ -103,10 +108,11 @@ class AIAgent:
             cfg.home, self.ctx.cwd, self.allowed_tools, memory, skills
         )
         self.messages: list[dict] = [{"role": "system", "content": self.system_prompt}]
-        self.compressor = ContextCompressor(self.client, cfg.model, cfg.context_limit)
+        self.compressor = ContextCompressor(self.llm, cfg.context_limit)
         self.turns = 0
         self.last_prompt_tokens: int | None = None
         self.review_thread: threading.Thread | None = None
+        self.last_trace_id: str | None = None
 
     # ---- conversation state -------------------------------------------------
     def _append(self, message: dict) -> None:
@@ -142,9 +148,7 @@ class AIAgent:
 
     # ---- the loop -----------------------------------------------------------
     def _call_model(self, with_tools: bool = True) -> Completion:
-        return complete(
-            self.client,
-            self.cfg.model,
+        return self.llm.complete(
             self.messages,
             tools=self.tool_defs if with_tools else None,
             stream=self.stream,
@@ -153,14 +157,26 @@ class AIAgent:
         )
 
     def run_conversation(self, user_message: str) -> str:
+        with get_tracer().span("agent.turn", session_id=self.session_id, turn=self.turns + 1, model=self.cfg.model) as span:
+            final = self._run_turn(user_message)
+            span.set(iterations=self._iterations, tool_calls=self._tool_calls_this_turn, answer_chars=len(final or ""))
+            self.last_trace_id = span.trace_id
+        self._after_turn(self._tool_calls_this_turn)
+        return final
+
+    def _run_turn(self, user_message: str) -> str:
         self._append({"role": "user", "content": user_message})
-        tool_calls_this_turn = 0
+        self._iterations = self._tool_calls_this_turn = 0
         final = ""
 
+        tracer = get_tracer()
         for _ in range(self.cfg.max_iterations):
+            self._iterations += 1
             if self.compressor.should_compress(self.messages, self.last_prompt_tokens):
                 before = len(self.messages)
-                self.messages = self.compressor.compress(self.messages)
+                with tracer.span("context.compress", messages_before=before) as cspan:
+                    self.messages = self.compressor.compress(self.messages)
+                    cspan.set(messages_after=len(self.messages))
                 if len(self.messages) < before:
                     self.callbacks.on_notice(f"🗜  Compressed context: {before} -> {len(self.messages)} messages")
 
@@ -175,10 +191,15 @@ class AIAgent:
             for call in completion.tool_calls:
                 name, args = call["function"]["name"], call["function"]["arguments"]
                 self.callbacks.on_tool_start(name, args)
-                result = registry.dispatch(name, args, self.ctx, allowed=self.allowed_tools)
+                with tracer.span(f"tool.{name}", **{"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}) as tspan:
+                    result = registry.dispatch(name, args, self.ctx, allowed=self.allowed_tools)
+                    is_error = result.startswith('{"error"') or '"success": false' in result
+                    tspan.set(args_chars=len(args), result_chars=len(result), is_error=is_error)
+                    if is_error:
+                        tspan.status = "error"
                 self.callbacks.on_tool_end(name, args, result)
                 self._append({"role": "tool", "tool_call_id": call["id"], "content": result})
-                tool_calls_this_turn += 1
+                self._tool_calls_this_turn += 1
         else:
             # Out of iterations: ask for a status report instead of stopping mid-thought.
             self._append(
@@ -190,7 +211,6 @@ class AIAgent:
             final = completion.content
 
         self.turns += 1
-        self._after_turn(tool_calls_this_turn)
         return final
 
     def _after_turn(self, tool_calls_this_turn: int) -> None:
@@ -211,6 +231,7 @@ class AIAgent:
         return AIAgent(
             replace(self.cfg, max_iterations=min(self.cfg.max_iterations, 30)),
             client=self.client,
+            llm=self.llm,
             toolsets=child_toolsets,
             memory=self.memory,
             skills=self.skills,

@@ -8,6 +8,7 @@ Each request pops the next reply from the script. A reply is a dict:
     {"content": "text"}
     {"tool_calls": [{"name": "read_file", "arguments": {"path": "x"}}], "content": "optional"}
     {"reasoning": "thinking text", "content": "..."}
+    {"error": 429, "retry_after": 0.05}     an HTTP error (rate limit, 500, ...)
 or a function ``(request_body) -> dict`` for replies that depend on the request.
 """
 
@@ -64,10 +65,22 @@ class FakeLLM:
             def do_POST(self) -> None:  # noqa: N802
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 reply = fake._next_reply(body)
-                if body.get("stream"):
+                if "error" in reply:
+                    self._error(reply)
+                elif body.get("stream"):
                     self._stream(body, reply)
                 else:
                     self._json(body, reply)
+
+            def _error(self, reply: dict) -> None:
+                data = json.dumps({"error": {"message": reply.get("message", f"fake error {reply['error']}"), "type": "fake"}}).encode()
+                self.send_response(int(reply["error"]))
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                if "retry_after" in reply:
+                    self.send_header("Retry-After", str(reply["retry_after"]))
+                self.end_headers()
+                self.wfile.write(data)
 
             def _tool_calls(self, reply: dict) -> list[dict]:
                 return [
@@ -130,6 +143,11 @@ class FakeLLM:
                     for i in range(0, len(args), 5):
                         send({"tool_calls": [{"index": index, "function": {"arguments": args[i : i + 5]}}]})
                 send({}, finish="tool_calls" if reply.get("tool_calls") else "stop")
+                if (body.get("stream_options") or {}).get("include_usage"):
+                    usage = {"id": "chatcmpl-fake", "object": "chat.completion.chunk", "created": int(time.time()),
+                             "model": body.get("model", "fake"), "choices": [],
+                             "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}}
+                    self.wfile.write(f"data: {json.dumps(usage)}\n\n".encode())
                 self.wfile.write(b"data: [DONE]\n\n")
                 self.wfile.flush()
 

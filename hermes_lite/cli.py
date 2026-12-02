@@ -24,6 +24,7 @@ from hermes_lite.memory import MemoryStore
 from hermes_lite.sessions import SessionDB
 from hermes_lite.skills import SkillError, SkillStore
 from hermes_lite.tools.registry import registry
+from hermes_lite.tracing import JSONLExporter, get_tracer, load_spans, render_trace
 
 DIM, CYAN, YELLOW, GREEN, RED, BOLD, RESET = "\033[2m", "\033[36m", "\033[33m", "\033[32m", "\033[31m", "\033[1m", "\033[0m"
 TOOL_ICONS = {
@@ -38,6 +39,7 @@ HELP = """Commands:
   /sessions         list recent sessions
   /resume <id>      continue a past session
   /tools            list the agent's tools
+  /trace            show the trace of the last turn (model calls, tools, tokens, timings)
   /help             this help
   /quit             exit (Ctrl+D works too)
   /<skill> [task]   load a skill and run a task with it
@@ -198,6 +200,12 @@ def interactive(agent: AIAgent, sessions: SessionDB, display: Display, make_agen
                     print(agent.memory.render_block("memory") + "\n\n" + agent.memory.render_block("user"))
             elif cmd == "/skills":
                 print(agent.skills.index() if agent.skills else "Skills are disabled.")
+            elif cmd == "/trace":
+                if agent.last_trace_id and agent.cfg:
+                    spans = [x for x in load_spans(agent.cfg.home / "traces") if x["trace_id"] == agent.last_trace_id]
+                    print(render_trace(spans) if spans else "No trace recorded.")
+                else:
+                    print("No turn has run yet.")
             elif cmd == "/tools":
                 print(", ".join(agent.allowed_tools))
             elif cmd == "/sessions":
@@ -235,6 +243,7 @@ def main(argv: list[str] | None = None) -> None:
     if unknown:
         raise SystemExit(f"Unknown toolset(s): {', '.join(sorted(unknown))}. Available: {', '.join(registry.toolsets())}")
 
+    get_tracer().add_exporter(JSONLExporter(cfg.home / "traces"))  # every span -> ~/.hermes-lite/traces/DATE.jsonl
     memory = MemoryStore(cfg.home)
     skills = SkillStore(cfg.home, bundled=Path(__file__).parent / "bundled_skills")
     sessions = SessionDB(cfg.home / "state.db")

@@ -14,6 +14,7 @@ are stored with source='subagent' so you can inspect them afterwards.
 
 from __future__ import annotations
 
+import contextvars
 from concurrent.futures import ThreadPoolExecutor
 
 from hermes_lite.tools.registry import ToolContext, registry
@@ -77,6 +78,9 @@ def delegate_task(tasks: list[dict], ctx: ToolContext, toolsets: list[str] | Non
         except Exception as exc:  # noqa: BLE001
             return {"goal": goal, "status": "failed", "error": f"{type(exc).__name__}: {exc}"}
 
+    # Tracing context lives in contextvars, which new threads don't inherit. Copy it per task
+    # so each subagent's spans nest under this tool call in the trace (lesson 16).
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
-        results = list(pool.map(run, tasks))
+        futures = [pool.submit(contextvars.copy_context().run, run, task) for task in tasks]
+        results = [f.result() for f in futures]
     return {"results": results}

@@ -13,9 +13,11 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Callable
 
+import openai
 from openai import OpenAI
 
 TextCallback = Callable[[str], None]
+_NO_STREAM_USAGE: set[str] = set()  # base URLs that rejected stream_options
 
 
 @dataclass
@@ -86,9 +88,22 @@ def complete(
         return result
 
     # ---- streaming --------------------------------------------------------
+    # Ask for a final usage chunk (token counts); remember servers that reject the option.
+    base = str(client.base_url)
+    if base not in _NO_STREAM_USAGE:
+        kwargs["stream_options"] = {"include_usage": True}
+    try:
+        chunks = client.chat.completions.create(**kwargs, stream=True)
+    except openai.BadRequestError as exc:
+        if "stream_options" not in kwargs or "stream" not in str(exc).lower():
+            raise
+        _NO_STREAM_USAGE.add(base)
+        kwargs.pop("stream_options")
+        chunks = client.chat.completions.create(**kwargs, stream=True)
+
     result = Completion()
     partial_calls: dict[int, dict] = {}  # index -> {"id", "name", "arguments"}
-    for chunk in client.chat.completions.create(**kwargs, stream=True):
+    for chunk in chunks:
         if getattr(chunk, "usage", None):
             result.prompt_tokens = chunk.usage.prompt_tokens
             result.completion_tokens = chunk.usage.completion_tokens

@@ -117,5 +117,6 @@ def load_config() -> Config:
     )
 
 
-def make_client(cfg: Config) -> OpenAI:
-    return OpenAI(base_url=cfg.base_url, api_key=cfg.api_key, max_retries=3)
+def make_client(cfg: Config, max_retries: int = 3) -> OpenAI:
+    """max_retries=0 when ResilientLLM does the retrying (lesson 15), so retries don't multiply."""
+    return OpenAI(base_url=cfg.base_url, api_key=cfg.api_key, max_retries=max_retries, timeout=120)

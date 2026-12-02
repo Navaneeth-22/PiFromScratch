@@ -22,9 +22,7 @@ from __future__ import annotations
 
 import json
 
-from openai import OpenAI
-
-from hermes_lite.llm import complete, estimate_tokens
+from hermes_lite.llm import estimate_tokens
 
 SUMMARY_SYSTEM = "You compress conversations into working notes for an AI agent that will continue the work."
 SUMMARY_INSTRUCTIONS = """Summarize the conversation transcript below so the agent can continue \
@@ -58,9 +56,8 @@ def render_transcript(messages: list[dict], max_tool_chars: int = 1500) -> str:
 
 
 class ContextCompressor:
-    def __init__(self, client: OpenAI, model: str, context_limit: int, threshold: float = 0.8, keep_recent: int = 10):
-        self.client = client
-        self.model = model
+    def __init__(self, llm, context_limit: int, threshold: float = 0.8, keep_recent: int = 10):
+        self.llm = llm  # anything with .complete(messages) -> Completion (ResilientLLM)
         self.context_limit = context_limit
         self.threshold = threshold
         self.keep_recent = keep_recent
@@ -85,14 +82,11 @@ class ContextCompressor:
         system, middle, tail = messages[0], messages[1:cut], messages[cut:]
         first_request = next((m["content"] for m in middle if m["role"] == "user" and m.get("content")), "")
 
-        summary = complete(
-            self.client,
-            self.model,
+        summary = self.llm.complete(
             [
                 {"role": "system", "content": SUMMARY_SYSTEM},
                 {"role": "user", "content": SUMMARY_INSTRUCTIONS + render_transcript(middle)},
             ],
-            stream=False,
         ).content.strip()
 
         self.compressions += 1
