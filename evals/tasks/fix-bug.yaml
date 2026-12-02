@@ -1,0 +1,22 @@
+id: fix-off-by-one
+tags: [coding, debugging]
+files:
+  stats.py: |
+    def average(xs):
+        total = 0
+        for i in range(len(xs) - 1):
+            total += xs[i]
+        return total / len(xs)
+  test_stats.py: |
+    from stats import average
+
+    def test_average():
+        assert average([2, 4, 6]) == 4
+        assert average([5]) == 5
+prompt: The tests in test_stats.py fail. Find and fix the bug in stats.py without changing the tests.
+checks:
+  - type: command
+    run: python3 -c "import test_stats; test_stats.test_average()"
+  - type: file_contains
+    path: test_stats.py
+    text: "assert average([2, 4, 6]) == 4"

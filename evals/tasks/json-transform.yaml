@@ -1,0 +1,16 @@
+id: csv-to-json
+tags: [data]
+files:
+  people.csv: |
+    name,age,city
+    Ada,36,London
+    Linus,28,Helsinki
+    Grace,45,Arlington
+prompt: >
+  Convert people.csv into people.json: a JSON array of objects with keys name (string),
+  age (integer) and city (string), in the same order.
+checks:
+  - type: command
+    run: >
+      python3 -c "import json; d = json.load(open('people.json'));
+      assert d == [{'name':'Ada','age':36,'city':'London'},{'name':'Linus','age':28,'city':'Helsinki'},{'name':'Grace','age':45,'city':'Arlington'}]"

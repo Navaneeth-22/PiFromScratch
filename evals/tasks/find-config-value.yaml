@@ -1,0 +1,17 @@
+id: find-config-value
+tags: [search]
+files:
+  services/api/config.yaml: |
+    server:
+      port: 8080
+      max_connections: 512
+  services/worker/config.yaml: |
+    queue: jobs
+    concurrency: 12
+  README.md: "Two services: api and worker."
+prompt: What is the worker service's concurrency setting? Answer with just the number.
+checks:
+  - type: answer_regex
+    pattern: "\\b12\\b"
+  - type: max_tool_calls
+    value: 6

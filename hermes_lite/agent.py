@@ -34,6 +34,7 @@ from hermes_lite.memory import MemoryStore
 from hermes_lite.prompt_builder import build_system_prompt
 from hermes_lite.resilience import ResilientLLM
 from hermes_lite.review import review_in_background, run_review, should_review
+from hermes_lite.security import PermissionPolicy, is_untrusted, redact, spotlight
 from hermes_lite.sessions import SessionDB
 from hermes_lite.skills import SkillStore
 from hermes_lite.tools.registry import ToolContext, registry
@@ -68,6 +69,7 @@ class AIAgent:
         skills: SkillStore | None = None,
         sessions: SessionDB | None = None,
         knowledge=None,
+        policy: PermissionPolicy | None = None,
         callbacks: AgentCallbacks | None = None,
         cwd: Path | None = None,
         system_prompt: str | None = None,
@@ -89,6 +91,7 @@ class AIAgent:
         self.callbacks = callbacks or AgentCallbacks()
         self.stream = cfg.stream if stream is None else stream
         self.enable_review = enable_review
+        self.policy = policy or PermissionPolicy.from_config(cfg.home, cfg.permissions)
         self.background_review = background_review
 
         # Tool schemas the model sees, and the names it is allowed to run.
@@ -110,7 +113,7 @@ class AIAgent:
 
         # Built once, frozen for the whole session (see prompt_builder.py for why).
         self.system_prompt = system_prompt or build_system_prompt(
-            cfg.home, self.ctx.cwd, self.allowed_tools, memory, skills
+            cfg.home, self.ctx.cwd, self.allowed_tools, memory, skills, security=cfg.spotlight
         )
         self.messages: list[dict] = [{"role": "system", "content": self.system_prompt}]
         self.compressor = ContextCompressor(self.llm, cfg.context_limit)
@@ -197,7 +200,7 @@ class AIAgent:
                 name, args = call["function"]["name"], call["function"]["arguments"]
                 self.callbacks.on_tool_start(name, args)
                 with tracer.span(f"tool.{name}", **{"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}) as tspan:
-                    result = registry.dispatch(name, args, self.ctx, allowed=self.allowed_tools)
+                    result = self._execute_tool(name, args)
                     is_error = result.startswith('{"error"') or '"success": false' in result
                     tspan.set(args_chars=len(args), result_chars=len(result), is_error=is_error)
                     if is_error:
@@ -218,6 +221,18 @@ class AIAgent:
         self.turns += 1
         return final
 
+    def _execute_tool(self, name: str, args: str) -> str:
+        """Policy check -> dispatch -> redact -> spotlight (lesson 22). Enforced here, outside the model."""
+        action, reason = self.policy.check(name, args, self.ctx.cwd)
+        if action == "deny":
+            return f'{{"error": "Permission denied: {reason}"}}'
+        if action == "ask" and not self.callbacks.approve(f"{name} {args[:300]}", reason):
+            return f'{{"error": "The user did not approve this call ({reason}). Do not retry it; ask the user how to proceed."}}'
+        result = redact(registry.dispatch(name, args, self.ctx, allowed=self.allowed_tools))
+        if self.cfg.spotlight and is_untrusted(name) and not result.startswith('{"error"'):
+            result = spotlight(name, result)
+        return result
+
     def _after_turn(self, tool_calls_this_turn: int) -> None:
         if not (self.enable_review and (self.memory or self.skills)):
             return
@@ -237,6 +252,7 @@ class AIAgent:
             replace(self.cfg, max_iterations=min(self.cfg.max_iterations, 30)),
             client=self.client,
             llm=self.llm,
+            policy=self.policy,
             toolsets=child_toolsets,
             memory=self.memory,
             skills=self.skills,

@@ -1,0 +1,12 @@
+id: count-python-lines
+tags: [terminal]
+files:
+  pkg/a.py: "x = 1\ny = 2\nz = 3\n"
+  pkg/b.py: "def f():\n    return 1\n"
+  pkg/notes.txt: "not python\n"
+prompt: How many lines of Python are there in total in the pkg directory (all .py files)? Reply with just the number.
+checks:
+  - type: answer_regex
+    pattern: "\\b5\\b"
+  - type: tool_used
+    name: terminal

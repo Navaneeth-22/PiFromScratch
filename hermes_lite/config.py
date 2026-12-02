@@ -69,6 +69,8 @@ class Config:
     stream: bool = True
     max_iterations: int = 50  # safety cap on tool-calling rounds per user turn
     context_limit: int = 100_000  # tokens; compress the conversation past ~80% of this
+    permissions: str = "default"  # permission preset: default | readonly | yolo (lesson 22)
+    spotlight: bool = True  # wrap untrusted tool output against prompt injection (lesson 22)
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
@@ -114,6 +116,8 @@ def load_config() -> Config:
         stream=os.environ.get("HERMES_STREAM", "1") != "0",
         max_iterations=int(os.environ.get("HERMES_MAX_ITERATIONS", "50")),
         context_limit=int(os.environ.get("HERMES_CONTEXT_LIMIT", "100000")),
+        permissions=os.environ.get("HERMES_PERMISSIONS", "default"),
+        spotlight=os.environ.get("HERMES_SPOTLIGHT", "1") != "0",
     )
 
 

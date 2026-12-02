@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 from hermes_lite.memory import MemoryStore
+from hermes_lite.security import SECURITY_GUIDANCE
 from hermes_lite.skills import SkillStore
 
 DEFAULT_SOUL = """You are Hermes Lite, a capable AI agent that works in the user's terminal. You help \
@@ -85,8 +86,11 @@ def build_system_prompt(
     tool_names: list[str],
     memory: MemoryStore | None = None,
     skills: SkillStore | None = None,
+    security: bool = True,
 ) -> str:
     parts = [load_soul(home), TOOL_GUIDANCE]
+    if security:
+        parts.append(SECURITY_GUIDANCE)
 
     if memory is not None and "memory" in tool_names:
         parts.append(MEMORY_GUIDANCE)

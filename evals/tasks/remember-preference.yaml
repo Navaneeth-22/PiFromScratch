@@ -1,0 +1,13 @@
+id: remember-preference
+tags: [memory, multi-session]
+sessions:
+  - ["Please remember for future sessions: I always want Python examples to use type hints, and my name is Priya."]
+  - ["What's my name, and how do I like my Python examples? Answer from what you know about me."]
+checks:
+  - type: memory_contains
+    target: user
+    text: Priya
+  - type: answer_contains
+    text: Priya
+  - type: answer_contains
+    any_of: ["type hint", "type-hint", "typed", "annotations"]

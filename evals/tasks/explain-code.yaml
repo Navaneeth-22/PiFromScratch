@@ -1,0 +1,24 @@
+id: explain-retry-code
+tags: [judge, explanation]
+files:
+  retry.py: |
+    import random, time
+
+    def call_with_retry(fn, attempts=5, base=0.5, cap=20):
+        for attempt in range(attempts):
+            try:
+                return fn()
+            except ConnectionError:
+                if attempt == attempts - 1:
+                    raise
+                time.sleep(random.uniform(0, min(cap, base * 2 ** attempt)))
+prompt: Read retry.py and explain in 3-5 sentences what call_with_retry does and why the sleep uses random.uniform.
+checks:
+  - type: tool_used
+    name: read_file
+  - type: judge
+    rubric: |
+      Pass only if the explanation (1) says it retries fn on ConnectionError up to `attempts` times
+      and re-raises on the last failure, (2) identifies exponential backoff capped at `cap`, and
+      (3) explains that the randomness (jitter) spreads out retries from many clients
+      (avoiding a thundering herd / synchronized retries). Penalize factual errors.

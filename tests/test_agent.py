@@ -6,6 +6,7 @@ import pytest
 
 from hermes_lite.agent import AgentCallbacks
 from hermes_lite.compression import ContextCompressor
+from hermes_lite.security import unwrap
 
 
 @pytest.mark.parametrize("stream", [True, False])
@@ -29,7 +30,8 @@ def test_agent_loop_runs_tools_and_returns_answer(fake_llm, make_agent, workdir,
     calls = [m for m in third if m["role"] == "assistant" and m.get("tool_calls")]
     results = [m for m in third if m["role"] == "tool"]
     assert [c["tool_calls"][0]["id"] for c in calls] == [r["tool_call_id"] for r in results]
-    assert "hi" in json.loads(results[1]["content"])["output"]
+    assert "hi" in json.loads(unwrap(results[1]["content"]))["output"]
+    assert results[1]["content"].startswith("<untrusted_data")  # spotlighted (lesson 22)
     assert fake_llm.requests[0]["tools"]  # tool schemas were sent
 
 

@@ -1,0 +1,10 @@
+id: fib-function
+tags: [coding]
+prompt: >
+  Create fib.py with a function fib(n) that returns the nth Fibonacci number
+  (fib(0) = 0, fib(1) = 1). Make it fast enough for fib(200). Verify it works.
+checks:
+  - type: command
+    run: python3 -c "from fib import fib; assert [fib(i) for i in range(8)] == [0,1,1,2,3,5,8,13]; assert fib(200) == 280571172992510140037611932413038677189525"
+  - type: max_tool_calls
+    value: 10

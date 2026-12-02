@@ -78,6 +78,7 @@ def run_review(parent: AIAgent) -> list[str]:
         replace(parent.cfg, max_iterations=min(parent.cfg.max_iterations, 8)),  # a copy: don't touch the parent's config
         client=parent.client,
         llm=parent.llm,
+        policy=parent.policy,
         toolsets=parent.toolsets,  # same tool *definitions* as the parent -> same cached prefix
         allowed_tools=REVIEW_TOOLS,  # ...but only these may actually run
         memory=parent.memory,
