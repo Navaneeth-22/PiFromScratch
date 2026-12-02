@@ -27,6 +27,7 @@ class FakeLLM:
     def __init__(self, script: list[Reply] | None = None) -> None:
         self.script: list[Reply] = list(script or [])
         self.requests: list[dict] = []
+        self.embedding_requests: list[list[str]] = []
         self._lock = threading.Lock()
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler_class())
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
@@ -64,6 +65,8 @@ class FakeLLM:
 
             def do_POST(self) -> None:  # noqa: N802
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path.endswith("/embeddings"):
+                    return self._embeddings(body)
                 reply = fake._next_reply(body)
                 if "error" in reply:
                     self._error(reply)
@@ -71,6 +74,24 @@ class FakeLLM:
                     self._stream(body, reply)
                 else:
                     self._json(body, reply)
+
+            def _embeddings(self, body: dict) -> None:
+                # Deterministic "embedding model": the hashing embedder, served over HTTP.
+                from hermes_lite.rag.embeddings import HashingEmbedder
+
+                texts = body["input"] if isinstance(body["input"], list) else [body["input"]]
+                fake.embedding_requests.append(texts)
+                vectors = HashingEmbedder(64).embed(texts)
+                data = json.dumps({
+                    "object": "list", "model": body.get("model"),
+                    "data": [{"object": "embedding", "index": i, "embedding": v.tolist()} for i, v in enumerate(vectors)],
+                    "usage": {"prompt_tokens": 1, "total_tokens": 1},
+                }).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
 
             def _error(self, reply: dict) -> None:
                 data = json.dumps({"error": {"message": reply.get("message", f"fake error {reply['error']}"), "type": "fake"}}).encode()

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Callable
 if TYPE_CHECKING:
     from hermes_lite.config import Config
     from hermes_lite.memory import MemoryStore
+    from hermes_lite.rag.knowledge import KnowledgeBase
     from hermes_lite.sessions import SessionDB
     from hermes_lite.skills import SkillStore
 
@@ -36,6 +37,7 @@ class ToolContext:
     skills: SkillStore | None = None
     sessions: SessionDB | None = None
     session_id: str | None = None
+    knowledge: KnowledgeBase | None = None
     # Asked before running a dangerous terminal command. Return True to allow.
     approve: Callable[[str, str], bool] = lambda command, reason: False
     # Lets tools such as delegate_task build new agents. Set by AIAgent.

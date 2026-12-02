@@ -83,6 +83,7 @@ def run_review(parent: AIAgent) -> list[str]:
         memory=parent.memory,
         skills=parent.skills,
         sessions=None,  # the review isn't a conversation worth storing
+        knowledge=parent.ctx.knowledge,  # keep the same tool list as the parent
         callbacks=AgentCallbacks(on_tool_end=on_tool_end),
         cwd=parent.ctx.cwd,
         system_prompt=parent.system_prompt,

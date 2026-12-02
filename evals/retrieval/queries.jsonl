@@ -1,0 +1,24 @@
+{"query": "how long should my agent wait after the server says it's rate limited", "relevant": ["15-resilience.md"]}
+{"query": "stop sending traffic to a provider that keeps failing", "relevant": ["15-resilience.md"]}
+{"query": "why are the first tokens slow but later ones fast", "relevant": ["13-llm-internals.md"]}
+{"query": "memory needed per concurrent sequence for long context", "relevant": ["13-llm-internals.md"]}
+{"query": "make the model return JSON that matches my schema", "relevant": ["14-structured-outputs.md"]}
+{"query": "constrained decoding token masking", "relevant": ["14-structured-outputs.md", "13-llm-internals.md"]}
+{"query": "follow a request across threads and see timings of each step", "relevant": ["16-observability.md"]}
+{"query": "contextvars copy_context thread pool", "relevant": ["16-observability.md"]}
+{"query": "agent forgets things between conversations", "relevant": ["06-memory.md", "08-sessions.md"]}
+{"query": "USER.md character limit consolidate entries", "relevant": ["06-memory.md"]}
+{"query": "reusable step by step procedures the agent writes itself", "relevant": ["07-skills.md", "09-learning-loop.md"]}
+{"query": "progressive disclosure of SKILL.md", "relevant": ["07-skills.md"]}
+{"query": "search old chats full text sqlite", "relevant": ["08-sessions.md"]}
+{"query": "background fork saves what it learned after the answer", "relevant": ["09-learning-loop.md"]}
+{"query": "conversation too long for the context window summarise the middle", "relevant": ["10-compression.md"]}
+{"query": "tool result must stay next to its tool call", "relevant": ["10-compression.md", "03-agent-loop.md"]}
+{"query": "hand work to helpers with a fresh context in parallel", "relevant": ["11-subagents.md"]}
+{"query": "free API keys groq gemini ollama", "relevant": ["00-setup.md"]}
+{"query": "the model asks us to run a function and we send the result back", "relevant": ["03-agent-loop.md", "04-tools.md"]}
+{"query": "block rm -rf and other risky shell commands", "relevant": ["04-tools.md"]}
+{"query": "tokenizer byte pair encoding merges", "relevant": ["13-llm-internals.md"]}
+{"query": "temperature top-p nucleus sampling", "relevant": ["13-llm-internals.md"]}
+{"query": "exponential backoff with jitter thundering herd", "relevant": ["15-resilience.md"]}
+{"query": "the API is stateless so we resend the whole history", "relevant": ["02-chat.md"]}

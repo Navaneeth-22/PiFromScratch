@@ -51,6 +51,11 @@ a skill you used was wrong or incomplete, patch it."""
 SESSION_GUIDANCE = """## Past conversations
 Use `session_search` when the user refers to earlier work or when past context would help."""
 
+KNOWLEDGE_GUIDANCE = """## Knowledge base
+The user has indexed documents you can search with `knowledge_search`. Search it before answering \
+questions about those documents, and cite the passages you used as [path:lines]. If the passages \
+don't contain the answer, say so instead of guessing."""
+
 CONTEXT_FILES = ("AGENTS.md", "HERMES.md", ".hermes.md")
 MAX_CONTEXT_FILE_CHARS = 20_000
 
@@ -94,6 +99,9 @@ def build_system_prompt(
 
     if "session_search" in tool_names:
         parts.append(SESSION_GUIDANCE)
+
+    if "knowledge_search" in tool_names:
+        parts.append(KNOWLEDGE_GUIDANCE)
 
     project = load_project_context(cwd)
     if project:

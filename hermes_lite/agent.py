@@ -39,7 +39,7 @@ from hermes_lite.skills import SkillStore
 from hermes_lite.tools.registry import ToolContext, registry
 from hermes_lite.tracing import get_tracer
 
-DEFAULT_TOOLSETS = ["terminal", "file", "memory", "skills", "session_search", "delegation"]
+DEFAULT_TOOLSETS = ["terminal", "file", "memory", "skills", "session_search", "knowledge", "delegation"]
 
 
 def _noop(*_args, **_kwargs) -> None:
@@ -67,6 +67,7 @@ class AIAgent:
         memory: MemoryStore | None = None,
         skills: SkillStore | None = None,
         sessions: SessionDB | None = None,
+        knowledge=None,
         callbacks: AgentCallbacks | None = None,
         cwd: Path | None = None,
         system_prompt: str | None = None,
@@ -80,7 +81,10 @@ class AIAgent:
         self.client = client or make_client(cfg, max_retries=0)
         # All model calls go through ResilientLLM: retries, fallback providers, tracing (lessons 15-16).
         self.llm = llm or ResilientLLM.from_config(cfg, self.client)
-        self.toolsets = toolsets or DEFAULT_TOOLSETS
+        self.toolsets = list(toolsets or DEFAULT_TOOLSETS)
+        if knowledge is None or knowledge.count() == 0:
+            # Don't advertise a tool that can only return "empty": it wastes calls and prompt tokens.
+            self.toolsets = [t for t in self.toolsets if t != "knowledge"]
         self.memory, self.skills, self.sessions = memory, skills, sessions
         self.callbacks = callbacks or AgentCallbacks()
         self.stream = cfg.stream if stream is None else stream
@@ -99,6 +103,7 @@ class AIAgent:
             skills=skills,
             sessions=sessions,
             session_id=self.session_id,
+            knowledge=knowledge,
             approve=self.callbacks.approve,
             agent_factory=self.spawn_child,
         )
@@ -236,6 +241,7 @@ class AIAgent:
             memory=self.memory,
             skills=self.skills,
             sessions=self.sessions,
+            knowledge=self.ctx.knowledge,
             callbacks=callbacks or AgentCallbacks(approve=self.callbacks.approve),
             cwd=self.ctx.cwd,
             session_source="subagent",
