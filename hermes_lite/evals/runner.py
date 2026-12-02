@@ -187,7 +187,7 @@ def summarize(results: list[TrialResult], k: int = 1) -> dict:
     by_task: dict[str, list[TrialResult]] = {}
     for r in results:
         by_task.setdefault(r.task_id, []).append(r)
-    per_task = {}
+    per_task: dict[str, dict] = {}
     for tid, rs in by_task.items():
         n, c = len(rs), sum(r.passed for r in rs)
         per_task[tid] = {
@@ -197,7 +197,7 @@ def summarize(results: list[TrialResult], k: int = 1) -> dict:
             f"pass@{k}": pass_at_k(n, c, k) if n >= k else None,
             f"pass^{k}": pass_hat_k(n, c, k) if n >= k else None,
         }
-    rates = [t["pass_rate"] for t in per_task.values()]
+    rates: list[float] = [t["pass_rate"] for t in per_task.values()]
     rate, low, high = bootstrap_ci(rates)
     latencies = [r.latency_s for r in results]
     return {

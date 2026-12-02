@@ -83,9 +83,9 @@ def terminal(command: str, ctx: ToolContext, timeout: int = 180) -> dict:
             stdin=subprocess.DEVNULL,  # never hang waiting for input
         )
     except subprocess.TimeoutExpired as exc:
-        partial = (exc.stdout or "") + (exc.stderr or "")
-        if isinstance(partial, bytes):
-            partial = partial.decode(errors="replace")
+        # TimeoutExpired can carry bytes even with text=True, and stdout/stderr may differ in type,
+        # so decode each part on its own (concatenating bytes + str would raise TypeError).
+        partial = "".join(p.decode(errors="replace") if isinstance(p, bytes) else p for p in (exc.stdout, exc.stderr) if p)
         return {"exit_code": None, "output": truncate_middle(partial), "error": f"Timed out after {timeout}s"}
     output = proc.stdout + (("\n" + proc.stderr) if proc.stderr else "")
     return {"exit_code": proc.returncode, "output": truncate_middle(output.strip()) or "(no output)"}

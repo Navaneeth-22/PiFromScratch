@@ -60,7 +60,8 @@ CHILD_INSTRUCTIONS = (
     },
 )
 def delegate_task(tasks: list[dict], ctx: ToolContext, toolsets: list[str] | None = None) -> dict:
-    if ctx.agent_factory is None:
+    factory = ctx.agent_factory
+    if factory is None:
         return {"error": "Delegation is not available here."}
     if not tasks:
         return {"error": "Give at least one task."}
@@ -68,7 +69,7 @@ def delegate_task(tasks: list[dict], ctx: ToolContext, toolsets: list[str] | Non
 
     def run(task: dict) -> dict:
         goal = str(task.get("goal", "")).strip()
-        child = ctx.agent_factory(toolsets=toolsets)
+        child = factory(toolsets=toolsets)
         prompt = f"{CHILD_INSTRUCTIONS}\n\nTask: {goal}"
         if task.get("context"):
             prompt += f"\n\nContext:\n{task['context']}"

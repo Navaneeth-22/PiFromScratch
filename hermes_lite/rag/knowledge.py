@@ -129,7 +129,7 @@ class KnowledgeBase:
         return stats
 
     def _replace_file(self, rel: str, sha: str | None, chunks: list[Chunk]) -> int:
-        vectors = self.embedder.embed([c.embed_text for c in chunks]) if chunks else []
+        vectors: np.ndarray | list = self.embedder.embed([c.embed_text for c in chunks]) if chunks else []
         with self._lock, self._conn:
             for (cid, body) in self._conn.execute("SELECT id, text FROM chunks WHERE path=?", (rel,)).fetchall():
                 self._conn.execute("INSERT INTO chunks_fts(chunks_fts, rowid, body) VALUES('delete', ?, ?)", (cid, body))
@@ -181,7 +181,7 @@ class KnowledgeBase:
         bm = self.bm25(query, candidates) if mode in ("bm25", "hybrid") else []
         vec = self.vector(query, candidates) if mode in ("vector", "hybrid") else []
         fused = rrf([r for r in (bm, vec) if r])
-        ranked = sorted(fused, key=fused.get, reverse=True)
+        ranked = sorted(fused, key=lambda d: fused[d], reverse=True)
         hits = []
         for cid in ranked[: max(k, candidates if reranker else k)]:
             signals = {}

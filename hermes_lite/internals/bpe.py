@@ -67,7 +67,7 @@ class BPETokenizer:
             pairs = _count_pairs(chunks, weights)
             if not pairs:
                 break
-            best = max(pairs, key=pairs.get)
+            best = max(pairs, key=lambda p: pairs[p])
             if pairs[best] < 2:
                 break  # nothing repeats any more
             chunks = [_merge(ids, best, new_id) for ids in chunks]

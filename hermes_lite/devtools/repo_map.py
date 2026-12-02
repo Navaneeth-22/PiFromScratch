@@ -184,10 +184,11 @@ def parse_python(path: Path, rel: str, package_root: Path) -> Module | None:
             mod.symbols.append(Symbol("def", node.name, _signature(node), _first_line(ast.get_docstring(node)), node.lineno))
         elif isinstance(node, ast.If) and "__name__" in ast.unparse(node.test) and "__main__" in ast.unparse(node.test):
             mod.has_main = True
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            mod.imports.update(a.name for a in node.names)
-        elif isinstance(node, ast.ImportFrom):
+    for any_node in ast.walk(tree):
+        if isinstance(any_node, ast.Import):
+            mod.imports.update(a.name for a in any_node.names)
+        elif isinstance(any_node, ast.ImportFrom):
+            node = any_node
             if node.level:  # relative import: resolve against this module's package
                 base = dotted.split(".")[: -node.level] if node.level <= len(dotted.split(".")) else []
                 prefix = ".".join(base + ([node.module] if node.module else []))

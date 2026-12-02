@@ -14,5 +14,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync
-      - run: uvx ruff check --select E,F,W,B,I --ignore E501 .
-      - run: uv run pytest -q
+      - name: Lint
+        run: uvx ruff check .
+      - name: Type check
+        run: uv run mypy hermes_lite
+      - name: Tests
+        run: uv run pytest -q

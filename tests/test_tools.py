@@ -93,3 +93,9 @@ def test_truncate_middle_keeps_both_ends():
     text = "START" + "x" * 1000 + "END"
     out = truncate_middle(text, limit=100)
     assert out.startswith("START") and out.endswith("END") and "truncated" in out
+
+
+def test_terminal_timeout_with_partial_output_does_not_crash(ctx):
+    # Regression: TimeoutExpired may carry bytes; mixing bytes and str used to raise TypeError.
+    result = json.loads(registry.dispatch("terminal", '{"command": "echo started; sleep 5", "timeout": 1}', ctx))
+    assert "Timed out" in result["error"]

@@ -88,7 +88,7 @@ SECRET_ENV_NAMES = re.compile(r"(?i)(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL
 def redact(text: str) -> str:
     for name, pattern in SECRET_PATTERNS:
         if name == "password_assignment":
-            text = pattern.sub(lambda m, n=name: f"{m.group(1)}=[REDACTED:{n}]", text)
+            text = pattern.sub(lambda m: f"{m.group(1)}=[REDACTED:password_assignment]", text)
         else:
             text = pattern.sub(f"[REDACTED:{name}]", text)
     # Exact values of secret-looking environment variables (catches formats we have no regex for).

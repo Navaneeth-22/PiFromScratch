@@ -27,7 +27,7 @@ def probs_from_logits(logits: np.ndarray, temperature: float = 1.0) -> np.ndarra
         p[np.argmax(logits)] = 1.0
         return p
     z = logits / temperature
-    z = z - z.max()
+    z = z - np.max(z)
     e = np.exp(z)
     return e / e.sum()
 
