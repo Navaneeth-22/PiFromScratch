@@ -67,3 +67,15 @@ def test_costs_and_quadratic_agent_loops():
     short, long = agent_run_cost(p, 10, cache=False), agent_run_cost(p, 40, cache=False)
     assert long["input_tokens"] > 8 * short["input_tokens"]  # 4x the steps, >8x the tokens
     assert agent_run_cost(p, 40)["cost_usd"] < long["cost_usd"]
+
+
+def test_bm25_ranks_rare_terms_and_saturates_tf():
+    from hermes_lite.internals.bm25 import BM25
+
+    docs = ["the cat sat on the mat", "the dog chased the cat", "ERR_CONFIG_404 means the config file is missing",
+            "the the the the the the the the cat"]
+    bm = BM25(docs)
+    assert bm.search("ERR_CONFIG_404")[0][0] == 2  # a rare, exact term wins
+    assert bm.idf["err_config_404"] > bm.idf["the"]
+    assert bm.search("unrelated words") == []
+    assert bm.search("cat")[0][0] != 3  # repeating filler words doesn't buy rank

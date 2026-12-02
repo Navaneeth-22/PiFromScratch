@@ -1,38 +1,29 @@
-# Lesson 12: Where to go next
+# Lesson 12: Part 1 recap, and what comes next
 
-You now have the core of a self-improving agent: a tool loop, persistent memory, self-written
-skills, searchable history, a learning loop, compression and subagents. Real Hermes Agent builds
-much more on the same foundation. Each item below is a good next project (and a good portfolio
-talking point).
+You've built the core of a self-improving agent: a tool loop (3-5), tools and a registry (4),
+persistent memory (6), self-written skills (7), searchable history (8), a learning loop (9),
+compression (10) and subagents (11). That's the foundation of Hermes Agent, and of most agents.
 
-## Features Hermes has that we don't (yet)
+It's also roughly where most tutorials stop, and where AI engineering jobs start. Parts 2-6 take
+the same codebase to production depth, the level interviews probe:
 
-| Feature | Sketch |
-|---|---|
-| **Scheduled tasks (cron)** | A `cron` tool that saves `{schedule, prompt}` jobs to SQLite, plus a `hermes-lite scheduler` process that runs due jobs in fresh `AIAgent`s and saves the output. |
-| **Messaging gateway** | A Telegram bot (`python-telegram-bot`) that maps each chat to a session id and calls `run_conversation`. Same agent, new interface: that's why callbacks matter. |
-| **MCP client** | Connect to Model Context Protocol servers and register their tools in the registry at startup. The loop doesn't change. |
-| **Terminal backends** | Run `terminal` inside Docker (`docker exec`) for real isolation. |
-| **Provider fallback** | On rate limits (HTTP 429), retry on the next provider in a list. Useful with free tiers. |
-| **Multiple API modes** | Add native Anthropic Messages or OpenAI Responses support behind `llm.complete()`. |
-| **Execute code** | Let the model write a Python script that calls tools over RPC, collapsing ten tool rounds into one. |
+| Part | Lessons | Why it matters in interviews |
+|---|---|---|
+| **2. How LLMs work** | 13 internals: tokenizer, attention, KV cache, sampling, cost math | fundamentals round; explains latency and cost |
+| **3. Production engineering** | 14 structured outputs · 15 resilience · 16 observability | "how would you run this for real users?" |
+| **4. Retrieval** | 17 RAG foundations · 18 hybrid search, HNSW, reranking · 19 RAG evaluation | the most common system-design question |
+| **5. Quality and safety** | 20 agent evals · 21 LLM-as-judge · 22 security | what separates senior candidates |
+| **6. Platform** | 23 MCP · 24 serving · 25 fine-tuning · 26 cost, routing, caching | breadth across the stack |
+| **Capstone** | 27 projects to extend it yourself | your own work to talk about |
 
-## Make it measurable: evals
+Then [interview prep](interview/README.md): question bank, system design, coding drills, and how to
+pitch this project.
 
-The most valuable addition for an AI engineering portfolio is an **evaluation harness**:
+Before moving on, check you can explain, without notes:
+1. why a tool result must reference its `tool_call_id`, and what breaks if it doesn't;
+2. why the system prompt is frozen per session;
+3. why memory has a hard size limit;
+4. how the learning loop's fork stays cheap;
+5. which rule compression must never break.
 
-1. Write 20 small tasks with automatic checks ("create `fib.py` whose `fib(10) == 55`", "fix the
-   failing test in fixture repo X").
-2. Run each task in a fresh temp directory, then score it with a check script.
-3. Compare models, prompts and tool descriptions by pass rate, tokens and tool calls per task.
-
-That turns "I built an agent" into "I built an agent and measured which design choices made it
-better", which is what AI engineering roles actually involve.
-
-## Presenting it
-
-- Keep the README's **Design decisions** section current: interviewers ask *why*, not *what*.
-- Record a short terminal demo (asciinema or VHS) of memory working across `/new`.
-- Write a blog post on one lesson you found surprising (the frozen system prompt, or the
-  never-split-tool-pairs rule).
-- Keep CI green: `uv run pytest` runs in under 20 seconds with no keys.
+Next: [Lesson 13: LLM internals](13-llm-internals.md)

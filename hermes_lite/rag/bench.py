@@ -27,7 +27,8 @@ def run(docs: Path, queries_file: Path, k: int = 5) -> dict[str, dict[str, float
     queries = [json.loads(line) for line in queries_file.read_text().splitlines() if line.strip()]
     with tempfile.TemporaryDirectory() as tmp:
         kb = KnowledgeBase(Path(tmp) / "kb.db", make_embedder())
-        kb.add_path(docs)
+        for f in sorted(docs.glob("*.md")):  # a FIXED corpus: lesson files only, not subfolders
+            kb.add_path(f, base=docs)
         results = {}
         for mode in ("bm25", "vector", "hybrid"):
             runs = []

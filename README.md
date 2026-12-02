@@ -1,136 +1,178 @@
 # ☤ Hermes Lite
 
-**A self-improving AI agent, built from scratch in Python, one lesson at a time.**
+**Build a self-improving AI agent from scratch in Python, then take it to production depth.
+A 28-lesson course plus interview prep for AI engineering roles.**
 
-Hermes Lite is a small, readable re-implementation of the core ideas behind
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research: an agent that
-works in your terminal, **remembers you across sessions**, **writes its own skills** from
-experience, **searches its past conversations**, and **delegates to subagents**. It runs on
-**free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
+Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
+its own skills**, **searches its past conversations** and **delegates to subagents**. Then it adds
+what real systems and interviews need: LLM internals, structured outputs, retries and fallbacks,
+tracing, hybrid RAG with a from-scratch HNSW index, an eval harness with proper statistics,
+LLM-as-judge, prompt-injection defenses, an MCP client, an HTTP API with SSE streaming, fine-tuning
+data pipelines, and cost routing.
 
-Each concept is a lesson: a short guide in [`docs/`](docs/) plus the code that implements it.
-The whole agent is ~2,300 lines of heavily commented Python with two dependencies (`openai`, `pyyaml`),
-and it's covered by a test suite that runs against a scripted fake LLM server, so the tests
-need no key and no network.
+- Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
+- Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
+- **105 tests** run against a scripted fake OpenAI-compatible server: no API key, no network, ~30s.
+- Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
-> This is an independent educational project, not affiliated with Nous Research. Hermes Agent
-> is MIT-licensed; Hermes Lite follows its design (names like `AIAgent.run_conversation`,
-> `MEMORY.md`/`USER.md`, `SKILL.md`, `session_search`) but every line here is written from scratch.
+> Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
+> this follows its design (`AIAgent.run_conversation`, `MEMORY.md`/`USER.md`, `SKILL.md`,
+> `session_search`), but every line is written from scratch.
 
 ## Quickstart
 
 ```bash
-git clone <this repo> && cd PiFromScratch
-uv sync                                   # or: pip install -e .
+git clone https://github.com/Navaneeth-22/PiFromScratch && cd PiFromScratch
+uv sync                                    # or: pip install -e ".[server]"
+uv run pytest                              # everything passes without a key
 
-# Pick a free provider (see docs/00-setup.md for the others):
-export GROQ_API_KEY=...                   # free key: https://console.groq.com/keys
-
-uv run hermes-lite                        # chat
-uv run hermes-lite -q "what's in this directory?"   # one-shot
-uv run pytest                             # 38 tests, no API key needed
+export GROQ_API_KEY=...                    # free: https://console.groq.com/keys  (others: docs/00-setup.md)
+uv run hermes-lite                         # chat with the agent
+uv run hermes-lite -q "what's in this directory?"
 ```
 
-Fully offline instead: install [Ollama](https://ollama.com), `ollama pull qwen3:8b`, then
-`export HERMES_PROVIDER=ollama`.
+Fully offline instead: install [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `export HERMES_PROVIDER=ollama`.
 
-## Lessons
+```bash
+uv run hermes-lite index docs/ && uv run hermes-lite search "circuit breaker"   # RAG
+uv run hermes-lite eval run evals/tasks -n 3                                     # agent evals
+uv run hermes-lite serve                                                         # HTTP API with SSE
+uv run hermes-lite traces                                                        # what happened in the last turn
+uv run hermes-lite export sft.jsonl                                              # fine-tuning data
+```
 
-| # | Lesson | You learn | Code |
-|---|--------|-----------|------|
-| 0 | [Setup](docs/00-setup.md) | Free providers, API keys, running the tests | `config.py` |
-| 1 | [Talk to a model](docs/01-hello.md) | One chat-completion call, roles, finish reasons | `lessons/01_hello.py` |
-| 2 | [Chat and context](docs/02-chat.md) | Statelessness, conversation history, streaming | `lessons/02_chat.py` |
-| 3 | [The agent loop](docs/03-agent-loop.md) | Tool calling, the loop that makes an "agent" | `lessons/03_agent_loop.py` |
-| 4 | [Tools and the registry](docs/04-tools.md) | Self-registering tools, toolsets, safe dispatch, file + terminal tools | `tools/` |
-| 5 | [AIAgent and the CLI](docs/05-agent.md) | Streaming tool calls, a frozen system prompt, callbacks, the REPL | `agent.py`, `llm.py`, `prompt_builder.py`, `cli.py` |
-| 6 | [Persistent memory](docs/06-memory.md) | Bounded curated memory, frozen snapshots, injection scanning | `memory.py` |
-| 7 | [Skills](docs/07-skills.md) | Procedural memory, progressive disclosure, agent-written skills | `skills.py` |
-| 8 | [Sessions and search](docs/08-sessions.md) | SQLite + FTS5, resume, recall across sessions | `sessions.py` |
-| 9 | [The learning loop](docs/09-learning-loop.md) | Background review that turns experience into memory and skills | `review.py` |
-| 10 | [Context compression](docs/10-compression.md) | Summarising long sessions without breaking tool-call pairs | `compression.py` |
-| 11 | [Subagents](docs/11-subagents.md) | Delegation, fresh contexts, parallel workers | `tools/delegate_tool.py` |
-| 12 | [Where to go next](docs/12-next-steps.md) | Exercises: scheduling, messaging gateways, MCP, evals | |
+## The course
+
+### Part 1: Build the agent
+| # | Lesson | Code |
+|---|---|---|
+| 0 | [Setup: free providers](docs/00-setup.md) | `config.py` |
+| 1 | [Talk to a model](docs/01-hello.md) | `lessons/01_hello.py` |
+| 2 | [Chat, context, streaming](docs/02-chat.md) | `lessons/02_chat.py` |
+| 3 | [The agent loop](docs/03-agent-loop.md) | `lessons/03_agent_loop.py` |
+| 4 | [Tools and the registry](docs/04-tools.md) | `tools/` |
+| 5 | [AIAgent and the CLI](docs/05-agent.md) | `agent.py`, `llm.py`, `prompt_builder.py`, `cli.py` |
+| 6 | [Persistent memory](docs/06-memory.md) | `memory.py` |
+| 7 | [Skills](docs/07-skills.md) | `skills.py` |
+| 8 | [Sessions and search](docs/08-sessions.md) | `sessions.py` |
+| 9 | [The learning loop](docs/09-learning-loop.md) | `review.py` |
+| 10 | [Context compression](docs/10-compression.md) | `compression.py` |
+| 11 | [Subagents](docs/11-subagents.md) | `tools/delegate_tool.py` |
+| 12 | [Recap and roadmap](docs/12-next-steps.md) | |
+
+### Part 2: How LLMs work
+| # | Lesson | Code |
+|---|---|---|
+| 13 | [LLM internals: BPE, attention, KV cache, sampling, cost math](docs/13-llm-internals.md) | `internals/` |
+
+### Part 3: Production engineering
+| # | Lesson | Code |
+|---|---|---|
+| 14 | [Structured outputs: validate and repair](docs/14-structured-outputs.md) | `structured.py` |
+| 15 | [Resilience: backoff, circuit breakers, rate limits, fallbacks](docs/15-resilience.md) | `resilience.py` |
+| 16 | [Observability: tracing an agent](docs/16-observability.md) | `tracing.py` |
+
+### Part 4: Retrieval
+| # | Lesson | Code |
+|---|---|---|
+| 17 | [RAG foundations: chunking, embeddings, vector search](docs/17-rag-foundations.md) | `rag/chunking.py`, `rag/embeddings.py`, `rag/knowledge.py` |
+| 18 | [Hybrid search, HNSW from scratch, reranking, query rewriting](docs/18-advanced-retrieval.md) | `rag/hnsw.py`, `rag/rerank.py` |
+| 19 | [Evaluating RAG](docs/19-rag-evaluation.md) | `rag/metrics.py`, `rag/bench.py` |
+
+### Part 5: Quality and safety
+| # | Lesson | Code |
+|---|---|---|
+| 20 | [Agent evals: pass@k, pass^k, bootstrap, graders](docs/20-agent-evals.md) | `evals/runner.py`, `evals/stats.py`, `evals/tasks/` |
+| 21 | [LLM-as-judge and calibration](docs/21-llm-as-judge.md) | `evals/judge.py` |
+| 22 | [Security: prompt injection, permissions, secrets](docs/22-security.md) | `security.py` |
+
+### Part 6: Platform
+| # | Lesson | Code |
+|---|---|---|
+| 23 | [MCP client and server from scratch](docs/23-mcp.md) | `mcp_client.py`, `examples/mcp_demo_server.py` |
+| 24 | [Serving: HTTP, SSE, concurrency](docs/24-serving.md) | `server.py` |
+| 25 | [Fine-tuning: when, LoRA, training data](docs/25-fine-tuning.md) | `trajectories.py`, `internals/lora.py` |
+| 26 | [Cost and latency: caching, routing, cascades](docs/26-cost-routing-caching.md) | `routing.py` |
+| 27 | [Capstone projects](docs/27-capstone.md) | yours |
+
+### Interview prep
+[Question bank (~100 Q&A)](docs/interview/questions.md) · [System design (6 worked designs)](docs/interview/system-design.md) ·
+[20 coding drills](docs/interview/coding-drills.md) · [Pitching this project](docs/interview/project-pitch.md) ·
+[6-week plan](docs/interview/README.md)
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    CLI["cli.py<br/>REPL · slash commands · display"] -->|user message| AG
+    UI["cli.py (REPL) · server.py (HTTP + SSE)"] -->|user message| AG
 
     subgraph AG["AIAgent.run_conversation (agent.py)"]
         direction TB
-        P["prompt_builder<br/>SOUL + memory snapshot + skills index + AGENTS.md<br/>(built once, frozen)"]
-        L{{"loop: call model → tool calls? → dispatch → append results"}}
-        C["compression.py<br/>summarise the middle when the context fills up"]
+        P["prompt_builder: SOUL + security + memory snapshot + skills index + AGENTS.md (frozen per session)"]
+        L{{"loop: call model → tool calls? → policy → dispatch → redact → spotlight → append"}}
+        C["compression.py: summarise the middle when the context fills"]
         P --> L
         C --> L
     end
 
-    L -->|chat completions| LLM["llm.py<br/>any OpenAI-compatible API<br/>Groq · Gemini · OpenRouter · Ollama"]
-    L -->|tool calls| REG["tools/registry.py"]
+    L -->|chat completions| RL["resilience.py: retries + jitter, circuit breaker, rate limit, provider fallback"]
+    RL --> LLM["any OpenAI-compatible API: Groq · Gemini · OpenRouter · Ollama"]
+    L --> SEC["security.py: permission policy (allow/ask/deny), redaction, spotlighting"]
+    SEC --> REG["tools/registry.py"]
     REG --> T1["terminal · read_file · write_file · patch · search_files"]
     REG --> T2["memory"] --> MEM[("MEMORY.md / USER.md")]
     REG --> T3["skills_list · skill_view · skill_manage"] --> SK[("skills/*/SKILL.md")]
-    REG --> T4["session_search"] --> DB[("state.db · SQLite + FTS5")]
-    REG --> T5["delegate_task"] -->|fresh AIAgent per task| AG
+    REG --> T4["session_search"] --> DB[("state.db: SQLite + FTS5")]
+    REG --> T5["knowledge_search"] --> KB[("knowledge.db: BM25 + vectors, RRF")]
+    REG --> T6["mcp__server__tool"] --> MCP["MCP servers (stdio JSON-RPC)"]
+    REG --> T7["delegate_task"] -->|fresh AIAgent per task| AG
     AG -->|every message| DB
-    AG -.->|after complex turns| REV["review.py<br/>background fork saves memories & skills"]
-    REV --> T2 & T3
+    AG -.->|after complex turns| REV["review.py: background fork saves memories & skills"]
+    AG -.->|spans| TR["tracing.py → traces/*.jsonl"]
+    EV["evals/: harness, stats, judge"] -.->|drives| AG
 ```
 
-Everything the agent knows about you lives in plain files you can read and edit, under
-`~/.hermes-lite/` (`HERMES_HOME`):
+What the agent knows about you is plain files you can read and edit, under `~/.hermes-lite/`:
+`SOUL.md` (personality), `memories/MEMORY.md` and `memories/USER.md`, `skills/<name>/SKILL.md`,
+`state.db` (all sessions), `knowledge.db` (your indexed docs), `traces/` (spans), `mcp.json`,
+`permissions.yaml`.
 
-```
-~/.hermes-lite/
-├── SOUL.md              # the agent's personality: edit it
-├── memories/MEMORY.md   # the agent's notes about your environment and projects
-├── memories/USER.md     # what it has learned about you
-├── skills/<name>/SKILL.md
-└── state.db             # every session, full-text searchable
-```
+## Design decisions (and the lesson that explains each)
 
-## Design decisions
-
-The choices below are the interesting part of the project, and each lesson explains one in depth:
-
-- **The loop is tiny, the tools carry the weight.** `run_conversation` is ~40 lines. New
-  abilities are new tool files that register themselves; the loop never changes.
-- **Tools never raise.** Bad JSON, unknown tools, wrong arguments and crashes all come back to
-  the model as error messages it can act on, so one bad call doesn't end the turn.
-- **The system prompt is frozen per session.** Memory written mid-session goes to disk but not
-  into the prompt, so the provider's prompt cache stays valid for the whole session.
-- **Memory is small on purpose.** A hard character limit forces the agent to curate. When
-  memory is full, the write fails with the current entries, and the agent consolidates.
-- **Progressive disclosure for skills.** The prompt lists one line per skill; full instructions
-  load only when needed. 100 skills cost about 100 lines of context.
-- **Learning happens after the answer.** A background fork re-reads the conversation (same
-  prompt prefix, so it's cache-friendly) with only memory and skill tools allowed.
-- **Compression never splits a tool call from its result**, and the database keeps the full
-  history even when the in-memory context is summarised.
-- **Tests use a real HTTP fake.** `tests/fake_llm.py` speaks the OpenAI wire format (streaming
-  too), so the tests exercise the real SDK, deterministically and for free.
+- **The loop is tiny; tools carry the weight.** New abilities are new tool files; the loop never changes. (3-5)
+- **Tools never raise.** Every failure becomes an error the model can read and fix. (4)
+- **The system prompt is frozen per session** so the prompt cache stays valid; agent loops cost O(n²) without it. (5, 13)
+- **Memory is small on purpose.** A hard limit forces curation; nothing is dropped silently. (6)
+- **Skills load progressively**: one line each in the prompt, full text on demand. (7)
+- **Learning happens after the answer**, in a fork that shares the parent's cached prefix and can only touch memory and skills. (9)
+- **Compression never splits a tool call from its result**, and the database keeps the full history. (10)
+- **One layer owns retries** (jitter, Retry-After, circuit breaker, fallback); SDK retries are off. (15)
+- **Traces use OpenTelemetry GenAI attribute names** and propagate context into worker threads. (16)
+- **Hybrid retrieval with RRF**, measured on a labelled benchmark, including where it doesn't win. (18-19)
+- **Evals report uncertainty**: multiple trials, pass@k vs pass^k, paired bootstrap; graders are validated against reference solutions. (20)
+- **Security is enforced in code, not prompts**: policy, redaction (including tool-call arguments), spotlighting; tested with a staged injection attack. (22)
+- **Stateless servers, stateful database**: sessions resume on any replica. (24)
+- **Tests use a real HTTP fake** speaking the OpenAI wire format (streaming, errors, embeddings), so the real SDK is exercised for free. (all)
 
 ## Project layout
 
 ```
 hermes_lite/
-├── config.py           # providers (all free), paths, limits
-├── llm.py              # one model call; reassembles streamed tool calls
-├── prompt_builder.py   # the layered, frozen system prompt
-├── agent.py            # AIAgent: the loop, sessions, review trigger, subagent factory
-├── memory.py           # MEMORY.md / USER.md store
-├── skills.py           # SKILL.md store with progressive disclosure
-├── sessions.py         # SQLite + FTS5 session database
-├── compression.py      # context compressor
-├── review.py           # the learning loop
-├── cli.py              # terminal UI
-├── bundled_skills/     # skills copied into a new home on first run
-└── tools/              # registry + one file per tool family
-lessons/                # standalone scripts for lessons 1-3
-tests/                  # pytest suite + fake OpenAI-compatible server
-docs/                   # the lessons
+├── agent.py  llm.py  prompt_builder.py  cli.py  config.py     # Part 1 core
+├── memory.py  skills.py  sessions.py  review.py  compression.py
+├── tools/              # registry + terminal, files, memory, skills, session_search, knowledge, delegate
+├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora (numpy)
+├── structured.py  resilience.py  tracing.py                   # Part 3
+├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, rerank, metrics, bench
+├── evals/              # runner, stats, judge
+├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
+└── bundled_skills/
+lessons/       standalone scripts for lessons 1-3
+evals/         eval tasks (YAML) and the labelled retrieval set
+examples/      MCP demo server
+tests/         pytest suite + fake OpenAI-compatible server
+docs/          the 28 lessons + interview prep
 ```
 
 ## License

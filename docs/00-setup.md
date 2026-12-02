@@ -4,7 +4,7 @@ You need Python 3.11+ and [uv](https://docs.astral.sh/uv/) (or plain pip).
 
 ```bash
 uv sync            # creates .venv and installs openai + pyyaml (+ pytest for dev)
-uv run pytest      # 38 tests; they use a fake LLM server, so no key is needed
+uv run pytest      # the full suite runs against a fake LLM server, so no key is needed
 ```
 
 ## Pick a free model provider

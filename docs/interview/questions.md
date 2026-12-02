@@ -1,0 +1,418 @@
+# AI Engineering Interview Question Bank
+
+~100 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
+concise answers and a pointer to the lesson and code in this repo where you built the thing.
+**Don't memorise the answers.** Make sure you can explain each one with an example from your
+own code. "In my agent, I did X because Y" beats a textbook definition every time.
+
+Legend: → lesson number · ⭐ asked very often
+
+---
+
+## 1. LLM fundamentals
+
+**⭐ 1. What happens when you call a chat-completion API?** The messages are rendered into one
+token sequence with a chat template (special tokens per role, tool schemas injected as text), the
+model runs prefill over the prompt to build the KV cache, then decodes one token at a time,
+sampling each from the logits until a stop token or `max_tokens`. Tool calls are just text in a
+format the model was trained to emit, parsed by the provider. → 13
+
+**⭐ 2. What is a token and why should an engineer care?** The unit the model reads and writes,
+produced by a tokenizer (usually byte-level BPE). Pricing, context windows and rate limits are in
+tokens; ~4 chars/token for English, worse for code, numbers and other languages; it explains
+failures like letter counting and arithmetic. → 13, `internals/bpe.py`
+
+**3. How does BPE work?** Start from 256 byte tokens; repeatedly merge the most frequent adjacent
+pair into a new token until the vocab size is reached; encode new text by applying merges in
+learned order. Byte-level means no unknown tokens. → 13
+
+**⭐ 4. Explain self-attention.** Each position projects to query, key and value; scores = QKᵀ/√d,
+causal mask hides future positions, softmax gives weights, output = weighted sum of values.
+Multi-head runs this in parallel subspaces. O(n²) in sequence length. → 13, `internals/attention.py`
+
+**⭐ 5. What is the KV cache?** During generation, keys/values of past tokens don't change, so
+they're cached and only the new token's Q/K/V are computed each step. Memory = 2 × layers ×
+kv_heads × d_head × tokens × bytes, ~1 GiB per 8k-token sequence for Llama-3-8B. Limits server
+concurrency; GQA/MQA shrink it. → 13
+
+**⭐ 6. Why is time-to-first-token different from tokens/second?** TTFT is dominated by prefill
+(the whole prompt, compute-bound, grows with prompt length); streaming speed is decode
+(memory-bandwidth-bound, one token per step). → 13
+
+**⭐ 7. What is prompt caching and how do you design for it?** Providers keep the KV cache of a
+request prefix; identical prefixes skip prefill and are billed much cheaper. Keep the system
+prompt frozen, tool order stable, history append-only, volatile content at the end. → 5, 13
+
+**⭐ 8. Temperature, top-k, top-p?** Temperature divides logits (lower = sharper); top-k keeps the
+k most likely tokens; top-p keeps the smallest set with cumulative probability ≥ p (adapts to
+confidence). Temperature 0 = greedy, but APIs aren't fully deterministic even then. → 13
+
+**9. Why isn't temperature 0 deterministic?** Batched GPU inference changes floating-point
+reduction order, so near-tied logits can flip; also model updates behind an alias. Pin versions
+and cache outputs if you need reproducibility. → 13
+
+**10. What does "lost in the middle" mean?** Models use information at the start and end of long
+contexts better than the middle. Put instructions first, the question last, retrieve fewer and
+better passages. → 13, 18
+
+**11. Quantization vs distillation?** Quantization stores the same model's weights in fewer bits
+(int8/int4): less memory, slight quality loss, no training. Distillation trains a smaller model on
+a bigger model's outputs: needs data and training, can match the teacher on narrow tasks. → 13, 25
+
+**12. What is speculative decoding?** A small draft model proposes k tokens; the big model verifies
+them in one forward pass and accepts the matching prefix. Faster decode, same output distribution.
+→ 13
+
+**13. What's Mixture of Experts?** Each token is routed to a few of many expert MLPs, so total
+parameters are huge but active parameters per token are small: more capacity per FLOP. Serving
+needs all experts in memory. → 13
+
+**14. Why do context windows have limits at all?** Attention compute is O(n²), KV cache memory is
+O(n), and models are only trained (and positional encodings tuned) up to certain lengths;
+effective recall degrades before the advertised maximum. → 13
+
+## 2. Prompting and structured output
+
+**⭐ 15. How do you guarantee valid JSON from an LLM?** Three levels: describe the schema in the
+prompt; JSON mode (syntax guaranteed); strict JSON-schema / constrained decoding (shape
+guaranteed). In all cases validate in code (pydantic) and repair: feed the validation errors back,
+bounded retries. → 14, `structured.py`
+
+**16. How does constrained decoding work?** At each step the decoder masks tokens that would make
+the output violate the grammar/schema, so only valid continuations can be sampled. It guarantees
+shape, not correctness. → 13, 14
+
+**17. Why put a reasoning field before the answer in a schema?** Generation is left to right; a
+`reasoning` field first lets the model think before committing. Put it last and you get post-hoc
+justification. → 14, 21
+
+**18. Tool calling vs structured output?** Tool calling when the model should decide *whether*
+and *which* action to take; structured output when you always want data in a fixed shape. Same
+underlying mechanism. → 3, 14
+
+**19. What makes a good system prompt?** Clear role and goal, constraints, the output format, how
+to use tools, what to do when unsure. Stable (cacheable). Short beats long: every token costs and
+dilutes attention. Verify changes with evals, not vibes. → 5
+
+**20. Few-shot vs zero-shot?** Few-shot examples fix format and edge-case behaviour cheaply; they
+cost tokens on every request and can over-anchor outputs. Prefer them for format, prefer
+instructions for reasoning. → 14
+
+**21. How do you handle a model that keeps ignoring an instruction?** Check it's not contradicted
+elsewhere; move it to a prominent position; give a concrete example; enforce it in code if
+possible (validation, permissions); try a stronger model; measure with an eval. → 14, 20, 22
+
+## 3. Agents and tools
+
+**⭐ 22. What is an agent?** A model in a loop with tools: call the model with tool schemas; if it
+requests tools, execute them, append results, repeat; stop when it answers without tools. Plus a
+cap on iterations. → 3, `agent.py`
+
+**⭐ 23. Walk me through your agent loop.** `run_conversation`: append user message → (compress
+if near the limit) → call model through the resilient client → append the assistant message →
+for each tool call: permission check, dispatch, redact, spotlight, append the result linked by
+`tool_call_id` → loop; on the iteration cap make one tool-less call for a status summary; after
+the turn, maybe trigger the background learning review. → 5
+
+**⭐ 24. How do you handle tool errors?** Tools never raise into the loop; dispatch converts unknown
+tools, bad JSON, missing/unknown arguments and exceptions into error messages the model reads and
+adapts to. → 4, `tools/registry.py`
+
+**25. How do you design good tools?** Few, orthogonal, clearly described tools; names and
+descriptions written for the model; schemas with enums and required fields; outputs truncated and
+informative (paging hints); errors that say how to fix the call; idempotent where possible. → 4
+
+**26. Why does `patch` require the old string to be unique?** It makes edits deterministic: an
+ambiguous match fails with a clear error, and the model retries with more context instead of
+editing the wrong place. → 4
+
+**⭐ 27. How do agents remember across sessions?** Curated persistent memory injected into the
+system prompt (bounded files, frozen snapshot per session), plus searchable history (FTS5
+`session_search`), plus procedural memory (skills). → 6, 7, 8
+
+**28. Why freeze the system prompt per session?** So every request shares the same prefix and hits
+the prompt cache; memory written mid-session goes to disk and appears next session. → 5, 6
+
+**29. What are skills / progressive disclosure?** Procedures in SKILL.md files; the prompt lists
+only name + one line per skill; full text loads on demand via a tool. Context cost scales with
+use, not with how many skills are installed. → 7
+
+**⭐ 30. How do you manage long conversations?** Compress the middle with an LLM summary when past
+~80% of the limit, keep recent turns verbatim, never split tool calls from their results, keep the
+full record in the database. Also: smaller tool outputs, subagents. → 10
+
+**31. When do you use subagents?** For self-contained work whose intermediate steps would pollute
+the main context (research, codebase exploration), and for parallelism. Costs: no shared context
+(briefs must be complete), more tokens overall, harder debugging. Prevent recursion. → 11
+
+**32. How does an agent learn from experience?** A post-turn background review (a fork sharing
+the parent's prompt prefix for cache efficiency, allowed only memory and skill tools) saves
+preferences, facts and reusable procedures; skills get patched when wrong. → 9
+
+**33. ReAct vs plan-and-execute?** ReAct interleaves reasoning and actions step by step (what most
+tool loops do); plan-and-execute writes a plan first then executes steps (better for long tasks,
+worse when the plan goes stale). Modern reasoning models blend both. → 3, 5
+
+**34. How do you stop an agent looping forever?** Iteration cap with a final summary call, per-turn
+token/cost budget, detecting repeated identical tool calls, timeouts on tools. → 5, 26
+
+**35. How do you handle the user interrupting mid-turn?** Stop, then repair the history: every
+dangling tool call gets an "interrupted" result so the next request is valid. → 5
+
+**36. What is MCP and why does it matter?** An open JSON-RPC protocol for discovering and calling
+tools/resources across apps; write a server once and any client can use it. Function calling is
+how a model requests a tool; MCP is how tools are served. → 23
+
+**37. What breaks with hundreds of tools?** Schemas cost tokens every request and selection
+accuracy drops. Mitigate with toolsets per task, tool search/lazy loading, routing, or fewer,
+more general tools (a terminal covers many). → 4, 23
+
+## 4. Retrieval-augmented generation
+
+**⭐ 38. Design a RAG system.** Ingest: parse → chunk (structure-aware, with heading context) →
+embed + BM25 index, incremental by content hash, ACL metadata. Query: rewrite with conversation →
+hybrid retrieve top-30 → rerank to top-5 → prompt with citations and "say if not found" → answer.
+Evaluate retrieval and generation separately. → 17-19
+
+**⭐ 39. RAG vs fine-tuning vs long context?** RAG for knowledge that changes, citations, and
+per-user access control; fine-tuning for behaviour, format, and cost/latency of narrow tasks;
+long context for small one-off documents. → 17, 25
+
+**⭐ 40. How do you choose chunk size?** Trade-off: small = precise matching, less context; large
+= more context, diluted embedding, more tokens. Start at 200-800 tokens, structure-aware, with
+overlap; then tune on a retrieval benchmark. → 17, 19
+
+**41. What are contextual chunk headers?** Prefixing each chunk with its document title and heading
+path before indexing, so isolated chunks keep their meaning. → 17
+
+**⭐ 42. Why hybrid search?** BM25 nails exact terms (IDs, names, error codes); embeddings catch
+paraphrases. They fail differently, so fusing them improves recall. → 18
+
+**⭐ 43. What is Reciprocal Rank Fusion?** score(d) = Σ 1/(k + rank_i(d)), k≈60. Fuses rankings
+without calibrating incomparable scores. → 18, `rag/knowledge.py`
+
+**44. Explain BM25.** TF-IDF with term-frequency saturation (k1) and document-length normalisation
+(b); IDF favours rare terms. → 18, `internals/bm25.py`
+
+**⭐ 45. How does HNSW work?** A multi-layer proximity graph: sparse upper layers for long jumps,
+dense layer 0; greedy descent then beam search with width ef. Knobs: M (links), ef_construction,
+ef_search (recall vs latency). → 18, `rag/hnsw.py`
+
+**46. Do you need a vector database?** Not until millions of vectors or heavy filtering needs;
+brute-force numpy is ~ms at 100k. pgvector if you already run Postgres; a dedicated store for
+scale, filtering performance and managed ops. → 17
+
+**47. What is reranking and why does it help?** A cross-encoder reads query and document together
+(more accurate than independent embeddings), applied only to the top candidates for cost. Usually
+the biggest precision win after hybrid. → 18
+
+**48. Query rewriting, multi-query, HyDE?** Rewrite follow-ups into standalone queries;
+multi-query retrieves for several phrasings and fuses; HyDE embeds a hypothetical answer instead
+of the question. Each adds an LLM call; keep only what your eval shows helps. → 18
+
+**49. Why can't you mix embedding models in one index?** Different models produce vectors in
+unrelated spaces; similarities become meaningless (silently). Store the model name with the index
+and refuse mismatches. → 17
+
+**50. How do you handle permissions in RAG?** Store ACL metadata per chunk and filter at retrieval
+time (pre-filter, or filtered ANN traversal), never in the prompt. Retrieval must not return what
+the user can't see. → 17, 18
+
+**⭐ 51. How do you evaluate RAG?** Separate retrieval (hit rate/recall@k, MRR, nDCG on labelled
+queries) from generation (faithfulness to passages, answer relevance, citation accuracy, via
+claim-level LLM judging). → 19, 21
+
+**52. What's the most useful single retrieval metric?** Hit rate (or recall) at the k you actually
+put in the prompt: is the answer even available to the model? → 19
+
+**53. Retrieval is fine but answers are wrong. What do you check?** Prompt instructions, too many
+or noisy passages, the answer buried in the middle, conflicting passages, model capability. Look
+at faithfulness scores and read the failures. → 19
+
+**54. What's agentic RAG?** Retrieval as a tool the agent calls when it chooses, reformulating
+and searching repeatedly, instead of always stuffing retrieved text into the prompt. → 17
+
+## 5. Evaluation
+
+**⭐ 55. How do you evaluate an agent?** Task suite with starting state, isolated trials, checks
+by execution (run tests) > state > answer text > trajectory > LLM judge; multiple trials per task;
+report pass rate with CI, pass@k and pass^k, cost, latency, tool calls. → 20
+
+**⭐ 56. pass@k vs pass^k?** pass@k = P(at least one of k attempts succeeds): capability. pass^k =
+P(all k succeed): reliability, what users of an autonomous agent feel. 70% per attempt → pass^3 ≈
+34%. → 20, `evals/stats.py`
+
+**⭐ 57. Prompt B scores 64%, A scored 60%. Ship?** Not without a significance check: on 50 tasks
+that's noise. Use a paired bootstrap over per-task results with several trials per task; check for
+regressions on specific tasks, cost and latency. → 20
+
+**58. Why paired comparison?** Per-task difficulty cancels out, so it detects much smaller real
+differences than comparing two independent confidence intervals. → 20
+
+**59. How do you build an eval set with no data?** Write tasks from expected use cases and edge
+cases; generate variations with an LLM and review them; seed with known failures; then replace
+with real production failures over time. Keep held-out data you don't tune against. → 20
+
+**⭐ 60. How do you know an LLM judge is reliable?** Calibrate against human labels on 50-100
+examples with Cohen's kappa (not raw agreement); fix the rubric until κ is acceptable; recheck when
+the judge changes. → 21
+
+**61. LLM judge biases?** Position (mitigate by swapping order), verbosity, self-preference (use a
+different model family), leniency (anchored or binary rubrics), format (judge substance). → 21
+
+**62. How do you validate the graders themselves?** Run reference solutions through the checks
+(they must pass) and known-bad outputs (they must fail); read failing transcripts. → 20
+
+**63. Offline vs online evaluation?** Offline: fixed suites in CI before shipping. Online:
+judges on sampled production traffic, user feedback, A/B tests, guardrail metrics. Both are needed;
+offline sets go stale. → 20, 21
+
+**64. How do you detect hallucinations automatically?** Extract claims and verify each against
+sources (faithfulness); citation verification; for closed-book, self-consistency across samples or
+log-probability confidence. → 19, 21
+
+## 6. Production engineering
+
+**⭐ 65. How do you handle rate limits and outages?** Retry transient errors (408/409/429/5xx,
+connection) with exponential backoff and full jitter, honour Retry-After; circuit breaker to fail
+fast; client-side token bucket; fallback to another provider. Never retry 4xx validation errors.
+→ 15, `resilience.py`
+
+**66. Why jitter?** Without it, clients that failed together retry together and re-overload the
+service (thundering herd). Full jitter: sleep uniform(0, min(cap, base·2^attempt)). → 15
+
+**67. Explain a circuit breaker.** Closed → after N consecutive failures, open (fail fast) → after a
+timeout, half-open lets a trial through → success closes, failure reopens. Count only failures
+that reflect service health. → 15
+
+**68. How do you retry a streaming response?** Only if no tokens were shown yet; otherwise surface
+the error, or retry asking the model to continue from the partial output. → 15
+
+**69. Don't stack retries: why?** SDK retries × your retries × upstream retries multiply attempts
+and amplify outages. One layer owns retries (we pass `max_retries=0` to the SDK). → 15
+
+**⭐ 70. What do you trace in an LLM app?** A span per turn, model call (model, tokens, TTFT,
+attempts, fallback, cost, finish reason) and tool call (name, sizes, errors), with retries as
+events. OpenTelemetry GenAI conventions so any backend works. → 16, `tracing.py`
+
+**71. Context propagation across threads?** contextvars don't flow into new threads; copy the
+context per task (`contextvars.copy_context().run`). Async tasks copy automatically; across
+services use W3C `traceparent`. → 16
+
+**⭐ 72. How do you serve an agent to many users?** Async API with SSE streaming; turns in worker
+threads or a job queue; per-session locks; global concurrency cap with 429 + Retry-After; sessions
+in a shared DB so replicas are stateless; auth; per-tenant isolation and budgets. → 24, `server.py`
+
+**73. SSE vs WebSockets?** SSE: one-way streaming over plain HTTP, proxy-friendly, simple (what LLM
+APIs use). WebSockets: bidirectional, needed for interruptible voice or real-time collaboration. → 24
+
+**74. Calling blocking code from async frameworks?** Run it in a thread pool (or process pool for
+CPU work) and bridge results back thread-safely (`loop.call_soon_threadsafe`, `asyncio.to_thread`).
+→ 24
+
+**75. What happens if the client disconnects mid-turn?** The turn should finish (or be cancelled
+cleanly) so the history stays consistent; with a job queue, the client can reconnect and resume the
+event stream. → 24
+
+## 7. Security and safety
+
+**⭐ 76. What is prompt injection? Direct vs indirect?** Instructions smuggled into model input.
+Direct: from the user. Indirect: in content the agent reads (files, web pages, emails, tool output).
+Indirect is the dangerous one for agents. → 22
+
+**⭐ 77. How do you defend an agent against prompt injection?** Defense in depth: spotlight
+untrusted content with random delimiters; permission policy enforced in code (ask/deny for risky
+actions); least privilege per agent; secret redaction before the model sees output; sandboxing with
+egress limits; human approval for consequential actions. No single fix exists. → 22, `security.py`
+
+**78. What's the "lethal trifecta"?** Private data access + untrusted content + external
+communication. With all three, an injected agent can exfiltrate data; remove a leg or gate it. → 22
+
+**79. Why can't a better system prompt solve injection?** The model processes instructions and data
+in the same token stream and can be persuaded; probabilistic defenses reduce but don't eliminate
+risk. Enforce critical boundaries outside the model. → 22
+
+**80. How do you keep secrets away from LLM providers?** Redact tool outputs and tool-call arguments
+before they enter the context (patterns + known env values), don't put credentials in prompts,
+give tools credentials the model never sees. → 22, 25
+
+**81. Memory poisoning?** Injected text saved into persistent memory becomes a permanent injection.
+Scan memory writes, gate them (approval), and make memory inspectable. → 6, 22
+
+**82. Risks of rendering model output?** Markdown image URLs can exfiltrate data, HTML can inject
+script. Sanitise, allowlist domains, escape. → 22
+
+**83. What does sandboxing give you?** A hard boundary that holds even if the model is fully
+hijacked: no credentials, limited filesystem, restricted network egress. → 22
+
+## 8. Models, training and fine-tuning
+
+**⭐ 84. When would you fine-tune?** For reliable behaviour/format that prompting can't achieve,
+or to make a small model match a big one on a narrow task (cost/latency). Not to add changing
+knowledge. Only with an eval to prove it helped. → 25
+
+**⭐ 85. Explain LoRA.** Freeze W, learn a low-rank update W + (α/r)BA with B initialised to zero;
+~0.1-1% of parameters; merge after training for zero overhead or swap adapters per task. QLoRA =
+4-bit frozen base. → 25, `internals/lora.py`
+
+**86. SFT vs DPO vs RL?** SFT imitates target outputs; DPO learns preferences from chosen/rejected
+pairs without a reward model; RL (PPO/GRPO) optimises a reward, often verifiable (tests pass). → 25
+
+**87. How would you build training data from agent logs?** Filter to successful trajectories (eval
+checks / user acceptance), strip private context, redact secrets, dedupe, balance tasks, hold out an
+eval set, and watch for imitating failures and distribution shift. → 25, `trajectories.py`
+
+**88. How do you pick a model for a feature?** Define the eval first; try the strongest model to
+find the quality ceiling; step down in size/price until quality drops below the bar; consider
+latency, context length, tool-calling quality, data policy and cost. → 20, 26
+
+**89. Open vs closed models?** Open: control, privacy, fine-tuning, cost at high steady volume,
+but ops burden. Closed: best quality, no ops, fast iteration, but data policy and vendor dependence.
+Many systems use both via routing. → 26
+
+## 9. Cost and latency
+
+**⭐ 90. Estimate the cost of a feature.** requests × (input tokens × input price + output tokens
+× output price), adjusted for cache hit rate; for agents, remember input grows quadratically with
+steps. → 13, `internals/costs.py`
+
+**⭐ 91. Your LLM bill doubled. What do you do?** Break down spend by feature/model/user from traces;
+find the drivers (prompt bloat, huge tool outputs, retries, a model change, abuse); then apply
+caching, smaller context, routing, output limits, batch APIs. → 16, 26
+
+**92. Semantic caching risks?** Returning one question's answer for a different but similar
+question; cross-tenant leakage; stale answers. Scope by tenant/model/prompt version, tune the
+threshold on labelled pairs, use only for stateless FAQ-like queries. → 26
+
+**93. Router vs cascade?** A router predicts difficulty up front (one call); a cascade tries cheap
+first and verifies, escalating on failure (two calls for hard requests). Cascades need a good
+acceptance check. → 26
+
+**94. How do you reduce perceived latency?** Stream, show tool progress, reduce TTFT (shorter
+prompts, prompt caching, smaller models), parallelise independent tool calls, precompute. → 13, 24
+
+## 10. Product, judgment and behavioural
+
+**95. How do you decide whether a feature should use an LLM at all?** If deterministic code or a
+small classifier solves it reliably, use that. LLMs for fuzzy language tasks where errors are
+tolerable or checkable, with a fallback path.
+
+**96. How do you handle an LLM feature that's 90% accurate?** Decide what the 10% costs; design the
+UX for errors (show sources, let users edit, ask for confirmation on consequential actions);
+measure which inputs fail and improve; route hard cases to humans.
+
+**97. Tell me about a hard bug in an AI system you built.** Have one ready from this project:
+e.g. secrets leaking through tool-call *arguments* into training exports (caught by a test), or
+history corruption from dangling tool calls after an interrupt, and how you found and fixed it.
+
+**98. How do you stay current?** Read model cards and provider changelogs, reproduce papers'
+claims on your own evals, follow open-source agent repos, and keep a personal benchmark you rerun
+on new models.
+
+**99. What would you build next on your project?** Have a prioritised list with reasons: e.g. a
+real-embedding benchmark run, a scheduled-task runner, a Telegram gateway, an OpenTelemetry
+exporter, multi-tenant serving.
+
+**100. What's the hardest unsolved problem in agents today?** Pick one you can discuss with depth:
+reliability over long horizons (pass^k), prompt-injection-safe autonomy, evaluation of open-ended
+work, or cost of long contexts.

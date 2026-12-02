@@ -57,7 +57,7 @@ servers you trust, and pin their versions.
 
 ## MCP vs built-in tools vs CLIs
 
-pi's author (lesson series start) argues MCP servers bloat context: 20+ tool schemas loaded every
+Mario Zechner, author of the minimalist pi coding agent, argues MCP servers bloat context: 20+ tool schemas loaded every
 turn. Hermes supports MCP but filters which tools get loaded. Know the trade-off: MCP gives
 standardisation and reuse; each tool schema costs tokens on every request (a reason for tool
 search / lazy loading at scale); a CLI plus a README the agent reads on demand is cheaper but

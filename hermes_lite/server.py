@@ -52,6 +52,7 @@ from pydantic import BaseModel
 from hermes_lite.agent import AgentCallbacks, AIAgent
 from hermes_lite.config import Config
 from hermes_lite.memory import MemoryStore
+from hermes_lite.security import unwrap
 from hermes_lite.sessions import SessionDB
 from hermes_lite.skills import SkillStore
 
@@ -165,7 +166,7 @@ def create_app(state: ServerState) -> FastAPI:
             on_text=lambda d: emit("text", {"delta": d}),
             on_reasoning=lambda d: emit("reasoning", {"delta": d}),
             on_tool_start=lambda n, a: emit("tool_start", {"tool": n, "arguments": a[:2000]}),
-            on_tool_end=lambda n, a, r: emit("tool_end", {"tool": n, "result": r[:2000]}),
+            on_tool_end=lambda n, a, r: emit("tool_end", {"tool": n, "result": unwrap(r)[:2000]}),  # wrapper is for the model
             on_notice=lambda m: emit("notice", {"message": m}),
             approve=lambda command, reason: False,  # nobody to ask over HTTP: deny risky calls
         )

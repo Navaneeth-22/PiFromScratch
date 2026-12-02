@@ -33,30 +33,33 @@ so they share few words with the answer.
 
 ## Our results, and how to read them
 
-With the offline hashing embedder (your numbers will drift as the docs change):
+With the offline hashing embedder over the 28 lesson files (your numbers will drift as the docs change):
 
 ```
 k=3     hit_rate@3   recall@3   precision@3   mrr     ndcg@3
-bm25       0.917      0.896       0.333       0.883    0.866
-vector     0.875      0.812       0.306       0.807    0.762
-hybrid     0.958      0.917       0.347       0.872    0.856
+bm25       0.917      0.875       0.319       0.812    0.802
+vector     0.833      0.771       0.292       0.796    0.739
+hybrid     0.875      0.833       0.319       0.828    0.799
 
-k=1     hit_rate@1
-bm25       0.833
-vector     0.708
-hybrid     0.792
+k=1     hit_rate@1   recall@1   precision@1
+bm25       0.708      0.646       0.708
+vector     0.708      0.646       0.708
+hybrid     0.750      0.688       0.750
 ```
 
-1. **Hybrid wins where it matters for RAG** (hit rate and recall at the k you put in the prompt):
-   the two retrievers find different things.
-2. **But hybrid isn't best at k=1.** With a weak second retriever, RRF can pull a mediocre
-   vector-only result above a perfect BM25 hit. Fusion isn't free; measure at *your* k.
-3. **The "vector" row here is hashing, not semantics.** It loses to BM25 because it's fuzzy
-   keyword matching without BM25's IDF weighting. Swap in a real embedding model and the
-   paraphrased queries are where it should overtake BM25. That's the experiment to run and
-   write up.
-4. **24 queries is a small set.** One query flips hit rate by 4 points. Use confidence intervals
-   (lesson 20) before claiming an improvement.
+1. **The winner depends on k.** Hybrid is best at k=1 and on MRR (it puts the right file *first*
+   more often), while BM25 edges it at k=3. Measure at the k you actually put in the prompt.
+2. **The "vector" row is hashing, not semantics.** It's fuzzy keyword matching without BM25's IDF
+   weighting, so it rarely beats BM25. With a weak second retriever, fusion can pull a mediocre
+   vector-only hit above a good BM25 one. Fusion isn't free.
+3. **The misses are the paraphrases.** "stop sending traffic to a provider that keeps failing"
+   shares almost no words with "circuit breaker"; neither lexical method finds it. That's exactly
+   what a real embedding model is for: rerun with `nomic-embed-text` and watch those queries.
+4. **The ranking flipped as the corpus grew.** On an earlier, smaller version of these docs, hybrid
+   won at k=3 too. Adding documents that mention the same topics (distractors) changed the result.
+   With 24 queries, one query moves hit rate by 4 points. Use confidence intervals (lesson 20)
+   and a corpus that doesn't change between runs (`bench.py` indexes a fixed file set) before
+   claiming an improvement.
 
 Building the labelled set is the real work: sample real user queries, label which docs answer
 them (an LLM can draft labels; a human checks them), and keep adding the failures you find in
