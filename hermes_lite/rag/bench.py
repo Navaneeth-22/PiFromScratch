@@ -23,11 +23,21 @@ from hermes_lite.rag.metrics import dedupe, evaluate
 ROOT = Path(__file__).resolve().parents[2]
 
 
+CORPUS_LIST = ROOT / "evals/retrieval/corpus.txt"
+
+
+def corpus_files(docs: Path) -> list[Path]:
+    """A FIXED corpus: the files listed in corpus.txt. New lessons don't silently change the benchmark."""
+    if CORPUS_LIST.is_file():
+        return [docs / name for name in CORPUS_LIST.read_text().split() if (docs / name).is_file()]
+    return sorted(docs.glob("*.md"))
+
+
 def run(docs: Path, queries_file: Path, k: int = 5) -> dict[str, dict[str, float]]:
     queries = [json.loads(line) for line in queries_file.read_text().splitlines() if line.strip()]
     with tempfile.TemporaryDirectory() as tmp:
         kb = KnowledgeBase(Path(tmp) / "kb.db", make_embedder())
-        for f in sorted(docs.glob("*.md")):  # a FIXED corpus: lesson files only, not subfolders
+        for f in corpus_files(docs):
             kb.add_path(f, base=docs)
         results = {}
         for mode in ("bm25", "vector", "hybrid"):

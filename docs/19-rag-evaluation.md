@@ -33,13 +33,13 @@ so they share few words with the answer.
 
 ## Our results, and how to read them
 
-With the offline hashing embedder over the 28 lesson files (your numbers will drift as the docs change):
+With the offline hashing embedder over the 28 lesson files pinned in `evals/retrieval/corpus.txt` (lessons 00-27):
 
 ```
 k=3     hit_rate@3   recall@3   precision@3   mrr     ndcg@3
 bm25       0.917      0.875       0.319       0.812    0.802
 vector     0.833      0.771       0.292       0.796    0.739
-hybrid     0.875      0.833       0.319       0.828    0.799
+hybrid     0.875      0.833       0.319       0.827    0.799
 
 k=1     hit_rate@1   recall@1   precision@1
 bm25       0.708      0.646       0.708
@@ -58,8 +58,9 @@ hybrid     0.750      0.688       0.750
 4. **The ranking flipped as the corpus grew.** On an earlier, smaller version of these docs, hybrid
    won at k=3 too. Adding documents that mention the same topics (distractors) changed the result.
    With 24 queries, one query moves hit rate by 4 points. Use confidence intervals (lesson 20)
-   and a corpus that doesn't change between runs (`bench.py` indexes a fixed file set) before
-   claiming an improvement.
+   and a corpus that doesn't change between runs before claiming an improvement. That's why
+   `bench.py` indexes only the files listed in `corpus.txt`: adding lessons 28-35 later would
+   otherwise have silently changed every number in this table.
 
 Building the labelled set is the real work: sample real user queries, label which docs answer
 them (an LLM can draft labels; a human checks them), and keep adding the failures you find in

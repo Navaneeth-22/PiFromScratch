@@ -4,10 +4,14 @@ This folder turns the course into interview readiness:
 
 | File | Use it for |
 |---|---|
-| [questions.md](questions.md) | ~100 questions with answers, linked to the lesson and code where you built each thing |
+| [questions.md](questions.md) | ~110 questions with answers, linked to the lesson and code where you built each thing |
 | [system-design.md](system-design.md) | the system-design framework + 6 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation) |
 | [coding-drills.md](coding-drills.md) | 20 live-coding drills, each already implemented in this repo, with target times |
 | [project-pitch.md](project-pitch.md) | how to present this project: pitch, diagram, expected questions, resume bullets |
+
+Open-source contributions are among the strongest signals for AI engineering roles: they show you
+can work in a large codebase, with real review, to someone else's standards. Part 7 (lessons 28-35)
+gets you there; merged PRs in projects like Hermes Agent belong on your resume next to this project.
 
 ## What AI engineering interviews test
 
@@ -32,6 +36,7 @@ Roles titled AI Engineer, Applied AI Engineer, LLM Engineer or ML Engineer (GenA
 | 4 | Lessons 17-19 (RAG): run the benchmark with a real embedding model | drills 5-8, 12; system design 1 |
 | 5 | Lessons 20-21, 25-26: run the eval suite on two models, write RESULTS.md | drills 13-14; system designs 2-6 |
 | 6 | Capstone (lesson 27), polish README/RESULTS, mock interviews | full mock: 1 design + 2 drills + project deep dive |
+| 7-10 | Part 7 (lessons 28-35): lab missions, then the 30-day plan to merged PRs in a real project | questions §11; talk through one PR end to end |
 
 ## Mock interview routine
 

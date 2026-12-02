@@ -1,6 +1,6 @@
 # AI Engineering Interview Question Bank
 
-~100 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
+~110 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
 concise answers and a pointer to the lesson and code in this repo where you built the thing.
 **Don't memorise the answers.** Make sure you can explain each one with an example from your
 own code. "In my agent, I did X because Y" beats a textbook definition every time.
@@ -416,3 +416,42 @@ exporter, multi-tenant serving.
 **100. What's the hardest unsolved problem in agents today?** Pick one you can discuss with depth:
 reliability over long horizons (pass^k), prompt-injection-safe autonomy, evaluation of open-ended
 work, or cost of long contexts.
+
+## 11. Open source and working in large codebases
+
+**101. How do you get productive in a large unfamiliar codebase?** Docs first (README,
+CONTRIBUTING, AGENTS.md), get the tests green on clean main, map the structure (core modules by
+import count, entry points), then trace one path end to end with notes, `rg`, the debugger and
+`git log -S`. Don't try to understand everything. → 29, `devtools/repo_map.py`
+
+**102. Walk me through how you'd fix a bug in a project you don't know.** Reproduce on main,
+minimise, write a failing test, find the exact line (bisect if it's a regression), fix the whole
+class, prove the test is red without the fix, explain cause and fix in the PR. → 31, 35
+
+**103. How do you find which commit introduced a regression?** `git bisect run <test command>`
+between a known-good tag and main: a binary search, ~10 steps for 1,000 commits. → 30
+
+**104. Rebase or merge to update your PR branch?** Rebase onto upstream main for a linear,
+reviewable history (merging main in can silently revert or obscure changes); force-push with
+`--force-with-lease`, and only on your own branches. → 30
+
+**105. What makes a PR easy to merge?** Small and focused, linked issue, tests (red on base for
+fixes), passes CI, matches project style, docs and changelog updated, a description a reviewer can
+understand without reading the diff, responsive author. → 33
+
+**106. What's a change-detector test and why do maintainers reject them?** A test that snapshots
+data expected to change (exact counts, lists). It adds no coverage and breaks on every routine
+update; assert relationships and behaviour instead. → 31
+
+**107. How do you handle a reviewer who wants a different approach?** Explain your reasoning once
+with evidence; if they still prefer theirs, do it their way. They maintain it for years. → 33
+
+**108. What found a real bug in your project that tests missed?** Example from this repo: adding
+mypy flagged `bytes + str` in the terminal timeout path, a real crash the existing test passed for
+the wrong reason. → 31, 32
+
+**109. MIT vs Apache-2.0 vs GPL, CLA vs DCO?** Permissive vs permissive plus patent grant vs
+copyleft; a CLA is a signed agreement, a DCO is a per-commit `Signed-off-by`. → 28
+
+**110. How should AI coding assistants be used in open-source contributions?** Follow the project's
+policy, disclose when asked, verify and minimise everything, never submit code you can't explain. → 28

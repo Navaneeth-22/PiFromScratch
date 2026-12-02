@@ -1,7 +1,7 @@
 # ☤ Hermes Lite
 
-**Build a self-improving AI agent from scratch in Python, then take it to production depth.
-A 28-lesson course plus interview prep for AI engineering roles.**
+**Build a self-improving AI agent from scratch in Python, take it to production depth, then learn
+to contribute to real open-source projects like Hermes Agent. 36 lessons plus interview prep.**
 
 Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
@@ -9,11 +9,13 @@ its own skills**, **searches its past conversations** and **delegates to subagen
 what real systems and interviews need: LLM internals, structured outputs, retries and fallbacks,
 tracing, hybrid RAG with a from-scratch HNSW index, an eval harness with proper statistics,
 LLM-as-judge, prompt-injection defenses, an MCP client, an HTTP API with SSE streaming, fine-tuning
-data pipelines, and cost routing.
+data pipelines, and cost routing. Part 7 teaches open-source contribution: reading large codebases,
+git for contributors, debugging and testing other people's code, the PR lifecycle, a map of the real
+Hermes Agent codebase, and a local practice lab with a strict maintainer bot.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **105 tests** run against a scripted fake OpenAI-compatible server: no API key, no network, ~30s.
+- **116 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
 - Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
 > Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
@@ -40,6 +42,9 @@ uv run hermes-lite eval run evals/tasks -n 3                                    
 uv run hermes-lite serve                                                         # HTTP API with SSE
 uv run hermes-lite traces                                                        # what happened in the last turn
 uv run hermes-lite export sft.jsonl                                              # fine-tuning data
+uv run hermes-lite repomap ~/code/some-big-repo                                  # orient in any codebase
+uv run hermes-lite lab init ~/oss-lab                                            # contribution practice lab
+./scripts/check.sh                                                               # everything CI runs
 ```
 
 ## The course
@@ -96,8 +101,20 @@ uv run hermes-lite export sft.jsonl                                             
 | 26 | [Cost and latency: caching, routing, cascades](docs/26-cost-routing-caching.md) | `routing.py` |
 | 27 | [Capstone projects](docs/27-capstone.md) | yours |
 
+### Part 7: Open source contribution
+| # | Lesson | Code |
+|---|---|---|
+| 28 | [How open source works: roles, licences, CLA/DCO, what maintainers want](docs/28-how-open-source-works.md) | |
+| 29 | [Reading an unfamiliar codebase](docs/29-reading-codebases.md) | `devtools/repo_map.py` |
+| 30 | [Git and GitHub for contributors: fork flow, rebase, bisect, conflicts](docs/30-git-for-contributors.md) | |
+| 31 | [Debugging and testing someone else's code](docs/31-debugging-and-testing.md) | |
+| 32 | [Meeting upstream quality bars: lint, types, compatibility, security](docs/32-upstream-quality.md) | `scripts/check.sh` |
+| 33 | [The pull request lifecycle](docs/33-pull-request-lifecycle.md) | |
+| 34 | [Contributing to Hermes Agent](docs/34-contributing-to-hermes.md) | |
+| 35 | [The contribution lab + 30 days to your first merged PRs](docs/35-contribution-lab.md) | `devtools/oss_lab.py` |
+
 ### Interview prep
-[Question bank (~100 Q&A)](docs/interview/questions.md) · [System design (6 worked designs)](docs/interview/system-design.md) ·
+[Question bank (~110 Q&A)](docs/interview/questions.md) · [System design (6 worked designs)](docs/interview/system-design.md) ·
 [20 coding drills](docs/interview/coding-drills.md) · [Pitching this project](docs/interview/project-pitch.md) ·
 [6-week plan](docs/interview/README.md)
 
@@ -167,13 +184,19 @@ hermes_lite/
 ├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, rerank, metrics, bench
 ├── evals/              # runner, stats, judge
 ├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
+├── devtools/           # repo_map (codebase orientation), oss_lab (contribution practice)
 └── bundled_skills/
 lessons/       standalone scripts for lessons 1-3
 evals/         eval tasks (YAML) and the labelled retrieval set
 examples/      MCP demo server
 tests/         pytest suite + fake OpenAI-compatible server
-docs/          the 28 lessons + interview prep
+docs/          the 36 lessons + interview prep
+scripts/       check.sh: ruff + mypy + pytest, exactly what CI runs
 ```
+
+Contributor files, as a well-run open-source project has them: [CONTRIBUTING.md](CONTRIBUTING.md),
+[SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [CHANGELOG.md](CHANGELOG.md),
+PR and issue templates in `.github/`, pre-commit hooks. Contributions are welcome.
 
 ## License
 
