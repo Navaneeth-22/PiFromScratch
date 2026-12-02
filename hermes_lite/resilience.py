@@ -198,7 +198,7 @@ class ResilientLLM:
                     first_token: list[float] = []
                     emitted = [False]
 
-                    def text_cb(delta: str) -> None:
+                    def text_cb(delta: str, first_token=first_token, emitted=emitted) -> None:
                         if not first_token:
                             first_token.append(time.time())
                         emitted[0] = True

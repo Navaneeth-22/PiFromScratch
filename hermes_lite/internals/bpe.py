@@ -32,8 +32,8 @@ PRETOKENIZE = re.compile(r"'s|'t|'re|'ve|'m|'ll|'d| ?[A-Za-z]+| ?\d{1,3}| ?[^\sA
 
 def _count_pairs(chunks: list[list[int]], weights: list[int]) -> Counter:
     counts: Counter = Counter()
-    for ids, w in zip(chunks, weights):
-        for pair in zip(ids, ids[1:]):
+    for ids, w in zip(chunks, weights, strict=True):
+        for pair in zip(ids, ids[1:], strict=False):
             counts[pair] += w
     return counts
 
@@ -79,7 +79,7 @@ class BPETokenizer:
     def _encode_chunk(self, ids: list[int]) -> list[int]:
         while len(ids) >= 2:
             # Apply the EARLIEST-learned merge available; that reproduces training order.
-            pair = min(zip(ids, ids[1:]), key=lambda p: self.merges.get(p, float("inf")))
+            pair = min(zip(ids, ids[1:], strict=False), key=lambda p: self.merges.get(p, float("inf")))
             if pair not in self.merges:
                 break
             ids = _merge(ids, pair, self.merges[pair])
