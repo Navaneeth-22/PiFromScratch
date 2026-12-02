@@ -22,6 +22,14 @@ Hermes Agent codebase, and a local practice lab with a strict maintainer bot.
 > this follows its design (`AIAgent.run_conversation`, `MEMORY.md`/`USER.md`, `SKILL.md`,
 > `session_search`), but every line is written from scratch.
 
+## Learn it interactively
+
+**[Hermes Lite Academy](https://claude.ai/artifact/KNQVHYuQ9y6PkrSfR4M167)** is the course as a website:
+every lesson, hands-on labs (agent loop stepper, BPE tokenizer, sampling, cost curves, backoff,
+RRF, pass@k, prompt injection, git bisect), quizzes, private progress tracking, and a Claude tutor
+beside each lesson. The site's source is in [`site/`](site/). For long open-ended sessions, set up
+a [Claude Project](docs/claude-project.md) with the repository as knowledge.
+
 ## Quickstart
 
 ```bash

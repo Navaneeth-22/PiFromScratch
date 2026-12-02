@@ -43,7 +43,7 @@ What to remember:
   rare words. Budget and price everything in tokens.
 - **Failure modes come from tokenization**: letter counting ("strawberry" is 2-3 tokens, not 10
   letters), digit arithmetic, trailing whitespace changing the next token. In the demo the emoji
-  becomes 4 byte-tokens, and they decode to `�` individually: a single token can be *part of* a
+  becomes 4 byte-tokens, and decoded one by one they each become U+FFFD, the Unicode replacement character: a single token can be *part of* a
   character, which is why streaming decoders must buffer incomplete UTF-8.
 - **Tokenizers differ between models**, so count with the target model's tokenizer (or the
   provider's count endpoint), not with a generic one.
