@@ -61,10 +61,10 @@ def _pack(lines: list[str], first_line: int, source: str, heading: str, max_char
     return chunks
 
 
-def _sections(lines: list[str], is_boundary) -> list[tuple[int, int]]:
-    """(start, end) line index ranges, starting a new section at each boundary line."""
-    starts = [0] + [i for i, line in enumerate(lines) if i > 0 and is_boundary(line)]
-    return [(s, e) for s, e in zip(starts, starts[1:] + [len(lines)], strict=True) if s < e]
+def _sections(boundaries: list[bool]) -> list[tuple[int, int]]:
+    """(start, end) line index ranges; a new section starts at every line flagged as a boundary."""
+    starts = [0] + [i for i, b in enumerate(boundaries) if i > 0 and b]
+    return [(s, e) for s, e in zip(starts, starts[1:] + [len(boundaries)], strict=True) if s < e]
 
 
 def chunk_markdown(text: str, source: str, max_chars: int = 1200, overlap: int = 1) -> list[Chunk]:
@@ -73,11 +73,11 @@ def chunk_markdown(text: str, source: str, max_chars: int = 1200, overlap: int =
     path: list[tuple[int, str]] = []  # (level, title) stack
     in_code = False
     boundaries = []
-    for i, line in enumerate(lines):
+    for line in lines:
         if line.startswith("```"):
             in_code = not in_code
-        boundaries.append(not in_code and bool(HEADING.match(line)))
-    for s, e in _sections(lines, lambda line, _it=iter(boundaries[1:]): next(_it)):
+        boundaries.append(not in_code and bool(HEADING.match(line)))  # '# comment' inside code isn't a heading
+    for s, e in _sections(boundaries):
         m = HEADING.match(lines[s]) if boundaries[s] else None
         if m:
             level = len(m.group(1))
@@ -96,8 +96,7 @@ def chunk_python(text: str, source: str, max_chars: int = 1500, overlap: int = 0
         is_b = bool(PY_BOUNDARY.match(line)) and not prev_decorator  # keep decorators with their def
         bounds.append(is_b)
         prev_decorator = line.startswith("@")
-    it = iter(bounds[1:])
-    for s, e in _sections(lines, lambda _line: next(it)):
+    for s, e in _sections(bounds):
         m = re.match(r"^(?:async )?(?:def|class) (\w+)", next((ln for ln in lines[s:e] if not ln.startswith("@")), ""))
         out.extend(_pack(lines[s:e], s + 1, source, m.group(1) if m else "", max_chars, overlap))
     return out
@@ -105,10 +104,10 @@ def chunk_python(text: str, source: str, max_chars: int = 1500, overlap: int = 0
 
 def chunk_text(text: str, source: str, max_chars: int = 1200, overlap: int = 1) -> list[Chunk]:
     lines = text.splitlines()
-    it = iter([i > 0 and lines[i - 1].strip() == "" and line.strip() != "" for i, line in enumerate(lines)][1:])
+    paragraph_starts = [i > 0 and lines[i - 1].strip() == "" and line.strip() != "" for i, line in enumerate(lines)]
     out: list[Chunk] = []
     buf: list[tuple[int, int]] = []
-    sections = _sections(lines, lambda _line: next(it))
+    sections = _sections(paragraph_starts)
     # Merge small paragraphs together so chunks aren't tiny.
     for s, e in sections:
         if buf and sum(len(ln) + 1 for a, b in buf for ln in lines[a:b]) + sum(len(ln) + 1 for ln in lines[s:e]) > max_chars:
