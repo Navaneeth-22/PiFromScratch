@@ -76,6 +76,9 @@ class ToolRegistry:
             raise ValueError(f"Tool {name!r} is already registered")
         self._tools[name] = ToolEntry(name, toolset, description, parameters, handler)
 
+    def unregister(self, name: str) -> None:
+        self._tools.pop(name, None)
+
     def tool(self, name: str, toolset: str, description: str, parameters: dict) -> Callable[[Handler], Handler]:
         """Decorator form: @registry.tool("read_file", "file", "...", {...})."""
 

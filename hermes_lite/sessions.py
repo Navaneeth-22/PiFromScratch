@@ -137,6 +137,9 @@ class SessionDB:
         query += " ORDER BY s.updated_at DESC LIMIT ?"
         return [dict(r) for r in self._conn.execute(query, params + (limit,)).fetchall()]
 
+    def exists(self, session_id: str) -> bool:
+        return self._conn.execute("SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone() is not None
+
     def latest_session(self) -> str | None:
         sessions = self.list_sessions(limit=1)
         return sessions[0]["id"] if sessions else None

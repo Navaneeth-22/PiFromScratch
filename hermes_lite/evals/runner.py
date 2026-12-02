@@ -87,6 +87,7 @@ class TrialResult:
     output_tokens: int
     latency_s: float
     error: str | None = None
+    messages: list[dict] | None = None  # full transcript, kept with keep_transcripts=True (lesson 25)
 
 
 def load_tasks(path: Path) -> list[Task]:
@@ -132,7 +133,7 @@ def run_check(check: dict, workdir: Path, answer: str, tool_calls: list[str], ho
     return {"type": kind, "passed": ok, "detail": detail}
 
 
-def run_trial(task: Task, trial: int, make_agent: Callable, judge: Callable | None = None) -> TrialResult:
+def run_trial(task: Task, trial: int, make_agent: Callable, judge: Callable | None = None, keep_transcripts: bool = False) -> TrialResult:
     """make_agent(workdir, home, max_iterations) -> AIAgent. Called once per session."""
     workdir = Path(tempfile.mkdtemp(prefix=f"eval-{task.id}-"))
     home = Path(tempfile.mkdtemp(prefix="eval-home-"))
@@ -141,6 +142,7 @@ def run_trial(task: Task, trial: int, make_agent: Callable, judge: Callable | No
     tracer.add_exporter(exporter)
     tool_calls: list[str] = []
     answer, error, trace_ids = "", None, set()
+    transcript: list[dict] = []
     started = time.time()
     try:
         for rel, content in task.files.items():
@@ -152,6 +154,7 @@ def run_trial(task: Task, trial: int, make_agent: Callable, judge: Callable | No
             for turn in session:
                 answer = agent.run_conversation(turn)
                 trace_ids.add(agent.last_trace_id)
+            transcript = agent.messages
             if agent.review_thread:
                 agent.review_thread.join(timeout=120)
     except Exception as exc:  # noqa: BLE001 - a crash is a failed trial, not a crashed eval run
@@ -176,6 +179,7 @@ def run_trial(task: Task, trial: int, make_agent: Callable, judge: Callable | No
         output_tokens=sum(s.attributes.get("gen_ai.usage.output_tokens", 0) for s in llm_spans),
         latency_s=round(latency, 2),
         error=error,
+        messages=[dict(m) for m in transcript] if keep_transcripts else None,
     )
 
 
@@ -213,11 +217,11 @@ def summarize(results: list[TrialResult], k: int = 1) -> dict:
     }
 
 
-def run_suite(tasks: list[Task], make_agent: Callable, trials: int = 1, judge: Callable | None = None, on_result: Callable | None = None) -> dict:
+def run_suite(tasks: list[Task], make_agent: Callable, trials: int = 1, judge: Callable | None = None, on_result: Callable | None = None, keep_transcripts: bool = False) -> dict:
     results = []
     for task in tasks:
         for i in range(trials):
-            r = run_trial(task, i, make_agent, judge)
+            r = run_trial(task, i, make_agent, judge, keep_transcripts)
             results.append(r)
             if on_result:
                 on_result(r)

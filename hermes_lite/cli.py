@@ -48,6 +48,9 @@ Ctrl+C interrupts the agent mid-turn."""
 
 def summarize_result(result: str) -> tuple[str, bool]:
     """A one-line preview of a tool result, and whether it was an error."""
+    from hermes_lite.security import unwrap
+
+    result = unwrap(result)
     try:
         data = json.loads(result)
     except json.JSONDecodeError:
@@ -227,7 +230,128 @@ def interactive(agent: AIAgent, sessions: SessionDB, display: Display, make_agen
     return agent
 
 
+SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces"}
+
+
+def knowledge_base(cfg):
+    from hermes_lite.rag.embeddings import make_embedder
+    from hermes_lite.rag.knowledge import KnowledgeBase
+
+    return KnowledgeBase(cfg.home / "knowledge.db", make_embedder())
+
+
+def run_subcommand(argv: list[str]) -> None:
+    """hermes-lite index|search|eval|serve|export|traces ... (lessons 17-26)."""
+    parser = argparse.ArgumentParser(prog="hermes-lite")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("index", help="index files or a directory into the knowledge base")
+    p.add_argument("path", type=Path)
+    p.add_argument("--rebuild", action="store_true", help="delete the index first (e.g. after changing embedder)")
+    p = sub.add_parser("search", help="search the knowledge base")
+    p.add_argument("query")
+    p.add_argument("--mode", default="hybrid", choices=["hybrid", "bm25", "vector"])
+    p.add_argument("-k", type=int, default=5)
+    p = sub.add_parser("eval", help="run or compare agent evals")
+    ev = p.add_subparsers(dest="eval_cmd", required=True)
+    r = ev.add_parser("run")
+    r.add_argument("path", type=Path)
+    r.add_argument("-n", "--trials", type=int, default=1)
+    r.add_argument("--judge-model", help="model for judge checks (default: the agent's model)")
+    r.add_argument("--out", type=Path, default=Path("evals/results"))
+    r.add_argument("--keep-transcripts", action="store_true", help="store full transcripts (for `export --from-eval`)")
+    c = ev.add_parser("compare")
+    c.add_argument("baseline", type=Path)
+    c.add_argument("candidate", type=Path)
+    p = sub.add_parser("serve", help="serve the agent over HTTP with SSE streaming")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    p = sub.add_parser("export", help="export training data (sessions or eval runs)")
+    p.add_argument("out", type=Path)
+    p.add_argument("--format", default="openai", choices=["openai", "sharegpt", "dpo"])
+    p.add_argument("--from-eval", type=Path, help="an eval results JSON made with --keep-transcripts")
+    p = sub.add_parser("traces", help="show recent traces")
+    p.add_argument("-n", type=int, default=1, help="how many recent turns")
+    args = parser.parse_args(argv)
+    cfg = load_config()
+
+    if args.cmd == "index":
+        if args.rebuild:
+            (cfg.home / "knowledge.db").unlink(missing_ok=True)
+        kb = knowledge_base(cfg)
+        stats = kb.add_path(args.path)
+        print(f"{stats} -> {kb.count()} chunks in {cfg.home / 'knowledge.db'}")
+    elif args.cmd == "search":
+        for h in knowledge_base(cfg).search(args.query, k=args.k, mode=args.mode):
+            print(f"{CYAN}{h.chunk.citation}{RESET} {DIM}{h.chunk.heading} {h.signals}{RESET}\n  {h.chunk.text[:200].replace(chr(10), ' ')}\n")
+    elif args.cmd == "eval":
+        from hermes_lite.evals.runner import (
+            default_agent_factory,
+            format_summary,
+            load_tasks,
+            run_suite,
+            write_report,
+        )
+        from hermes_lite.evals.stats import paired_bootstrap
+
+        if args.eval_cmd == "compare":
+            a, b = (json.loads(f.read_text())["summary"]["per_task"] for f in (args.baseline, args.candidate))
+            res = paired_bootstrap({t: v["pass_rate"] for t, v in a.items()}, {t: v["pass_rate"] for t, v in b.items()})
+            if not res.get("tasks"):
+                raise SystemExit("No tasks in common.")
+            verdict = "significant" if res["significant"] else "NOT significant (could be noise)"
+            print(f"{res['tasks']} shared tasks · mean change {res['mean_diff']:+.1%} · 95% CI "
+                  f"[{res['ci95'][0]:+.1%}, {res['ci95'][1]:+.1%}] · P(candidate better) {res['p_better']:.0%} · {verdict}")
+            for t in sorted(set(a) & set(b)):
+                if a[t]["pass_rate"] != b[t]["pass_rate"]:
+                    print(f"  {t:<32} {a[t]['pass_rate']:.0%} -> {b[t]['pass_rate']:.0%}")
+            return
+        judge = None
+        if any(c["type"] == "judge" for t in load_tasks(args.path) for c in t.checks):
+            from hermes_lite.config import make_client
+            from hermes_lite.evals.judge import rubric_judge
+
+            client, model = make_client(cfg), args.judge_model or cfg.model
+            judge = lambda task, answer, rubric, ref: rubric_judge(client, model, task, answer, rubric, ref)  # noqa: E731
+        tasks = load_tasks(args.path)
+        print(f"Running {len(tasks)} task(s) x {args.trials} trial(s) on {cfg.provider}/{cfg.model}")
+        report = run_suite(
+            tasks, default_agent_factory(cfg), args.trials, judge,
+            on_result=lambda r: print(f"  {'✅' if r.passed else '❌'} {r.task_id} #{r.trial} "
+                                      f"({len(r.tool_calls)} tools, {r.latency_s}s){' ' + r.error if r.error else ''}"),
+            keep_transcripts=args.keep_transcripts,
+        )
+        report["config"] = {"provider": cfg.provider, "model": cfg.model, "trials": args.trials}
+        print("\n" + format_summary(report["summary"]))
+        print(f"\nSaved {write_report(report, args.out, cfg.model)}")
+    elif args.cmd == "serve":
+        from hermes_lite.server import serve
+
+        serve(cfg, args.host, args.port)
+    elif args.cmd == "export":
+        from hermes_lite import trajectories as tj
+
+        if args.from_eval:
+            report = json.loads(args.from_eval.read_text())
+            records = tj.dpo_pairs(report) if args.format == "dpo" else (
+                tj.to_sharegpt(m) if args.format == "sharegpt" else tj.to_openai(m) for m in tj.from_eval_report(report))
+        else:
+            if args.format == "dpo":
+                raise SystemExit("DPO pairs need an eval run: --from-eval results.json")
+            convs = tj.from_sessions(SessionDB(cfg.home / "state.db"))
+            records = (tj.to_sharegpt(m) if args.format == "sharegpt" else tj.to_openai(m) for m in convs)
+        print(f"Wrote {tj.write_jsonl(records, args.out)} records to {args.out}")
+    elif args.cmd == "traces":
+        spans = load_spans(cfg.home / "traces")
+        turns = [s for s in spans if s["name"] == "agent.turn"][-args.n:]
+        for turn in turns:
+            print(render_trace([s for s in spans if s["trace_id"] == turn["trace_id"]]) + "\n")
+
+
 def main(argv: list[str] | None = None) -> None:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in SUBCOMMANDS:
+        run_subcommand(argv)
+        return
     parser = argparse.ArgumentParser(prog="hermes-lite", description="A self-improving agent, built from scratch.")
     parser.add_argument("-q", "--query", help="run one task and exit")
     parser.add_argument("-c", "--continue", dest="cont", action="store_true", help="continue the latest session")
@@ -239,18 +363,24 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config()
     display = Display()
     toolsets = args.toolsets.split(",") if args.toolsets else DEFAULT_TOOLSETS
-    unknown = set(toolsets) - set(registry.toolsets())
+    unknown = set(toolsets) - set(registry.toolsets()) - {"mcp"}
     if unknown:
         raise SystemExit(f"Unknown toolset(s): {', '.join(sorted(unknown))}. Available: {', '.join(registry.toolsets())}")
 
     get_tracer().add_exporter(JSONLExporter(cfg.home / "traces"))  # every span -> ~/.hermes-lite/traces/DATE.jsonl
+    from hermes_lite.mcp_client import load_mcp_servers
+
+    mcp_clients = load_mcp_servers(cfg.home)  # tools from <home>/mcp.json (lesson 23)
+    if mcp_clients and "mcp" not in toolsets:
+        toolsets = [*toolsets, "mcp"]
+    kb = knowledge_base(cfg) if (cfg.home / "knowledge.db").exists() else None
     memory = MemoryStore(cfg.home)
     skills = SkillStore(cfg.home, bundled=Path(__file__).parent / "bundled_skills")
     sessions = SessionDB(cfg.home / "state.db")
 
     def make_agent() -> AIAgent:
         return AIAgent(
-            cfg, toolsets=toolsets, memory=memory, skills=skills, sessions=sessions,
+            cfg, toolsets=toolsets, memory=memory, skills=skills, sessions=sessions, knowledge=kb,
             callbacks=make_callbacks(display), enable_review=not args.no_review,
         )
 
