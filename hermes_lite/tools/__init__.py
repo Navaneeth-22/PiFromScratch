@@ -8,6 +8,7 @@ from hermes_lite.tools import (  # noqa: F401
     files,
     knowledge_tool,
     memory_tool,
+    repo_map_tool,
     session_search_tool,
     skills_tool,
     terminal,

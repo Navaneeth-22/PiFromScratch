@@ -230,7 +230,7 @@ def interactive(agent: AIAgent, sessions: SessionDB, display: Display, make_agen
     return agent
 
 
-SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces"}
+SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces", "repomap", "lab"}
 
 
 def knowledge_base(cfg):
@@ -269,9 +269,28 @@ def run_subcommand(argv: list[str]) -> None:
     p.add_argument("out", type=Path)
     p.add_argument("--format", default="openai", choices=["openai", "sharegpt", "dpo"])
     p.add_argument("--from-eval", type=Path, help="an eval results JSON made with --keep-transcripts")
+    p = sub.add_parser("repomap", help="summarise the structure of a codebase (lesson 29)")
+    p.add_argument("path", type=Path, nargs="?", default=Path("."))
+    p.add_argument("--symbols", action="store_true", help="list every module's classes and functions")
+    p = sub.add_parser("lab", help="open-source contribution practice lab (lesson 35)")
+    lab = p.add_subparsers(dest="lab_cmd", required=True)
+    li = lab.add_parser("init", help="create the practice 'upstream' repository")
+    li.add_argument("path", type=Path)
+    la = lab.add_parser("advance", help="simulate other contributors pushing to main (practise rebasing)")
+    la.add_argument("path", type=Path)
     p = sub.add_parser("traces", help="show recent traces")
     p.add_argument("-n", type=int, default=1, help="how many recent turns")
     args = parser.parse_args(argv)
+    if args.cmd == "repomap":  # these two need no model configuration
+        from hermes_lite.devtools.repo_map import build_repo_map
+
+        print(build_repo_map(args.path).render(symbols=args.symbols))
+        return
+    if args.cmd == "lab":
+        from hermes_lite.devtools import oss_lab
+
+        print(oss_lab.init(args.path) if args.lab_cmd == "init" else oss_lab.advance(args.path))
+        return
     cfg = load_config()
 
     if args.cmd == "index":
