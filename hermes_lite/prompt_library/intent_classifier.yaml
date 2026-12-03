@@ -1,0 +1,39 @@
+# Versioned prompt for classifying support tickets (lesson 48).
+# Never edit a published version: add a new one. Callers pin a version; "latest" is for experiments.
+name: intent_classifier
+versions:
+  - version: 1
+    note: first draft, bare label names
+    text: |
+      Classify the customer support ticket into one of these intents:
+      {labels}
+
+      Ticket: {ticket}
+      Intent:
+  - version: 2
+    note: describe each label (zero-shot accuracy up)
+    text: |
+      Classify the customer support ticket into one of these intents:
+      {label_descriptions}
+
+      Ticket: {ticket}
+      Intent:
+  - version: 3
+    note: strict output format so a plain parser works
+    text: |
+      Classify the customer support ticket into one of these intents:
+      {label_descriptions}
+      Answer with only the intent name, nothing else.
+
+      Ticket: {ticket}
+      Intent:
+  - version: 4
+    note: add few-shot examples chosen per ticket
+    text: |
+      Classify the customer support ticket into one of these intents:
+      {label_descriptions}
+      Answer with only the intent name, nothing else.
+
+      {examples}
+      Ticket: {ticket}
+      Intent:
