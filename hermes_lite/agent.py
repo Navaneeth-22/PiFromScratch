@@ -9,7 +9,8 @@ Lesson 3's loop, grown up. ``run_conversation`` is the same idea as Hermes's
         call the model with the tool schemas
         append its reply
         no tool calls?  -> that's the answer, stop
-        run each tool call, append each result
+        run each tool call, append each result   (read-only batches run in parallel, lesson 42)
+        over the run budget?  -> stop and report (lesson 42)
     after the turn: maybe start the background review          (lesson 9)
 
 Everything the agent appends also goes to the session database (lesson 8).
@@ -19,7 +20,10 @@ class drives the CLI, the tests, the review fork and subagents.
 
 from __future__ import annotations
 
+import contextvars
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
@@ -41,6 +45,33 @@ from hermes_lite.tools.registry import ToolContext, registry
 from hermes_lite.tracing import get_tracer
 
 DEFAULT_TOOLSETS = ["terminal", "file", "memory", "skills", "session_search", "knowledge", "delegation"]
+
+# Tools that only READ. When the model asks for several of these in one reply, they can run
+# at the same time: no ordering between them matters. Anything that writes (files, memory,
+# the terminal) runs one by one, in the order the model asked (lesson 42).
+PARALLEL_SAFE_TOOLS = frozenset(
+    {"read_file", "search_files", "knowledge_search", "session_search", "skill_view", "skills_list", "repo_map"}
+)
+MAX_TOOL_WORKERS = 8
+
+
+@dataclass
+class RunBudget:
+    """Hard limits for one user turn. An agent in a loop can burn money fast: cap it (lesson 42).
+    None means unlimited."""
+
+    max_tokens: int | None = None  # prompt + completion tokens summed over every model call
+    max_tool_calls: int | None = None
+    max_seconds: float | None = None
+
+    def exceeded(self, tokens: int, tool_calls: int, elapsed: float) -> str | None:
+        if self.max_tokens is not None and tokens >= self.max_tokens:
+            return f"token budget ({tokens:,} of {self.max_tokens:,} tokens used)"
+        if self.max_tool_calls is not None and tool_calls >= self.max_tool_calls:
+            return f"tool-call budget ({tool_calls} of {self.max_tool_calls} calls used)"
+        if self.max_seconds is not None and elapsed >= self.max_seconds:
+            return f"time budget ({elapsed:.0f}s of {self.max_seconds:.0f}s used)"
+        return None
 
 
 def _noop(*_args, **_kwargs) -> None:
@@ -78,8 +109,12 @@ class AIAgent:
         enable_review: bool = True,
         background_review: bool = True,
         stream: bool | None = None,
+        budget: RunBudget | None = None,
+        parallel_tools: bool = True,
     ) -> None:
         self.cfg = cfg
+        self.budget = budget or RunBudget()
+        self.parallel_tools = parallel_tools
         self.client = client or make_client(cfg, max_retries=0)
         # All model calls go through ResilientLLM: retries, fallback providers, tracing (lessons 15-16).
         self.llm = llm or ResilientLLM.from_config(cfg, self.client)
@@ -121,6 +156,8 @@ class AIAgent:
         self.last_prompt_tokens: int | None = None
         self.review_thread: threading.Thread | None = None
         self.last_trace_id: str | None = None
+        self.tokens_this_turn = 0
+        self.stop_reason: str | None = None  # why the last turn ended early, if it did
 
     # ---- conversation state -------------------------------------------------
     def _append(self, message: dict) -> None:
@@ -174,7 +211,9 @@ class AIAgent:
 
     def _run_turn(self, user_message: str) -> str:
         self._append({"role": "user", "content": user_message})
-        self._iterations = self._tool_calls_this_turn = 0
+        self._iterations = self._tool_calls_this_turn = self.tokens_this_turn = 0
+        self.stop_reason = None
+        started = time.monotonic()
         final = ""
 
         tracer = get_tracer()
@@ -190,36 +229,67 @@ class AIAgent:
 
             completion = self._call_model()
             self.last_prompt_tokens = completion.prompt_tokens
+            self.tokens_this_turn += (completion.prompt_tokens or 0) + (completion.completion_tokens or 0)
             self._append(completion.to_message())
 
             if not completion.tool_calls:
                 final = completion.content
                 break
 
-            for call in completion.tool_calls:
-                name, args = call["function"]["name"], call["function"]["arguments"]
-                self.callbacks.on_tool_start(name, args)
-                with tracer.span(f"tool.{name}", **{"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}) as tspan:
-                    result = self._execute_tool(name, args)
-                    is_error = result.startswith('{"error"') or '"success": false' in result
-                    tspan.set(args_chars=len(args), result_chars=len(result), is_error=is_error)
-                    if is_error:
-                        tspan.status = "error"
-                self.callbacks.on_tool_end(name, args, result)
-                self._append({"role": "tool", "tool_call_id": call["id"], "content": result})
-                self._tool_calls_this_turn += 1
+            self._run_tools(completion.tool_calls)
+
+            over = self.budget.exceeded(self.tokens_this_turn, self._tool_calls_this_turn, time.monotonic() - started)
+            if over:
+                self.stop_reason = over
+                self.callbacks.on_notice(f"⏹  Stopped: {over}")
+                final = self._wrap_up(f"You have used up this turn's {over}.")
+                break
         else:
-            # Out of iterations: ask for a status report instead of stopping mid-thought.
-            self._append(
-                {"role": "user", "content": "[You have reached the tool-call limit for this turn. Stop using tools. "
-                 "Summarize what you did, what works, and what remains.]"}
-            )
-            completion = self._call_model(with_tools=False)
-            self._append(completion.to_message())
-            final = completion.content
+            self.stop_reason = f"iteration limit ({self.cfg.max_iterations})"
+            final = self._wrap_up("You have reached the tool-call limit for this turn.")
 
         self.turns += 1
         return final
+
+    def _wrap_up(self, why: str) -> str:
+        """Out of iterations or budget: ask for a status report instead of stopping mid-thought."""
+        self._append(
+            {"role": "user", "content": f"[{why} Stop using tools. Summarize what you did, what works, and what remains.]"}
+        )
+        completion = self._call_model(with_tools=False)
+        self._append(completion.to_message())
+        return completion.content
+
+    def _run_tools(self, tool_calls: list[dict]) -> None:
+        """Run one reply's tool calls. Results are appended in the order the model asked for them."""
+        calls = [(c["id"], c["function"]["name"], c["function"]["arguments"]) for c in tool_calls]
+        parallel = (
+            self.parallel_tools and len(calls) > 1 and all(name in PARALLEL_SAFE_TOOLS for _, name, _ in calls)
+        )
+        if parallel:
+            # Each worker thread gets a copy of the current context, so its tool span
+            # nests under this turn's trace (contextvars don't cross threads on their own).
+            with ThreadPoolExecutor(max_workers=min(MAX_TOOL_WORKERS, len(calls))) as pool:
+                futures = [
+                    pool.submit(contextvars.copy_context().run, self._one_tool, name, args) for _, name, args in calls
+                ]
+                results = [f.result() for f in futures]
+        else:
+            results = [self._one_tool(name, args) for _, name, args in calls]
+        for (call_id, _, _), result in zip(calls, results, strict=True):
+            self._append({"role": "tool", "tool_call_id": call_id, "content": result})
+            self._tool_calls_this_turn += 1
+
+    def _one_tool(self, name: str, args: str) -> str:
+        self.callbacks.on_tool_start(name, args)
+        with get_tracer().span(f"tool.{name}", **{"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}) as tspan:
+            result = self._execute_tool(name, args)
+            is_error = result.startswith('{"error"') or '"success": false' in result
+            tspan.set(args_chars=len(args), result_chars=len(result), is_error=is_error)
+            if is_error:
+                tspan.status = "error"
+        self.callbacks.on_tool_end(name, args, result)
+        return result
 
     def _execute_tool(self, name: str, args: str) -> str:
         """Policy check -> dispatch -> redact -> spotlight (lesson 22). Enforced here, outside the model."""

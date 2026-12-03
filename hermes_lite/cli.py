@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -230,7 +231,7 @@ def interactive(agent: AIAgent, sessions: SessionDB, display: Display, make_agen
     return agent
 
 
-SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces", "repomap", "lab", "capacity"}
+SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces", "repomap", "lab", "capacity", "gpu", "batching", "loadtest"}
 
 
 def knowledge_base(cfg):
@@ -293,7 +294,59 @@ def run_subcommand(argv: list[str]) -> None:
     p.add_argument("--price-cached", type=float, default=0.3, help="$ per 1M cached input tokens")
     p.add_argument("--tpm-per-key", type=float, help="provider tokens-per-minute limit per key")
     p.add_argument("--rpm-per-key", type=float, help="provider requests-per-minute limit per key")
+    p = sub.add_parser("gpu", help="will a model fit, and how fast/cheap is it, on a GPU (lesson 41)")
+    p.add_argument("--model", default="8b", help="8b | 70b")
+    p.add_argument("--gpu", default="h100", help="l4 | a100 | h100")
+    p.add_argument("--gpus", type=int, help="tensor-parallel degree (default: smallest that fits)")
+    p.add_argument("--context", type=int, default=4096)
+    p.add_argument("--prompt", type=int, default=2048)
+    p = sub.add_parser("batching", help="simulate static vs continuous batching (lesson 41)")
+    p.add_argument("--rps", type=float, default=5.0)
+    p.add_argument("--requests", type=int, default=400)
+    p.add_argument("--kv-tokens", type=int, default=32_768)
+    p = sub.add_parser("loadtest", help="open-loop load test of an OpenAI-compatible endpoint (lesson 43)")
+    p.add_argument("--base-url", help="default: your configured provider")
+    p.add_argument("--model", help="default: your configured model")
+    p.add_argument("--rps", type=float, default=2.0)
+    p.add_argument("--duration", type=float, default=20.0)
+    p.add_argument("--users", type=int, help="closed loop with N users instead of open-loop arrivals")
+    p.add_argument("--max-tokens", type=int, default=64)
+    p.add_argument("--slo-ttft", type=float, default=2.0, help="p95 time-to-first-token target, seconds")
+    p.add_argument("--slo-e2e", type=float, default=10.0, help="p95 end-to-end target, seconds")
     args = parser.parse_args(argv)
+    if args.cmd == "gpu":
+        from hermes_lite.scaling import gpu_math as gm
+
+        m, g = gm.MODELS[args.model], gm.GPUS[args.gpu]
+        print(gm.format_estimate(m, g, gm.estimate(m, g, args.context, args.prompt, args.gpus), args.context, args.prompt))
+        return
+    if args.cmd == "batching":
+        from hermes_lite.scaling import inference_sim as sim
+
+        reqs = sim.workload(args.requests, args.rps)
+        print(sim.format_results(sim.compare(reqs, sim.ServerSpec(kv_tokens=args.kv_tokens))))
+        return
+    if args.cmd == "loadtest":
+        import asyncio
+
+        import openai
+
+        from hermes_lite.scaling import loadtest as lt
+
+        if args.base_url and args.model:
+            base_url, model, key = args.base_url, args.model, os.environ.get("HERMES_API_KEY", "none")
+        else:
+            lc = load_config()
+            base_url, model, key = args.base_url or lc.base_url, args.model or lc.model, lc.api_key
+        aclient = openai.AsyncOpenAI(base_url=base_url, api_key=key, max_retries=0)
+        call = lt.chat_call(aclient, model, max_tokens=args.max_tokens)
+        run = lt.closed_loop(call, args.users, args.duration) if args.users else lt.open_loop(call, args.rps, args.duration)
+        load = asyncio.run(run)
+        slo = lt.SLO(ttft_p95_s=args.slo_ttft, e2e_p95_s=args.slo_e2e)
+        print(load.summary())
+        bad = load.check(slo)
+        print(f"goodput {load.goodput(slo):.2f} req/s within SLO; " + ("SLO met" if not bad else "SLO violated: " + "; ".join(bad)))
+        return
     if args.cmd == "capacity":
         from hermes_lite.scaling import capacity as cap
 

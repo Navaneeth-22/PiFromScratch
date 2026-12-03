@@ -8,6 +8,7 @@ import multiprocessing as mp
 import threading
 from collections import Counter
 
+import numpy as np
 import openai
 import pytest
 
@@ -322,3 +323,235 @@ def test_workers_process_every_job_exactly_once(tmp_path):
     assert jq.stats("q") == {"done": 60}
     assert sorted(set(seen)) == list(range(60)) and len(seen) == 63  # 3 flaky jobs ran twice
     assert all(jq.get(i)["result"] == n * 2 for n, i in enumerate(ids))
+
+
+# ---- lesson 40: retrieval at scale ---------------------------------------------------------
+@pytest.fixture(scope="module")
+def vectors():
+    from hermes_lite.rag.quantize import exact_search, synthetic_vectors
+
+    allv = synthetic_vectors(6_100, dim=32, clusters=100)
+    data, queries = allv[:6_000], allv[6_000:]
+    return data, queries, exact_search(data, queries, 10)
+
+
+def test_int8_keeps_recall_at_quarter_memory(vectors):
+    from hermes_lite.rag.quantize import Int8Quantizer, bytes_per_vector, recall
+
+    data, queries, truth = vectors
+    q8 = Int8Quantizer().fit(data)
+    codes = q8.encode(data)
+    assert codes.dtype.name == "int8" and codes.nbytes * 4 == data.nbytes
+    assert recall(q8.search(codes, queries, 10), truth) > 0.9
+    assert bytes_per_vector(1024, "float32") / bytes_per_vector(1024, "binary") == 32
+
+
+def test_pq_compresses_and_rescoring_recovers_recall(vectors):
+    from hermes_lite.rag.quantize import ProductQuantizer, recall, rescore
+
+    data, queries, truth = vectors
+    pq = ProductQuantizer(m=8, ks=64).fit(data[:3000], iters=10)
+    codes = pq.encode(data)
+    assert codes.shape == (len(data), 8) and codes.dtype.name == "uint8"  # 8 bytes vs 128
+    # ADC by table lookup equals the distance to the decoded (reconstructed) vector.
+    approx = pq.adc(codes[:5], queries[:1])[0]
+    exact_to_decoded = ((pq.decode(codes[:5]) - queries[0]) ** 2).sum(1)
+    assert np.allclose(approx, exact_to_decoded, rtol=1e-4)
+    raw = recall(pq.search(codes, queries, 10), truth)
+    rescored = recall(rescore(pq.search(codes, queries, 100), data, queries, 10), truth)
+    assert rescored > raw and rescored > 0.9  # oversample 10x, rescore with full vectors
+
+
+def test_ivf_nprobe_trades_recall_for_work(vectors):
+    from hermes_lite.rag.ivf import IVFIndex
+    from hermes_lite.rag.quantize import recall
+
+    data, queries, truth = vectors
+    ivf = IVFIndex(nlist=64).train(data)
+    ivf.add(data)
+    assert ivf.list_sizes().sum() == len(data)
+    results = [ivf.search(queries, 10, nprobe) for nprobe in (1, 4, 16, 64)]
+    recalls = [recall(ids, truth) for ids, _ in results]
+    scanned = [frac for _, frac in results]
+    assert recalls == sorted(recalls) and scanned == sorted(scanned)
+    assert scanned[0] < 0.1 and recalls[-1] == 1.0  # probing every list is exact search
+
+
+
+# ---- lesson 41: self-hosted inference --------------------------------------------------------
+def test_gpu_math_fits_and_batching_raises_throughput():
+    from hermes_lite.scaling import gpu_math as gm
+
+    m8 = gm.MODELS["8b"]
+    assert m8.weight_bytes == 16e9 and m8.kv_bytes_per_token == 2 * 32 * 8 * 128 * 2  # 128 KiB
+    e = gm.estimate(m8, gm.GPUS["h100"])
+    assert e.fits and e.gpus == 1 and e.max_concurrent > 50
+    assert e.decode_tps_batch > 20 * e.decode_tps_single  # batching shares the weight reads
+    big = gm.estimate(gm.MODELS["70b"], gm.GPUS["h100"])
+    assert big.gpus == 4  # 140 GB of weights need tensor parallelism
+    assert not gm.estimate(gm.MODELS["70b"], gm.GPUS["h100"], gpus=1).fits
+    curve = gm.throughput_curve(m8, gm.GPUS["h100"], [1, 8, 64])
+    assert [c[1] for c in curve] == sorted(c[1] for c in curve)  # total throughput up
+    assert [c[2] for c in curve] == sorted((c[2] for c in curve), reverse=True)  # per-user speed down
+
+
+def test_continuous_batching_and_paging_win():
+    from hermes_lite.scaling import inference_sim as sim
+
+    reqs = sim.workload(n=200, rate_per_s=5)
+    static, reserved, paged = sim.compare(reqs, sim.ServerSpec(kv_tokens=32_768))
+    assert static.completed == reserved.completed == paged.completed == 200
+    assert reserved.tokens_per_s > 2 * static.tokens_per_s
+    assert reserved.ttft_p50_ms < static.ttft_p50_ms / 10
+    # Under memory pressure, paging fits more sequences in the same KV memory.
+    tight = sim.ServerSpec(kv_tokens=16_384)
+    hot = sim.workload(n=200, rate_per_s=20)
+    r2, p2 = sim.simulate(hot, tight, "continuous-reserved"), sim.simulate(hot, tight, "continuous-paged")
+    assert p2.mean_batch > 1.5 * r2.mean_batch and p2.tokens_per_s > r2.tokens_per_s
+    assert p2.preemptions > 0  # the price of not reserving the worst case
+
+
+# ---- lesson 42: scaling the agent itself -----------------------------------------------------
+def test_read_only_tool_batches_run_in_parallel(make_agent, fake_llm, workdir, monkeypatch):
+    import time as _time
+
+    for name in "abcd":
+        (workdir / f"{name}.txt").write_text(name * 3)
+    fake_llm.add(
+        {"tool_calls": [{"name": "read_file", "arguments": {"path": f"{n}.txt"}} for n in "abcd"]},
+        {"content": "read them all"},
+    )
+    agent = make_agent()
+    original = agent._execute_tool
+
+    def slow(name, args):
+        _time.sleep(0.3)
+        return original(name, args)
+
+    monkeypatch.setattr(agent, "_execute_tool", slow)
+    t0 = _time.monotonic()
+    assert agent.run_conversation("read the four files") == "read them all"
+    assert _time.monotonic() - t0 < 1.0  # 4 x 0.3 s sequentially would be 1.2 s
+    results = [m for m in agent.messages if m["role"] == "tool"]
+    calls = next(m for m in agent.messages if m.get("tool_calls"))["tool_calls"]
+    assert [r["tool_call_id"] for r in results] == [c["id"] for c in calls]  # order preserved
+    assert "aaa" in results[0]["content"] and "ddd" in results[3]["content"]
+
+
+def test_writes_stay_sequential(make_agent, fake_llm, workdir):
+    fake_llm.add(
+        {"tool_calls": [
+            {"name": "write_file", "arguments": {"path": "x.txt", "content": "one"}},
+            {"name": "read_file", "arguments": {"path": "x.txt"}},
+        ]},
+        {"content": "done"},
+    )
+    agent = make_agent()
+    agent.run_conversation("write then read")
+    results = [m["content"] for m in agent.messages if m["role"] == "tool"]
+    assert "one" in results[1]  # the read saw the write: no reordering when a writer is in the batch
+
+
+def test_run_budget_stops_a_runaway_agent(make_agent, fake_llm, workdir):
+    from hermes_lite.agent import RunBudget
+
+    (workdir / "loop.txt").write_text("again")
+    fake_llm.add(*[{"tool_calls": [{"name": "read_file", "arguments": {"path": "loop.txt"}}]}] * 3)  # would go on forever
+    fake_llm.add({"content": "Status: I kept re-reading loop.txt."})
+    agent = make_agent(budget=RunBudget(max_tokens=250))  # each fake call reports 120 tokens
+    final = agent.run_conversation("go")
+    assert final.startswith("Status") and agent.stop_reason and "token budget" in agent.stop_reason
+    assert agent._tool_calls_this_turn == 3
+    assert RunBudget(max_tool_calls=2).exceeded(0, 2, 0) and not RunBudget().exceeded(10**9, 10**6, 1e6)
+
+
+# ---- lesson 43: load testing ---------------------------------------------------------------------
+def _stalling_server():
+    """One worker, 10 ms per request, and a 1 s stall (a GC pause, a deploy) half a second in."""
+    lock = asyncio.Lock()
+    state = {"t0": None, "stalled": False}
+
+    async def call():
+        loop = asyncio.get_running_loop()
+        state["t0"] = state["t0"] or loop.time()
+        async with lock:
+            if not state["stalled"] and loop.time() - state["t0"] > 0.5:
+                state["stalled"] = True
+                await asyncio.sleep(1.0)
+            await asyncio.sleep(0.01)
+        return 0.01, 10
+
+    return call
+
+
+def test_closed_loop_hides_the_stall_open_loop_shows_it():
+    from hermes_lite.scaling.loadtest import SLO, closed_loop, open_loop
+
+    closed = asyncio.run(closed_loop(_stalling_server(), users=1, duration_s=3))
+    opened = asyncio.run(open_loop(_stalling_server(), rps=40, duration_s=3))
+    # Closed loop: the user waited during the stall instead of sending, so only ONE slow sample.
+    assert closed.pct("e2e_s", 95) < 0.05
+    # Open loop: ~40 requests arrived during the stall and all of them waited.
+    assert opened.pct("e2e_s", 95) > 0.3
+    slo = SLO(e2e_p95_s=0.1)
+    assert closed.check(slo) == [] and opened.check(slo)
+    assert opened.goodput(slo) < opened.achieved_rps
+
+
+def test_load_test_against_streaming_endpoint():
+    from hermes_lite.scaling.loadtest import SLO, chat_call, open_loop
+
+    server = FakeLLM(latency=0.05, default_reply={"content": "hi"}).start()
+    try:
+        async def go():
+            client = _client(server)
+            rep = await open_loop(chat_call(client, "m"), rps=20, duration_s=1)
+            await client.close()
+            return rep
+
+        rep = asyncio.run(go())
+    finally:
+        server.stop()
+    assert rep.samples and rep.error_rate == 0 and rep.ok[0].output_tokens == 20  # from stream usage
+    assert 0.04 < rep.pct("ttft_s", 50) < 0.5
+    assert rep.check(SLO(ttft_p95_s=2.0, e2e_p95_s=2.0)) == []
+    assert "TTFT" in rep.summary()
+
+
+# ---- lesson 44: scaling laws and test-time compute -------------------------------------------
+def test_power_law_fit_recovers_exponent_and_floor():
+    from hermes_lite.internals import scaling_laws as sl
+
+    c = [1e18, 1e19, 1e20, 1e21, 1e22]
+    loss = [1.7 + 400 * x ** -0.12 for x in c]
+    e, a, b = sl.fit_power_law_with_floor(c, loss)
+    assert b == pytest.approx(0.12, rel=0.05) and e == pytest.approx(1.7, abs=0.05)
+    assert sl.predict(e, a, b, 1e23) == pytest.approx(1.7 + 400 * 1e23 ** -0.12, rel=0.01)  # extrapolate
+    a2, b2 = sl.fit_power_law([1, 10, 100], [10, 1, 0.1])
+    assert a2 == pytest.approx(10) and b2 == pytest.approx(1)
+
+
+def test_chinchilla_and_flops():
+    from hermes_lite.internals import scaling_laws as sl
+
+    c = sl.training_flops(70e9, 1.4e12)
+    assert c == pytest.approx(5.88e23)
+    n, d = sl.chinchilla_optimal(c)
+    assert n == pytest.approx(70e9) and d == pytest.approx(1.4e12)
+
+
+def test_test_time_compute():
+    from hermes_lite.evals.stats import pass_at_k
+    from hermes_lite.internals import scaling_laws as sl
+
+    assert sl.coverage(0.3, 4) == pytest.approx(1 - 0.7**4)
+    assert sl.coverage(0.3, 4) == pytest.approx(pass_at_k(1000, 300, 4), abs=0.01)  # same idea
+    assert sl.samples_for(0.1, 0.9) == 22 and math.isinf(sl.samples_for(0, 0.9))
+    # Voting helps when the right answer is the most likely single answer...
+    assert sl.majority_vote(0.4, 15, [0.3, 0.2, 0.1]) > 0.6
+    # ...and hurts when one wrong answer is more likely than the right one.
+    assert sl.majority_vote(0.3, 15, [0.45, 0.25]) < 0.3
+    # A verifier turns samples into accuracy, but its errors cap the gain.
+    good, weak = sl.verified_best_of_n(0.3, 16, 0.95, 0.05), sl.verified_best_of_n(0.3, 16, 0.7, 0.4)
+    assert good > 0.85 and 0.3 < weak < 0.5
+    assert sl.verified_best_of_n(0.3, 16, 1.0, 0.0) == pytest.approx(sl.coverage(0.3, 16))
