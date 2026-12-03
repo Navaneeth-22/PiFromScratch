@@ -1,7 +1,8 @@
 # ☤ Hermes Lite
 
 **Build a self-improving AI agent from scratch in Python, take it to production depth, then learn
-to contribute to real open-source projects like Hermes Agent. 36 lessons plus interview prep.**
+to contribute to real open-source projects like Hermes Agent, and to scale AI systems to millions
+of users. 46 lessons plus interview prep.**
 
 Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
@@ -11,11 +12,14 @@ tracing, hybrid RAG with a from-scratch HNSW index, an eval harness with proper 
 LLM-as-judge, prompt-injection defenses, an MCP client, an HTTP API with SSE streaming, fine-tuning
 data pipelines, and cost routing. Part 7 teaches open-source contribution: reading large codebases,
 git for contributors, debugging and testing other people's code, the PR lifecycle, a map of the real
-Hermes Agent codebase, and a local practice lab with a strict maintainer bot.
+Hermes Agent codebase, and a local practice lab with a strict maintainer bot. Part 8 covers scaling:
+capacity planning and queueing, async concurrency, multi-tenant rate limits and fair scheduling,
+durable job queues, vector compression and IVF, GPU serving and continuous batching, agent budgets,
+load testing against SLOs, and scaling laws.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **116 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **148 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
 - Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
 > Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
@@ -121,8 +125,22 @@ uv run hermes-lite lab init ~/oss-lab                                           
 | 34 | [Contributing to Hermes Agent](docs/34-contributing-to-hermes.md) | |
 | 35 | [The contribution lab + 30 days to your first merged PRs](docs/35-contribution-lab.md) | `devtools/oss_lab.py` |
 
+### Part 8: Scaling AI systems
+| # | Lesson | Code |
+|---|---|---|
+| 36 | [Capacity planning: Little's law, TPM, cost, queueing](docs/36-capacity-planning.md) | `scaling/capacity.py`, `hermes-lite capacity` |
+| 37 | [Async concurrency and backpressure](docs/37-async-concurrency.md) | `scaling/async_runner.py` |
+| 38 | [Multi-tenant rate limiting and fair scheduling](docs/38-rate-limits-fairness.md) | `scaling/limiter.py`, `scaling/fair_queue.py` |
+| 39 | [Queues and durable long-running work](docs/39-queues-durable-work.md) | `scaling/jobs.py` |
+| 40 | [Retrieval at scale: quantization, IVF, sharding](docs/40-retrieval-at-scale.md) | `rag/quantize.py`, `rag/ivf.py` |
+| 41 | [Self-hosted inference: GPUs, batching, the KV cache](docs/41-self-hosted-inference.md) | `scaling/gpu_math.py`, `scaling/inference_sim.py` |
+| 42 | [Scaling the agent: parallel tools, budgets, stateless serving](docs/42-scaling-agents.md) | `agent.py` |
+| 43 | [SLOs, load testing and finding the limit](docs/43-slos-load-testing.md) | `scaling/loadtest.py`, `hermes-lite loadtest` |
+| 44 | [Scaling laws and test-time compute](docs/44-scaling-laws-test-time-compute.md) | `internals/scaling_laws.py` |
+| 45 | [Case study: Hermes Lite for a million users](docs/45-case-study-scaling.md) | all of the above |
+
 ### Interview prep
-[Question bank (~110 Q&A)](docs/interview/questions.md) · [System design (6 worked designs)](docs/interview/system-design.md) ·
+[Question bank (~120 Q&A)](docs/interview/questions.md) · [System design (7 worked designs)](docs/interview/system-design.md) ·
 [20 coding drills](docs/interview/coding-drills.md) · [Pitching this project](docs/interview/project-pitch.md) ·
 [6-week plan](docs/interview/README.md)
 
@@ -187,18 +205,19 @@ hermes_lite/
 ├── agent.py  llm.py  prompt_builder.py  cli.py  config.py     # Part 1 core
 ├── memory.py  skills.py  sessions.py  review.py  compression.py
 ├── tools/              # registry + terminal, files, memory, skills, session_search, knowledge, delegate
-├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora (numpy)
+├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora, scaling_laws (numpy)
 ├── structured.py  resilience.py  tracing.py                   # Part 3
-├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, rerank, metrics, bench
+├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, ivf, quantize, rerank, metrics, bench
 ├── evals/              # runner, stats, judge
 ├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
 ├── devtools/           # repo_map (codebase orientation), oss_lab (contribution practice)
+├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, loadtest
 └── bundled_skills/
 lessons/       standalone scripts for lessons 1-3
 evals/         eval tasks (YAML) and the labelled retrieval set
 examples/      MCP demo server
 tests/         pytest suite + fake OpenAI-compatible server
-docs/          the 36 lessons + interview prep
+docs/          the 46 lessons + interview prep
 scripts/       check.sh: ruff + mypy + pytest, exactly what CI runs
 ```
 

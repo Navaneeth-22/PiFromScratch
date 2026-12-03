@@ -115,3 +115,5 @@ worked in an unfamiliar codebase") and your reflection tool.
 1. Complete all six missions; the bot must pass on each branch.
 2. Delete the lab, re-create it, and redo missions 2 and 5 from memory in under 20 minutes.
 3. Write your contribution log entry for the lab, then for your first real PR.
+
+Next: [Lesson 36: Capacity planning: the arithmetic of scale](36-capacity-planning.md)

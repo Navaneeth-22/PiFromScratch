@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Part 8: scaling AI systems (lessons 36-45). New `scaling/` package (capacity planning and Erlang C,
+  async batch runner, per-tenant limiter with shared stores, Deficit Round Robin fair queue, durable
+  SQLite job queue with leases and fencing, GPU math, batching simulator, open/closed-loop load
+  tester), `rag/quantize.py` (int8, binary, PQ) and `rag/ivf.py`, `internals/scaling_laws.py`.
+  CLI: `hermes-lite capacity|gpu|batching|loadtest`.
+- Agent: read-only tool batches run in parallel; `RunBudget` caps tokens, tool calls and time per turn.
 - Part 7: open-source contribution lessons (28-35), `repo_map` tool and `hermes-lite repomap`,
   contribution practice lab (`hermes-lite lab init|advance`) with a maintainer bot.
 - Contributor tooling: CONTRIBUTING.md, PR/issue templates, pre-commit config, `scripts/check.sh`, mypy in CI.

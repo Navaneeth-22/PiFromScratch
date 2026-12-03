@@ -203,6 +203,33 @@ cost per team over time.
 
 ---
 
+## Design 7: Scale an agent product from 1k to 1M users
+
+*"Our coding agent works for 1,000 beta users. Get it ready for a million."*
+
+Do the arithmetic first (`hermes-lite capacity`, lesson 36): tasks/day → peak req/s → model calls
+and TPM → concurrency (Little's law) → cost per task. The usual finding is that **provider quota and
+cost** break before your servers do.
+
+```
+clients ─► gateway: auth · per-tenant RPM/TPM (reserve/settle) · fair queue (interactive vs batch)
+             ├─ chat: stateless agent servers, SSE, sticky routing or lease per session
+             └─ tasks: durable queue (leases, idempotency, DLQ) ─► workers (AIAgent + RunBudget)
+workers ─► LLM gateway (router/cascade, caches, fallback, metering) ─► APIs + self-hosted small model
+        ─► sandbox pool (containers/microVMs, limits) ─► Postgres sessions, object-store memory/skills
+```
+
+**Deep dives:** cost per task (caching, small-model default with escalation, context control,
+budgets); queue semantics (at-least-once, fencing, checkpoints); self-host vs API at realistic
+utilisation; sandbox capacity; autoscaling on queue depth; degradation order under overload.
+
+**Evaluation:** SLOs (TTFT p95, task success, queue age), open-loop load tests at each release to
+find the knee, evals as release gates so cost cuts don't silently cut quality.
+
+→ Lessons 36-45 (the full walkthrough is lesson 45)
+
+---
+
 ## Common follow-ups and strong answers
 
 | Interviewer asks | Strong answer includes |
@@ -212,5 +239,5 @@ cost per team over time.
 | "Costs are too high" | breakdown by component; caching; routing/cascades; smaller context; batch |
 | "Provider goes down" | fallbacks with eval'd alternates, circuit breakers, graceful degradation message |
 | "Someone injects instructions" | defense in depth; authorization in code; sandbox; least privilege |
-| "Scale 100x" | stateless API + shared state, queues for long jobs, rate limits, ANN/quantization, batch |
+| "Scale 100x" | the numbers first (Little's law, TPM, cost); stateless API + shared state; queues for long jobs; per-tenant limits + fair queuing; ANN/quantization; batching; load test to find the knee |
 | "What would you build first?" | thinnest end-to-end slice + eval set on day one, then iterate on the worst failure mode |

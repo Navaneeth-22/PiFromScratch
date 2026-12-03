@@ -16,6 +16,7 @@ the same codebase to production depth, the level interviews probe:
 | **6. Platform** | 23 MCP · 24 serving · 25 fine-tuning · 26 cost, routing, caching | breadth across the stack |
 | **Capstone** | 27 projects to extend it yourself | your own work to talk about |
 | **7. Open source** | 28-35: how OSS works, reading codebases, git, debugging, quality bars, PRs, Hermes Agent, practice lab | contribute to real projects with confidence |
+| **8. Scaling** | 36-45: capacity and queueing, async, rate limits and fairness, durable jobs, retrieval at scale, GPU serving, agent scaling, load testing, scaling laws, a 1M-user case study | "now make it work for a million users" |
 
 Then [interview prep](interview/README.md): question bank, system design, coding drills, and how to
 pitch this project.

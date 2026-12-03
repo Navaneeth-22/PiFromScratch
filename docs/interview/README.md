@@ -4,8 +4,8 @@ This folder turns the course into interview readiness:
 
 | File | Use it for |
 |---|---|
-| [questions.md](questions.md) | ~110 questions with answers, linked to the lesson and code where you built each thing |
-| [system-design.md](system-design.md) | the system-design framework + 6 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation) |
+| [questions.md](questions.md) | ~120 questions with answers, linked to the lesson and code where you built each thing |
+| [system-design.md](system-design.md) | the system-design framework + 7 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation, scaling to 1M users) |
 | [coding-drills.md](coding-drills.md) | 20 live-coding drills, each already implemented in this repo, with target times |
 | [project-pitch.md](project-pitch.md) | how to present this project: pitch, diagram, expected questions, resume bullets |
 
@@ -37,6 +37,7 @@ Roles titled AI Engineer, Applied AI Engineer, LLM Engineer or ML Engineer (GenA
 | 5 | Lessons 20-21, 25-26: run the eval suite on two models, write RESULTS.md | drills 13-14; system designs 2-6 |
 | 6 | Capstone (lesson 27), polish README/RESULTS, mock interviews | full mock: 1 design + 2 drills + project deep dive |
 | 7-10 | Part 7 (lessons 28-35): lab missions, then the 30-day plan to merged PRs in a real project | questions §11; talk through one PR end to end |
+| 11-12 | Part 8 (lessons 36-45): run every scaling CLI, then present lesson 45's design out loud | questions §12; system design 7 |
 
 ## Mock interview routine
 

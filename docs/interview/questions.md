@@ -455,3 +455,54 @@ copyleft; a CLA is a signed agreement, a DCO is a per-commit `Signed-off-by`. �
 
 **110. How should AI coding assistants be used in open-source contributions?** Follow the project's
 policy, disclose when asked, verify and minimise everything, never submit code you can't explain. → 28
+
+## 12. Scaling AI systems
+
+**111. Your service gets 40 req/s and each request takes 6 s. How many are in flight?** Little's
+law: L = λW = 240. That sizes concurrency limits, connection pools and memory. Add headroom for
+queueing (Erlang C) and bursts: you'd want noticeably more than 240 slots, not exactly 240. → 36
+
+**112. Why does latency explode near 100% utilisation?** Queueing: with one server the mean wait is
+ρ/(1-ρ) × service time: 9x at 90%, 99x at 99%. Big pooled systems can run hotter than small ones,
+but none should run at 100%. → 36, `scaling/capacity.py`
+
+**113. How do you run 10,000 LLM calls quickly without getting rate-limited?** asyncio with a
+semaphore (concurrency cap), a shared token bucket (RPM/TPM), per-call timeouts, retries of
+retryable errors with full jitter and Retry-After, backoff outside the semaphore, results streamed
+to disk so the job can resume. Or a batch API if it can wait hours. → 37
+
+**114. Design per-customer token limits for an LLM API on many servers.** Token buckets per tenant
+for RPM and TPM; reserve input + max_tokens before the call, settle with real usage after; the
+counters live in a shared store with atomic updates (Redis + Lua); return 429 with Retry-After;
+reject requests larger than the whole limit outright. → 38
+
+**115. One customer's batch job makes everyone else slow. Fix it.** Per-tenant limits stop overuse;
+fair queuing (Deficit Round Robin, weighted, cost = tokens) stops head-of-line blocking among
+tenants who are within their limits. Separate interactive and batch lanes by weight, not strict
+priority. → 38
+
+**116. How do you run a 15-minute agent task reliably?** Enqueue it in a durable queue and return a
+job id; workers claim with leases and heartbeats; handlers are idempotent (at-least-once delivery);
+fencing tokens stop zombie workers; retries with backoff, then a dead-letter queue; checkpoint each
+agent step so a retry resumes instead of restarting. → 39
+
+**117. 1B vectors of 768 dims: how do you search them?** Raw float32 is ~3 TB. Use IVF-PQ (or
+DiskANN): PQ codes of ~64 bytes per vector (64 GB), probe a few dozen lists, oversample and rescore
+with full vectors from SSD. Shard across machines with scatter-gather, replicate for QPS, keep
+metadata filters inside the search. → 40
+
+**118. Why is LLM decode memory-bandwidth bound, and what follows?** Every token reads all the
+weights; one sequence uses a tiny fraction of the GPU's compute. Batching shares that read across
+sequences, so throughput rises almost linearly with batch size until KV memory or compute runs
+out. Hence continuous batching, PagedAttention, quantization and GQA all aim at fitting more
+sequences. → 41
+
+**119. What's coordinated omission?** A closed-loop load generator waits for slow responses before
+sending more, so it sends fewer requests exactly when the system stalls and under-reports latency.
+Use open-loop (scheduled arrivals) load for latency SLOs and report p95/p99, not means. → 43
+
+**120. Should you sample 10 answers and take a majority vote?** Only if the right answer is the
+model's most likely single answer; otherwise voting converges on the common mistake. With a
+verifier (tests), best-of-n accuracy approaches coverage 1-(1-p)^n, capped by verifier quality.
+Measure on your eval, including cost. → 44
+
