@@ -24,10 +24,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 CORPUS_LIST = ROOT / "evals/retrieval/corpus.txt"
+# A frozen snapshot of lessons 00-27, so rewriting or adding lessons never silently moves the numbers.
+CORPUS_DIR = ROOT / "evals/retrieval/corpus"
 
 
 def corpus_files(docs: Path) -> list[Path]:
-    """A FIXED corpus: the files listed in corpus.txt. New lessons don't silently change the benchmark."""
+    """A FIXED corpus: the files listed in corpus.txt, read from a snapshot that doesn't change."""
     if CORPUS_LIST.is_file():
         return [docs / name for name in CORPUS_LIST.read_text().split() if (docs / name).is_file()]
     return sorted(docs.glob("*.md"))
@@ -52,7 +54,7 @@ def run(docs: Path, queries_file: Path, k: int = 5) -> dict[str, dict[str, float
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--docs", type=Path, default=ROOT / "docs")
+    parser.add_argument("--docs", type=Path, default=CORPUS_DIR)
     parser.add_argument("--queries", type=Path, default=ROOT / "evals/retrieval/queries.jsonl")
     parser.add_argument("-k", type=int, default=3)
     args = parser.parse_args()
