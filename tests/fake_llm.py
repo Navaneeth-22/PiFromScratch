@@ -9,6 +9,10 @@ Each request pops the next reply from the script. A reply is a dict:
     {"tool_calls": [{"name": "read_file", "arguments": {"path": "x"}}], "content": "optional"}
     {"reasoning": "thinking text", "content": "..."}
     {"error": 429, "retry_after": 0.05}     an HTTP error (rate limit, 500, ...)
+    {"content": "...", "delay": 0.2}        a reply that takes 0.2 s (like a real model)
+
+For load tests: ``latency`` delays every reply, ``default_reply`` answers once the
+script runs out, and ``max_in_flight`` records the most requests handled at once.
 or a function ``(request_body) -> dict`` for replies that depend on the request.
 """
 
@@ -23,13 +27,24 @@ from typing import Any, Callable
 Reply = dict | Callable[[dict], dict]
 
 
+class _Server(ThreadingHTTPServer):
+    # The default listen backlog is 5. A burst of more simultaneous connects overflows it and
+    # the kernel drops SYNs, which clients retry after ~1 s: a classic hidden latency cliff.
+    request_queue_size = 1024
+    daemon_threads = True
+
+
 class FakeLLM:
-    def __init__(self, script: list[Reply] | None = None) -> None:
+    def __init__(self, script: list[Reply] | None = None, latency: float = 0.0, default_reply: dict | None = None) -> None:
         self.script: list[Reply] = list(script or [])
+        self.latency = latency
+        self.default_reply = default_reply
+        self.in_flight = 0
+        self.max_in_flight = 0
         self.requests: list[dict] = []
         self.embedding_requests: list[list[str]] = []
         self._lock = threading.Lock()
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler_class())
+        self._server = _Server(("127.0.0.1", 0), self._handler_class())
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
     @property
@@ -52,7 +67,7 @@ class FakeLLM:
         with self._lock:
             self.requests.append(body)
             if not self.script:
-                return {"content": "(fake LLM: script exhausted)"}
+                return dict(self.default_reply or {"content": "(fake LLM: script exhausted)"})
             reply = self.script.pop(0)
         return reply(body) if callable(reply) else reply
 
@@ -68,6 +83,19 @@ class FakeLLM:
                 if self.path.endswith("/embeddings"):
                     return self._embeddings(body)
                 reply = fake._next_reply(body)
+                with fake._lock:
+                    fake.in_flight += 1
+                    fake.max_in_flight = max(fake.max_in_flight, fake.in_flight)
+                try:
+                    delay = reply.get("delay", fake.latency)
+                    if delay:
+                        time.sleep(delay)
+                    self._respond(body, reply)
+                finally:
+                    with fake._lock:
+                        fake.in_flight -= 1
+
+            def _respond(self, body: dict, reply: dict) -> None:
                 if "error" in reply:
                     self._error(reply)
                 elif body.get("stream"):

@@ -230,7 +230,7 @@ def interactive(agent: AIAgent, sessions: SessionDB, display: Display, make_agen
     return agent
 
 
-SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces", "repomap", "lab"}
+SUBCOMMANDS = {"index", "search", "eval", "serve", "export", "traces", "repomap", "lab", "capacity"}
 
 
 def knowledge_base(cfg):
@@ -280,8 +280,29 @@ def run_subcommand(argv: list[str]) -> None:
     la.add_argument("path", type=Path)
     p = sub.add_parser("traces", help="show recent traces")
     p.add_argument("-n", type=int, default=1, help="how many recent turns")
+    p = sub.add_parser("capacity", help="capacity and cost plan for an LLM workload (lesson 36)")
+    p.add_argument("--requests-per-day", type=float, required=True)
+    p.add_argument("--input", type=int, required=True, help="input tokens per model call")
+    p.add_argument("--output", type=int, required=True, help="output tokens per model call")
+    p.add_argument("--latency", type=float, required=True, help="seconds one request holds a slot")
+    p.add_argument("--calls", type=float, default=1.0, help="model calls per request (agent steps)")
+    p.add_argument("--peak", type=float, default=3.0, help="peak traffic / average traffic")
+    p.add_argument("--cache-hit", type=float, default=0.0, help="fraction of input tokens served from the prompt cache")
+    p.add_argument("--price-in", type=float, default=3.0, help="$ per 1M input tokens")
+    p.add_argument("--price-out", type=float, default=15.0, help="$ per 1M output tokens")
+    p.add_argument("--price-cached", type=float, default=0.3, help="$ per 1M cached input tokens")
+    p.add_argument("--tpm-per-key", type=float, help="provider tokens-per-minute limit per key")
+    p.add_argument("--rpm-per-key", type=float, help="provider requests-per-minute limit per key")
     args = parser.parse_args(argv)
-    if args.cmd == "repomap":  # these two need no model configuration
+    if args.cmd == "capacity":
+        from hermes_lite.scaling import capacity as cap
+
+        w = cap.Workload(args.requests_per_day, args.input, args.output, args.latency,
+                         args.calls, args.peak, args.cache_hit)
+        cp = cap.plan(w, cap.Prices(args.price_in, args.price_out, args.price_cached), args.tpm_per_key, args.rpm_per_key)
+        print(cap.format_plan(w, cp))
+        return
+    if args.cmd == "repomap":  # these need no model configuration
         from hermes_lite.devtools.repo_map import build_repo_map
 
         print(build_repo_map(args.path).render(symbols=args.symbols))
