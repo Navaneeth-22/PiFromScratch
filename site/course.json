@@ -8,11 +8,12 @@
     {"id": 4, "name": "Retrieval (RAG)", "why": "The most common AI engineering system and system-design question.", "lessons": ["17","18","19"]},
     {"id": 5, "name": "Quality and safety", "why": "Evals and security separate senior candidates from the rest.", "lessons": ["20","21","22"]},
     {"id": 6, "name": "Platform", "why": "MCP, serving, fine-tuning and cost: breadth across the stack.", "lessons": ["23","24","25","26","27"]},
-    {"id": 7, "name": "Open source", "why": "Work inside other people's codebases, to their standards.", "lessons": ["28","29","30","31","32","33","34","35"]}
+    {"id": 7, "name": "Open source", "why": "Work inside other people's codebases, to their standards.", "lessons": ["28","29","30","31","32","33","34","35"]},
+    {"id": 8, "name": "Scaling", "why": "From one user to millions: capacity, concurrency, fairness, queues, inference and load.", "lessons": ["36","37","38","39","40","41","42","43","44","45"]}
   ],
   "extras": [
     {"id": "interview-plan", "file": "interview/README.md", "title": "Interview prep: plan", "group": "Interview prep"},
-    {"id": "interview-questions", "file": "interview/questions.md", "title": "Question bank (~110 Q&A)", "group": "Interview prep"},
+    {"id": "interview-questions", "file": "interview/questions.md", "title": "Question bank (~120 Q&A)", "group": "Interview prep"},
     {"id": "interview-design", "file": "interview/system-design.md", "title": "System design", "group": "Interview prep"},
     {"id": "interview-drills", "file": "interview/coding-drills.md", "title": "Coding drills", "group": "Interview prep"},
     {"id": "interview-pitch", "file": "interview/project-pitch.md", "title": "Pitching this project", "group": "Interview prep"},
@@ -238,6 +239,76 @@
         {"q": "For a fix, what does the maintainer bot run your new tests against?", "o": ["Nothing extra", "upstream/main's code, expecting them to fail there", "The previous release", "A random commit"], "a": 1, "why": "A regression test must fail without the fix."},
         {"q": "The most common conflict when rebasing a PR is:", "o": ["Binary files", "Two PRs adding lines in the same spot, like the CHANGELOG; usually keep both", "Deleted repos", "Line endings"], "a": 1, "why": "Mission 5 stages exactly this."},
         {"q": "Rewriting history is acceptable:", "o": ["Anywhere", "Only on your own branches, never on main or branches others build on", "Never", "Only on main"], "a": 1, "why": "Then push with --force-with-lease."}
+      ]},
+    "36": {"slug": "36-capacity-planning", "title": "Capacity planning", "summary": "Little's law, peak traffic, tokens per minute, cost, and why queues explode near 100% utilisation.", "labs": ["capacity", "queueing"],
+      "quiz": [
+        {"q": "34.7 requests/s arrive and each takes 8 s. How many are in flight on average?", "o": ["4.3", "about 42", "about 278", "8"], "a": 2, "why": "Little's law: L = λW = 34.7 × 8 ≈ 278. It holds for any stable system."},
+        {"q": "For an LLM app, what usually runs out first as traffic grows?", "o": ["CPU on your API servers", "The provider's tokens- and requests-per-minute quota", "Disk space", "DNS"], "a": 1, "why": "Each call is slow and token-heavy; quota and cost break before your servers do."},
+        {"q": "One server is 90% busy. The average wait is roughly:", "o": ["0.9× the service time", "the same as the service time", "9× the service time", "zero"], "a": 2, "why": "M/M/1: ρ/(1−ρ) = 0.9/0.1 = 9. At 99% it's 99×."},
+        {"q": "Two teams each get a separate half of the quota, or both share one pool. At the same load:", "o": ["Separate halves wait less", "The shared pool waits less", "No difference", "It depends only on the model"], "a": 1, "why": "Pooling: 20 shared slots at 90% wait 0.28 s vs 0.67 s for each 10-slot half."}
+      ]},
+    "37": {"slug": "37-async-concurrency", "title": "Async concurrency and backpressure", "summary": "Run thousands of LLM calls safely: semaphores, token buckets, deadlines, jittered retries and backpressure.", "labs": ["backoff"],
+      "quiz": [
+        {"q": "What's wrong with asyncio.gather over 5,000 API calls?", "o": ["Nothing", "It opens all 5,000 at once: a 429 storm and exhausted sockets", "asyncio can't do HTTP", "Results come back out of order"], "a": 1, "why": "Unbounded concurrency. Add a semaphore and a rate limiter. (gather does preserve order.)"},
+        {"q": "Why do you need a rate limit as well as a concurrency limit?", "o": ["You don't", "Providers limit requests and tokens per minute; N short calls in flight can still exceed that rate", "To save memory", "For logging"], "a": 1, "why": "Concurrency bounds calls in flight; rate bounds calls per unit time. Throughput ≈ N / latency can exceed RPM."},
+        {"q": "Where should a task wait out its retry backoff?", "o": ["Inside the semaphore", "Outside the semaphore, so its slot serves other work", "In a new thread", "It shouldn't back off"], "a": 1, "why": "Sleeping while holding a slot turns one 429 into a stall of the whole pipeline."},
+        {"q": "Backpressure means:", "o": ["Retrying faster", "A slow consumer slows the producer (bounded queues, early 429s) instead of letting work pile up", "Compressing requests", "Using more threads"], "a": 1, "why": "Without it, overload causes unbounded queues, timeouts and retry storms."}
+      ]},
+    "38": {"slug": "38-rate-limits-fairness", "title": "Rate limits and fair scheduling", "summary": "Per-tenant RPM/TPM with reserve-then-settle in a shared store, and Deficit Round Robin so no tenant blocks the rest.", "labs": [],
+      "quiz": [
+        {"q": "Tokens are only known after the call. How does the limiter stay under TPM?", "o": ["It guesses the average", "Reserve input + max_tokens up front, then settle with the real usage", "It counts only input tokens", "It can't"], "a": 1, "why": "Reserve the worst case so you never overshoot; refund the unused part afterwards."},
+        {"q": "20 replicas each keep their own in-memory bucket with the full limit. The effective limit is:", "o": ["The same", "20× too high", "20× too low", "Zero"], "a": 1, "why": "Counters must be shared (Redis + Lua, or the SQLite store here) and updated atomically."},
+        {"q": "Rate limits are fine but one tenant's 10,000 queued jobs delay everyone. The fix:", "o": ["Lower everyone's limit", "Fair queuing (e.g. Deficit Round Robin) across tenants", "A bigger FIFO", "More retries"], "a": 1, "why": "Limits stop overuse; fair scheduling stops head-of-line blocking among tenants within their limits."},
+        {"q": "Interactive and batch traffic share capacity. The better policy is usually:", "o": ["Strict priority for interactive", "Weighted fair lanes (e.g. 4:1), so batch work never starves", "FIFO", "Random"], "a": 1, "why": "Strict priority can starve batch work forever; weights give interactive the lion's share."}
+      ]},
+    "39": {"slug": "39-queues-durable-work", "title": "Queues and durable work", "summary": "Job queues for long agent runs: leases, heartbeats, idempotency, fencing tokens, retries and dead letters.", "labs": [],
+      "quiz": [
+        {"q": "A worker crashes mid-job. How does the job get done?", "o": ["It's lost", "Its lease expires and another worker claims it", "The client resubmits it", "The database restarts it"], "a": 1, "why": "Leases (visibility timeouts) make crashed work reappear; heartbeats extend them for live workers."},
+        {"q": "Queues deliver at least once. So handlers must be:", "o": ["Fast", "Idempotent", "Stateless", "Async"], "a": 1, "why": "A job can run twice (crash after the work, before complete). Exactly-once effects come from idempotency."},
+        {"q": "A paused worker wakes after its lease expired and tries to complete the job. What stops it?", "o": ["Nothing", "A fencing token: complete() succeeds only for the current (worker, attempt)", "A timeout", "The client"], "a": 1, "why": "The attempt number is the fencing token; the zombie gets StaleLease."},
+        {"q": "Why have a dead-letter state?", "o": ["To save disk", "So a poison job that always fails stops retrying and gets inspected", "For speed", "Providers require it"], "a": 1, "why": "Otherwise one bad job retries forever and burns money."}
+      ]},
+    "40": {"slug": "40-retrieval-at-scale", "title": "Retrieval at scale", "summary": "int8, binary and product quantization, oversample-then-rescore, IVF with nprobe, and sharding.", "labs": [],
+      "quiz": [
+        {"q": "100M vectors × 1024 dims in float32 take about:", "o": ["4 GB", "40 GB", "400 GB", "4 TB"], "a": 2, "why": "100e6 × 1024 × 4 bytes ≈ 410 GB."},
+        {"q": "With product quantization, scoring a stored vector costs:", "o": ["A full dot product", "m table lookups added together", "One lookup", "A graph walk"], "a": 1, "why": "Per query, precompute an m × 256 distance table; each code is m byte-indexes into it (ADC)."},
+        {"q": "PQ alone gave recall 0.60 in the benchmark. What brought it to 0.99?", "o": ["More centroids", "Fetching 10× candidates and rescoring with full vectors", "Binary codes", "A bigger k"], "a": 1, "why": "Oversample, then rescore: most of the memory savings, almost all the recall."},
+        {"q": "In IVF, raising nprobe:", "o": ["Lowers recall", "Scans more lists: higher recall, more latency", "Changes the embeddings", "Adds clusters"], "a": 1, "why": "nprobe is the recall/latency dial."}
+      ]},
+    "41": {"slug": "41-self-hosted-inference", "title": "Self-hosted inference", "summary": "GPU memory and bandwidth math, why batching is everything, continuous batching and PagedAttention.", "labs": ["batching"],
+      "quiz": [
+        {"q": "Why is single-sequence decode memory-bandwidth bound?", "o": ["GPUs are slow at math", "Every token reads all the weights from memory, using little compute", "The KV cache is on disk", "Tokenization"], "a": 1, "why": "One sequence: tokens/s ≈ bandwidth / weight bytes. Batching shares that read."},
+        {"q": "What limits how many requests an inference server runs at once?", "o": ["CPU cores", "Free GPU memory for the KV cache", "Network", "The tokenizer"], "a": 1, "why": "Whatever memory the weights leave holds KV cache; long contexts eat it fast."},
+        {"q": "Continuous batching beats static batching because:", "o": ["It uses a bigger model", "The batch is re-formed every step: finished sequences leave, new ones join at once", "It skips prefill", "It uses less memory"], "a": 1, "why": "Static batching idles slots until the longest answer finishes."},
+        {"q": "PagedAttention fits more sequences by:", "o": ["Compressing weights", "Allocating KV in small blocks as sequences grow, instead of reserving max_tokens up front", "Using CPU memory", "Dropping tokens"], "a": 1, "why": "The price: preemption if memory runs out mid-generation."}
+      ]},
+    "42": {"slug": "42-scaling-agents", "title": "Scaling the agent", "summary": "Parallel read-only tool calls, per-run budgets, cheaper steps, and stateless serving for many concurrent agents.", "labs": [],
+      "quiz": [
+        {"q": "When can an agent run a batch of tool calls in parallel?", "o": ["Always", "When every call only reads (no ordering between them matters)", "Never", "When there are more than 3"], "a": 1, "why": "A write followed by a read must stay in order; a conservative read-only allow-list is safest."},
+        {"q": "Threads running tools lost their tracing parent. Why?", "o": ["A tracing bug", "contextvars aren't inherited by new threads; copy the context per task", "The GIL", "Spans can't nest"], "a": 1, "why": "contextvars.copy_context().run(...) carries the current span into the worker."},
+        {"q": "When a RunBudget is exceeded, Hermes Lite:", "o": ["Raises an exception", "Asks the model for a status report without tools, and records stop_reason", "Silently stops", "Retries with a bigger budget"], "a": 1, "why": "A useful partial answer beats a silent cutoff."},
+        {"q": "Why is 'stateless servers' harder for agents than for typical web apps?", "o": ["It isn't", "Sessions, memory, skills, files and sandboxes are state that must move to shared stores", "Agents need GPUs", "Because of streaming"], "a": 1, "why": "Plus per-session ordering across replicas: sticky routing or a lease."}
+      ]},
+    "43": {"slug": "43-slos-load-testing", "title": "SLOs and load testing", "summary": "SLIs, SLOs and error budgets; TTFT, TPOT, goodput; open- vs closed-loop load and coordinated omission.", "labs": ["queueing"],
+      "quiz": [
+        {"q": "A 99.5% success SLO over 30 days leaves an error budget of about:", "o": ["0.5 minutes", "3.6 hours", "1 day", "None"], "a": 1, "why": "0.5% of 720 hours ≈ 3.6 hours."},
+        {"q": "Which metric best captures 'is the chat responsive?'", "o": ["Total tokens", "Time to first token", "Throughput", "Mean latency"], "a": 1, "why": "TTFT covers queueing plus prefill: what a chat user feels."},
+        {"q": "A closed-loop load test reports great latency during a 1 s stall. Why?", "o": ["The stall didn't happen", "Virtual users waited instead of sending, so the slow period was barely sampled (coordinated omission)", "Caching", "Clock skew"], "a": 1, "why": "Open-loop arrivals keep coming, so every request during the stall records its wait."},
+        {"q": "What should an LLM server autoscale on?", "o": ["CPU", "Queue depth / in-flight requests (and KV usage)", "Disk", "Memory of the API process"], "a": 1, "why": "CPU stays low while waiting on the GPU or the provider."}
+      ]},
+    "44": {"slug": "44-scaling-laws-test-time-compute", "title": "Scaling laws and test-time compute", "summary": "Power laws, 6ND and Chinchilla; best-of-n, majority vote and why verifiers decide the gain.", "labs": ["testtime"],
+      "quiz": [
+        {"q": "Training FLOPs for N parameters on D tokens are about:", "o": ["N × D", "2 N D", "6 N D", "N²D"], "a": 2, "why": "2 forward + 4 backward per parameter per token."},
+        {"q": "Chinchilla's compute-optimal ratio is roughly:", "o": ["1 token per parameter", "20 tokens per parameter", "1,000 tokens per parameter", "It has none"], "a": 1, "why": "Modern small models train far longer on purpose: inference cost dominates over a model's life."},
+        {"q": "p = 0.3 and one wrong answer has probability 0.45. Majority vote over more samples:", "o": ["Approaches 100%", "Gets worse: it converges on the common mistake", "Stays at 30%", "Equals pass@n"], "a": 1, "why": "Voting amplifies the model's most likely answer, right or wrong."},
+        {"q": "Why do coding agents gain so much from extra attempts?", "o": ["Code is easy", "Tests are a near-perfect verifier, so best-of-n approaches coverage 1−(1−p)^n", "Code models are bigger", "They don't"], "a": 1, "why": "The verifier caps the gain from more samples."}
+      ]},
+    "45": {"slug": "45-case-study-scaling", "title": "Case study: a million users", "summary": "Requirements, numbers, architecture and bottlenecks for Hermes Lite at 1M users, the way a system design interview runs.", "labs": ["capacity"],
+      "quiz": [
+        {"q": "In the case study, what breaks first?", "o": ["Server CPU", "Provider quota (TPM) and cost", "The database", "DNS"], "a": 1, "why": "100M input tokens/min at peak and $0.088 per task before routing."},
+        {"q": "The biggest cost lever after prompt caching is:", "o": ["More servers", "Routing most work to a small model, escalating hard cases (a cascade)", "Longer prompts", "Disabling streaming"], "a": 1, "why": "Small model at $0.0062/task with 15% escalation ≈ $0.018/task."},
+        {"q": "Long tasks go through a durable queue rather than one HTTP request because:", "o": ["It's faster", "Deploys, crashes and dropped connections must not lose minutes of work", "HTTP can't stream", "It's cheaper"], "a": 1, "why": "Plus per-step checkpoints so a retry resumes instead of restarting."},
+        {"q": "Under overload, what do you shed first?", "o": ["Interactive chat", "Background work like learning-loop reviews, then batch jobs", "Everything equally", "Authentication"], "a": 1, "why": "Protect what users are waiting on."}
       ]}
   }
 }

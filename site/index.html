@@ -182,6 +182,8 @@ textarea.field { resize: vertical; min-height: 90px; font-family: var(--mono); f
 .bar-row { display: grid; grid-template-columns: 80px minmax(0, 1fr) 56px; gap: 8px; align-items: center; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .bar-row .track { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
 .bar-row .fill { height: 100%; background: var(--accent); border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .bar-row.off .fill { background: var(--line); }
 .chips { display: flex; flex-wrap: wrap; gap: 3px; font-family: var(--mono); font-size: 13px; }
 .tok { padding: 1px 4px; border-radius: 4px; white-space: pre; }
@@ -540,12 +542,12 @@ function renderHome() {
   const done = progress.doneCount(), total = allLessonIds().length;
   const quizVals = Object.values(progress.data.quiz);
   const avg = quizVals.length ? Math.round(100 * quizVals.reduce((a, q) => a + q.score / q.total, 0) / quizVals.length) : null;
-  const next = allLessonIds().find(id => !progress.data.done[id]) || "35";
+  const next = allLessonIds().find(id => !progress.data.done[id]) || allLessonIds().slice(-1)[0];
   const resume = progress.data.last && COURSE.lessons[progress.data.last] ? progress.data.last : next;
   page.append(h("section", {class: "hero"},
-    h("span", {class: "eyebrow", text: "36 lessons · 7 parts · interview prep"}),
+    h("span", {class: "eyebrow", text: "46 lessons · 8 parts · interview prep"}),
     h("h1", {}, h("span", {class: "sigil", text: "☤ "}), "Learn AI engineering by building an agent from scratch"),
-    h("p", {text: "Build a self-improving agent modelled on Nous Research's Hermes Agent, take it to production depth, then learn to contribute to real open-source projects. Read here, run the code in your terminal, and ask the tutor whenever you want to go deeper."}),
+    h("p", {text: "Build a self-improving agent modelled on Nous Research's Hermes Agent, take it to production depth, learn to contribute to real open-source projects, then scale it to millions of users. Read here, run the code in your terminal, and ask the tutor whenever you want to go deeper."}),
     h("div", {class: "row"},
       h("a", {class: "btn primary", href: "#lesson-" + resume, text: done ? `Continue: ${resume} ${COURSE.lessons[resume].title}` : "Start with lesson 00"}),
       h("a", {class: "btn", href: "#interview-plan", text: "Interview prep plan"})),
@@ -706,6 +708,115 @@ function slider(label, min, max, step, value, fmt = v => v) {
   const wrap = h("div", {class: "control"}, h("label", {}, h("span", {text: label}), out), input);
   input.addEventListener("input", () => (out.textContent = fmt(+input.value)));
   return {wrap, input, get value() { return +input.value; }};
+}
+
+/* ---------------- Part 8 lab helpers ---------------- */
+const SLOTS = [1, 2, 5, 10, 20, 50, 100, 200, 300, 500];
+function fmtNum(x) {
+  const a = Math.abs(x);
+  if (a >= 1e9) return (x / 1e9).toFixed(a >= 1e10 ? 0 : 1) + "B";
+  if (a >= 1e6) return (x / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M";
+  if (a >= 1e3) return (x / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "k";
+  return x.toFixed(a < 10 ? 1 : 0);
+}
+function fmtSecs(ms_or_s) { /* seconds in, readable out */
+  const s = ms_or_s;
+  if (!isFinite(s)) return "∞";
+  if (s < 0.001) return "0 ms";
+  if (s < 1) return Math.round(s * 1000) + " ms";
+  if (s < 120) return s.toFixed(s < 10 ? 2 : 1) + " s";
+  return (s / 60).toFixed(1) + " min";
+}
+function erlangC(a, c) { /* a = offered load in Erlangs (λ × S); P(wait) for M/M/c */
+  if (c <= a) return 1;
+  let b = 1;
+  for (let k = 1; k <= c; k++) b = (a * b) / (k + a * b);
+  return (c * b) / (c - a * (1 - b));
+}
+function meanWait(a, c, s) { return c <= a ? Infinity : (erlangC(a, c) * s) / (c - a); }
+function lineSvg(xs, series, o) {
+  const W = 640, H = 240, L = 48, R = 14, T = 14, B = 30, n = xs.length;
+  const x = i => L + (n === 1 ? 0 : (i / (n - 1)) * (W - L - R)), y = v => T + (1 - Math.min(v, o.yMax) / o.yMax) * (H - T - B);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => f * o.yMax);
+  const path = ys => ys.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  let marker = "";
+  if (o.marker) {
+    let i = 0; while (i < n - 1 && xs[i] < o.marker.x) i++;
+    marker = `<circle cx="${x(i).toFixed(1)}" cy="${y(o.marker.y).toFixed(1)}" r="5" fill="var(--gold)" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+  /* Legend in HTML, not SVG text, so it stays readable when the chart shrinks on a phone. Names are fixed strings. */
+  const legend = o.legend ? "" : series.map(s => `<text x="${x(n - 1) - 4}" y="${y(s.ys[n - 1]) - 6}" text-anchor="end" style="fill:${s.color}">${s.name}</text>`).join("");
+  const htmlLegend = o.legend ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("")}</div>` : "";
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}">
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${o.yLabel(t)}</text>`).join("")}
+    <text x="${L}" y="${H - B + 18}">${o.xLabel(xs[0])}</text><text x="${W - R}" y="${H - B + 18}" text-anchor="end">${o.xLabel(xs[n - 1])}</text>
+    ${series.map(s => `<path d="${path(s.ys)}" fill="none" stroke="${s.color}" stroke-width="2.5"/>`).join("")}${marker}${legend}</svg>${htmlLegend}`;
+}
+function simWorkload(n, rate, maxOut) {
+  const r = seeded(42), norm = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  let t = 0; const out = [];
+  for (let i = 0; i < n; i++) {
+    t += (-Math.log(1 - r()) * 1000) / rate;
+    const prompt = Math.round(Math.min(4096, Math.max(16, Math.exp(Math.log(512) - 0.5 + norm()))));
+    const output = Math.round(Math.min(maxOut, Math.max(4, Math.exp(Math.log(200) - 0.5 + norm()))));
+    out.push({arrival: t, prompt, output, maxOut});
+  }
+  return out;
+}
+function simulateBatching(reqs, kvTokens, policy) { /* a port of scaling/inference_sim.py */
+  const block = 16, maxBatch = 64, fixedMs = 20, perSeqMs = 0.25, prefillMs = 0.02, paged = policy === "paged";
+  const R = reqs.map(q => ({...q, gen: 0, first: null, done: null}));
+  const pending = [...R], waiting = [];
+  let running = [], now = 0, steps = 0, batchSum = 0, preempt = 0;
+  const blocks = t => Math.ceil(t / block);
+  const holds = q => (paged ? blocks(q.prompt + q.gen + 1) * block : q.prompt + q.maxOut);
+  const admit = () => {
+    let cost = 0, used = running.reduce((a, q) => a + holds(q), 0);
+    while (waiting.length && running.length < maxBatch) {
+      const q = waiting[0], need = holds(q);
+      if (used + need > kvTokens) break;
+      waiting.shift(); running.push(q); used += need; cost += (q.prompt + q.gen) * prefillMs;
+    }
+    return cost;
+  };
+  const totalBlocks = Math.floor(kvTokens / block);
+  while (pending.length || waiting.length || running.length) {
+    while (pending.length && pending[0].arrival <= now) waiting.push(pending.shift());
+    if (!running.length) {
+      if (!waiting.length) { now = pending[0].arrival; continue; }
+      now += admit();
+      if (!running.length) break;
+    } else if (policy !== "static") now += admit();
+    if (paged) while (running.reduce((a, q) => a + blocks(q.prompt + q.gen + 1), 0) > totalBlocks && running.length > 1) { waiting.unshift(running.pop()); preempt++; }
+    now += fixedMs + perSeqMs * running.length; steps++; batchSum += running.length;
+    for (const q of running) { q.gen++; if (q.first === null) q.first = now; if (q.gen >= q.output) q.done = now; }
+    running = running.filter(q => q.done === null);
+  }
+  const done = R.filter(q => q.done !== null), pct = (a, p) => { const s = [...a].sort((u, v) => u - v); return s.length ? s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))] : 0; };
+  const makespan = Math.max(...done.map(q => q.done)) - Math.min(...R.map(q => q.arrival));
+  const ttft = done.map(q => (q.first - q.arrival) / 1000), lat = done.map(q => (q.done - q.arrival) / 1000);
+  return {policy, tps: done.reduce((a, q) => a + q.output, 0) / (makespan / 1000), ttft50: pct(ttft, 50), ttft95: pct(ttft, 95), lat95: pct(lat, 95), batch: batchSum / Math.max(1, steps), preempt};
+}
+function majorityVote(probs, n, trials) {
+  const r = seeded(7 + n), cum = probs.map((_, i) => probs.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  let score = 0;
+  for (let t = 0; t < trials; t++) {
+    const counts = new Array(probs.length).fill(0);
+    for (let k = 0; k < n; k++) { const u = r(); let i = 0; while (i < cum.length - 1 && u > cum[i]) i++; counts[i]++; }
+    const top = Math.max(...counts), winners = counts.filter(c => c === top).length;
+    if (counts[0] === top) score += 1 / winners;
+  }
+  return score / trials;
+}
+function verifiedBestOfN(p, n, tpr, fpr) { /* exact, as in internals/scaling_laws.py */
+  const comb = (m, k) => { let x = 1; for (let i = 1; i <= k; i++) x = (x * (m - k + i)) / i; return x; };
+  const binom = (m, q) => Array.from({length: m + 1}, (_, i) => comb(m, i) * q ** i * (1 - q) ** (m - i));
+  let total = 0;
+  binom(n, p).forEach((pk, k) => {
+    const ac = binom(k, tpr), aw = binom(n - k, fpr);
+    ac.forEach((pa, a) => aw.forEach((pb, b) => { total += pk * pa * pb * (a + b ? a / (a + b) : k / n); }));
+  });
+  return total;
 }
 
 const LABS = {
@@ -969,6 +1080,110 @@ const LABS = {
     return labCard("Game", "Find the bad commit", "A bug slipped in somewhere between two releases. Click a commit to test it. Then let git bisect show you the optimal path.",
       status, grid, h("div", {class: "row"}, h("button", {class: "btn primary", type: "button", onclick: auto, text: "Bisect for me"}), h("button", {class: "btn", type: "button", onclick: reset, text: "New bug"})),
       h("div", {class: "prose", html: md("```bash\ngit bisect start <bad> <good>\ngit bisect run python -c \"from textkit.core import truncate; assert truncate('hello', 5) == 'hello'\"\n```")}));
+  },
+  capacity() {
+    const RPD = slider("Requests per day", 3, 8, 0.1, 6, v => fmtNum(10 ** v)), IN = slider("Input tokens per call", 200, 20000, 100, 3000, v => v.toLocaleString()),
+      OUT = slider("Output tokens per call", 50, 2000, 50, 300), LAT = slider("Seconds per request", 1, 120, 1, 8, v => v + " s"),
+      CALLS = slider("Model calls per request", 1, 30, 1, 1), PEAK = slider("Peak / average traffic", 1, 10, 0.5, 3, v => v + "×"),
+      CACHE = slider("Prompt-cache hit rate", 0, 95, 5, 0, v => v + "%"), PIN = slider("Input $ / 1M", 0.1, 15, 0.05, 3, v => "$" + v.toFixed(2)),
+      POUT = slider("Output $ / 1M", 0.4, 75, 0.1, 15, v => "$" + v.toFixed(2));
+    const stats = h("div", {class: "stat-row"}), stats2 = h("div", {class: "stat-row"}), note = h("div", {class: "note"});
+    const stat = (v, label) => h("div", {class: "stat"}, h("b", {text: v}), h("span", {text: label}));
+    const draw = () => {
+      const rpd = 10 ** RPD.value, avg = rpd / 86400, peak = avg * PEAK.value, callsPerMin = peak * CALLS.value * 60;
+      const tpm = callsPerMin * (IN.value + OUT.value), conc = peak * LAT.value, hit = CACHE.value / 100;
+      const inPrice = (1 - hit) * PIN.value + hit * PIN.value * 0.1;
+      const perReq = CALLS.value * (IN.value * inPrice + OUT.value * POUT.value) / 1e6;
+      const perReqNoCache = CALLS.value * (IN.value * PIN.value + OUT.value * POUT.value) / 1e6;
+      stats.replaceChildren(stat(avg.toFixed(1), "requests/s average"), stat(peak.toFixed(1), "requests/s at peak"),
+        stat(Math.round(conc).toLocaleString(), "in flight at peak (λ × W)"), stat(fmtNum(tpm), "tokens/min at peak"));
+      stats2.replaceChildren(stat("$" + perReq.toFixed(4), "per request"), stat("$" + fmtNum(perReq * rpd * 30), "per month"),
+        stat("$" + fmtNum(perReqNoCache * rpd * 30), "per month without caching"));
+      const inShare = IN.value * inPrice / (IN.value * inPrice + OUT.value * POUT.value);
+      note.textContent = `Input tokens are ${(inShare * 100).toFixed(0)}% of the bill. ` + (CALLS.value > 1 ? `Each request makes ${CALLS.value} model calls, and real agents re-send a growing history, so cost grows faster than this. ` : "") +
+        (tpm > 2e6 ? `${fmtNum(tpm)} tokens/min is above a typical 2M TPM tier: you'd need ${Math.ceil(tpm / 2e6)} keys or a higher tier.` : "This fits a typical 2M tokens/min tier.");
+    };
+    [RPD, IN, OUT, LAT, CALLS, PEAK, CACHE, PIN, POUT].forEach(s => s.input.addEventListener("input", draw));
+    draw();
+    return labCard("Lab", "Capacity and cost planner", "The arithmetic every scaling discussion starts with: traffic, concurrency (Little's law), tokens per minute and cost. Cached input is billed at 10% of the input price. Same formulas as hermes-lite capacity.",
+      h("div", {class: "controls"}, RPD.wrap, IN.wrap, OUT.wrap, LAT.wrap, CALLS.wrap, PEAK.wrap, CACHE.wrap, PIN.wrap, POUT.wrap), stats, stats2, note);
+  },
+
+  queueing() {
+    const C = slider("Slots (concurrent requests)", 0, 9, 1, 3, v => String(SLOTS[v])), S = slider("Seconds per request", 0.5, 30, 0.5, 4, v => v + " s"),
+      RHO = slider("Utilisation", 0.05, 0.99, 0.01, 0.8, v => Math.round(v * 100) + "%");
+    const stats = h("div", {class: "stat-row"}), chart = h("div"), note = h("div", {class: "note"});
+    const stat = (v, label) => h("div", {class: "stat"}, h("b", {text: v}), h("span", {text: label}));
+    const draw = () => {
+      const c = SLOTS[C.value], s = S.value, rho = RHO.value, lam = rho * c / s;
+      const pw = erlangC(lam * s, c), w = meanWait(lam * s, c, s);
+      stats.replaceChildren(stat(lam.toFixed(2) + "/s", "arrival rate"), stat((pw * 100).toFixed(1) + "%", "of requests wait"),
+        stat(fmtSecs(w), "average wait in queue"), stat(fmtSecs(w + s), "average total latency"));
+      const xs = Array.from({length: 95}, (_, i) => 0.05 + i * 0.01);
+      const series = [1, c].filter((v, i, a) => a.indexOf(v) === i).map((cc, i) => ({name: cc === 1 ? "1 slot" : `${cc} slots`, color: i === 0 && cc === 1 ? "var(--bad)" : "var(--accent)",
+        ys: xs.map(r => Math.min(10, meanWait(r * cc, cc, 1)))}));
+      chart.innerHTML = lineSvg(xs, series, {yMax: 10, yLabel: v => v + "×", xLabel: v => Math.round(v * 100) + "%", marker: {x: rho, y: Math.min(10, w / s)},
+        legend: true, aria: "Average queueing wait, in multiples of the service time, against utilisation"});
+      note.textContent = c === 1 ? `With one slot the wait is ρ/(1−ρ) × service time: ${(rho / (1 - rho)).toFixed(1)}× at ${Math.round(rho * 100)}% busy. Add slots and compare.` :
+        `A pool of ${c} slots at ${Math.round(rho * 100)}% waits ${(w / s).toFixed(2)}× the service time on average; a single slot at the same utilisation would wait ${(rho / (1 - rho)).toFixed(1)}×. Big shared pools can run hotter, but every curve explodes near 100%.`;
+    };
+    [C, S, RHO].forEach(x => x.input.addEventListener("input", draw));
+    draw();
+    return labCard("Lab", "Why you never run at 100%", "An M/M/c queue: requests arrive at random and each holds a slot for a while. Watch the average wait as utilisation rises. The y-axis is the wait in multiples of the service time (capped at 10×).",
+      h("div", {class: "controls"}, C.wrap, S.wrap, RHO.wrap), stats, chart, note);
+  },
+
+  batching() {
+    const RPS = slider("Arrivals per second", 1, 30, 1, 5), KV = slider("KV cache (tokens)", 8, 64, 4, 32, v => v + "k"),
+      MAXO = slider("max_tokens allowed per request", 256, 4096, 256, 1024);
+    const table = h("div", {class: "table-wrap"}), chart = h("div"), note = h("div", {class: "note"});
+    const draw = () => {
+      const reqs = simWorkload(200, RPS.value, MAXO.value);
+      const res = ["static", "reserved", "paged"].map(p => simulateBatching(reqs, KV.value * 1024, p));
+      const names = {static: "static batching", reserved: "continuous, reserved KV", paged: "continuous, paged KV"};
+      const row = r => h("tr", {}, h("td", {text: names[r.policy]}), h("td", {text: Math.round(r.tps).toLocaleString()}), h("td", {text: fmtSecs(r.ttft50)}),
+        h("td", {text: fmtSecs(r.ttft95)}), h("td", {text: fmtSecs(r.lat95)}), h("td", {text: r.batch.toFixed(1)}), h("td", {text: String(r.preempt)}));
+      table.replaceChildren(h("table", {class: "mini"}, h("thead", {}, h("tr", {}, ...["policy", "tokens/s", "TTFT p50", "TTFT p95", "latency p95", "avg batch", "preemptions"].map(t => h("th", {text: t})))),
+        h("tbody", {}, ...res.map(row))));
+      const max = Math.max(...res.map(r => r.tps));
+      const short = {static: "static", reserved: "reserved", paged: "paged"};
+      chart.replaceChildren(h("p", {class: "small muted", style: "margin:0", text: "Throughput (tokens/s)"}), h("div", {class: "bars"}, ...res.map(r => h("div", {class: "bar-row"}, h("span", {text: short[r.policy]}),
+        h("div", {class: "track"}, h("div", {class: "fill", style: `width:${(r.tps / max * 100).toFixed(1)}%`})), h("span", {text: String(Math.round(r.tps))})))));
+      const [st, rs, pg] = res;
+      note.textContent = `Continuous batching gives ${(rs.tps / st.tps).toFixed(1)}× the throughput of static batching on the same simulated GPU. Paging fits ${(pg.batch / rs.batch).toFixed(1)}× as many sequences as reserving max_tokens up front` +
+        (pg.preempt ? `, at the cost of ${pg.preempt} preemptions.` : ".") + (pg.ttft95 > 10000 ? " TTFT in tens of seconds means the server is overloaded at this rate: lower the arrivals or add memory." : "");
+    };
+    [RPS, KV, MAXO].forEach(s => s.input.addEventListener("change", draw));
+    draw();
+    return labCard("Lab", "Static vs continuous batching", "A simulated inference server replays 200 requests with long-tailed lengths. A decode step costs a fixed part (reading the weights) plus a little per sequence. Same model as hermes-lite batching. Sliders apply on release.",
+      h("div", {class: "controls"}, RPS.wrap, KV.wrap, MAXO.wrap), table, chart, note);
+  },
+
+  testtime() {
+    const P = slider("P(one sample is right)", 0.05, 0.9, 0.05, 0.3, v => Math.round(v * 100) + "%"),
+      D = slider("Most common wrong answer's share of the wrong ones", 0.25, 1, 0.05, 0.6, v => Math.round(v * 100) + "%"),
+      TPR = slider("Verifier accepts a right answer", 0.5, 1, 0.05, 0.95, v => Math.round(v * 100) + "%"),
+      FPR = slider("Verifier accepts a wrong answer", 0, 0.5, 0.05, 0.05, v => Math.round(v * 100) + "%");
+    const chart = h("div"), stats = h("div", {class: "stat-row"}), note = h("div", {class: "note"});
+    const stat = (v, label) => h("div", {class: "stat"}, h("b", {text: v}), h("span", {text: label}));
+    const draw = () => {
+      const p = P.value, dom = (1 - p) * D.value, rest = (1 - p) - dom;
+      const probs = [p, dom, rest / 3, rest / 3, rest / 3];
+      const ns = Array.from({length: 16}, (_, i) => 2 * i + 1);
+      const cov = ns.map(n => 1 - (1 - p) ** n), ver = ns.map(n => verifiedBestOfN(p, n, TPR.value, FPR.value)), maj = ns.map(n => majorityVote(probs, n, 1500));
+      chart.innerHTML = lineSvg(ns, [{name: "perfect verifier (pass@n)", color: "var(--ok)", ys: cov}, {name: "your verifier", color: "var(--accent)", ys: ver},
+        {name: "majority vote", color: "var(--gold)", ys: maj}], {yMax: 1, yLabel: v => Math.round(v * 100) + "%", xLabel: v => "n=" + v, legend: true,
+        aria: "Accuracy against number of samples for three selection strategies"});
+      const last = ns.length - 1;
+      stats.replaceChildren(stat(Math.round(cov[last] * 100) + "%", "31 samples, perfect verifier"), stat(Math.round(ver[last] * 100) + "%", "31 samples, your verifier"),
+        stat(Math.round(maj[last] * 100) + "%", "31 samples, majority vote"));
+      note.textContent = (p > dom ? "The right answer is the single most likely answer, so voting improves with more samples. " : `A wrong answer (${Math.round(dom * 100)}%) is more likely than the right one (${Math.round(p * 100)}%), so voting converges on the mistake. `) +
+        "With a verifier, extra samples help until the verifier's mistakes cap the gain: that's why coding agents run tests.";
+    };
+    [P, D, TPR, FPR].forEach(s => s.input.addEventListener("input", draw));
+    draw();
+    return labCard("Lab", "Buying accuracy with more samples", "Sample n answers, then pick one: any that a verifier accepts, or the most common one. Lesson 44 derives each curve; the majority vote is simulated.",
+      h("div", {class: "controls"}, P.wrap, D.wrap, TPR.wrap, FPR.wrap), chart, stats, note);
   },
 };
 
