@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Changed
+- Every lesson (00-45) rewritten in depth: each now walks through the real code, shows real output from
+  running it, works through the numbers, and adds common mistakes, key takeaways, answered interview
+  questions and harder exercises. Claims that turned out to be wrong when checked against the code were
+  corrected (for example: subagents get no `RunBudget`; a timed-out command's captured output can be `None`, not `b""`;
+  a deferred `BEGIN` in the limiter and job queue causes lock errors rather than overspending).
+- The retrieval benchmark (`rag/bench.py`) runs on a frozen snapshot corpus in `evals/retrieval/corpus/`,
+  so editing lessons no longer changes lesson 19's benchmark numbers.
+
 ### Added
 - Part 8: scaling AI systems (lessons 36-45). New `scaling/` package (capacity planning and Erlang C,
   async batch runner, per-tenant limiter with shared stores, Deficit Round Robin fair queue, durable
