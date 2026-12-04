@@ -7,6 +7,10 @@ call, and a way to run the code *without* calling a model at all. This lesson se
 and explains what each piece of configuration actually does, so that when something breaks in
 lesson 9 you know where to look.
 
+> **New to the terminal, git, Python classes, HTTP or SQL?** Part 0 has nine short
+> [prerequisite modules](prereqs/README.md) with auto-graded practice. Do the ones you need first:
+> this lesson assumes P1 (terminal), P3 (Python core) and P4 (environment variables and files).
+
 ## What you'll learn
 
 - What `uv sync` does and why the project pins exact dependency versions.

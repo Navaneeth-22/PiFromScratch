@@ -62,7 +62,7 @@ def chain(steps: list[tuple[str, Step, Gate | None]], x: str, retries: int = 1) 
     retried, and if it still fails the chain stops instead of passing bad output downstream."""
     records: list[StepRecord] = []
     for name, step, gate in steps:
-        for attempt in range(1, retries + 2):
+        for attempt in range(1, retries + 2):  # noqa: B007 (read after the loop)
             out = step(x)
             reason = gate(out) if gate else None
             if reason is None:
@@ -290,7 +290,11 @@ def _demo() -> None:  # pragma: no cover - exercised by hand and in the lesson
               f"wrong but reported ok {silent / trials:.3f}")
 
     print("== parallel vs sequential: 4 independent 0.2 s calls")
-    slow = {f"section{i}": (lambda x: (time.sleep(0.2), x)[1]) for i in range(4)}
+    def slow_call(x: str) -> str:
+        time.sleep(0.2)
+        return x
+
+    slow: dict[str, Step] = {f"section{i}": slow_call for i in range(4)}
     t = time.perf_counter()
     for fn in slow.values():
         fn("x")

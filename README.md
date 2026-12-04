@@ -2,7 +2,7 @@
 
 **Build a self-improving AI agent from scratch in Python, take it to production depth, then learn
 to contribute to real open-source projects like Hermes Agent, and to scale AI systems to millions
-of users. 46 lessons plus interview prep.**
+of users. 9 quick prerequisite modules, 55 lessons and interview prep.**
 
 Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
@@ -15,11 +15,14 @@ git for contributors, debugging and testing other people's code, the PR lifecycl
 Hermes Agent codebase, and a local practice lab with a strict maintainer bot. Part 8 covers scaling:
 capacity planning and queueing, async concurrency, multi-tenant rate limits and fair scheduling,
 durable job queues, vector compression and IVF, GPU serving and continuous batching, agent budgets,
-load testing against SLOs, and scaling laws.
+load testing against SLOs, and scaling laws. Part 9 covers what AI engineering jobs ask for beyond that: workflow
+patterns and multi-agent systems, prompt engineering and management, guardrails and responsible AI, text-to-SQL,
+multimodal documents and voice, LLMOps (A/B tests, feedback, drift), classical ML fundamentals, and a map of the job
+market.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **148 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **250 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
 - Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
 > Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
@@ -60,6 +63,22 @@ uv run hermes-lite lab init ~/oss-lab                                           
 ```
 
 ## The course
+
+### Part 0: Prerequisites (optional, about 6 hours in total)
+Short refreshers on the skills every lesson assumes, each with a practice file graded by automated checks
+(`uv run pytest prereqs/tests/test_p1_bash.py`). Skip any you already know. [How they work](docs/prereqs/README.md).
+
+| # | Module | Practice |
+|---|---|---|
+| P1 | [The terminal and bash](docs/prereqs/p1-terminal.md) | `prereqs/exercises/p1_bash.sh` |
+| P2 | [Git essentials](docs/prereqs/p2-git.md) | `prereqs/exercises/p2_git.sh` |
+| P3 | [Python core: functions and data](docs/prereqs/p3-python-core.md) | `prereqs/exercises/p3_python.py` |
+| P4 | [Python for real programs: classes, exceptions, files, JSON](docs/prereqs/p4-python-programs.md) | `prereqs/exercises/p4_programs.py` |
+| P5 | [Python power tools: generators, decorators, context managers, regex](docs/prereqs/p5-python-power-tools.md) | `prereqs/exercises/p5_power_tools.py` |
+| P6 | [Tooling, testing and debugging](docs/prereqs/p6-tooling-testing.md) | `prereqs/exercises/p6_testing.py` |
+| P7 | [HTTP, APIs and async](docs/prereqs/p7-http-apis.md) | `prereqs/exercises/p7_http.py` |
+| P8 | [Maths and numpy for AI engineers](docs/prereqs/p8-math-numpy.md) | `prereqs/exercises/p8_math.py` |
+| P9 | [SQL in 40 minutes](docs/prereqs/p9-sql.md) | `prereqs/exercises/p9_sql.py` |
 
 ### Part 1: Build the agent
 | # | Lesson | Code |
@@ -139,8 +158,21 @@ uv run hermes-lite lab init ~/oss-lab                                           
 | 44 | [Scaling laws and test-time compute](docs/44-scaling-laws-test-time-compute.md) | `internals/scaling_laws.py` |
 | 45 | [Case study: Hermes Lite for a million users](docs/45-case-study-scaling.md) | all of the above |
 
+### Part 9: AI engineering on the job
+| # | Lesson | Code |
+|---|---|---|
+| 46 | [Workflow patterns: chains, routers, parallel steps, human approval](docs/46-workflow-patterns.md) | `workflows.py` |
+| 47 | [Multi-agent systems](docs/47-multi-agent-systems.md) | `multiagent.py` |
+| 48 | [Prompt engineering and prompt management](docs/48-prompt-engineering.md) | `prompts.py`, `prompt_library/` |
+| 49 | [Guardrails, PII and responsible AI](docs/49-guardrails.md) | `guardrails.py` |
+| 50 | [Text-to-SQL and structured-data agents](docs/50-text-to-sql.md) | `sql_agent.py` |
+| 51 | [Multimodal: documents, images and voice](docs/51-multimodal.md) | `multimodal.py` |
+| 52 | [LLMOps: experiments, feedback, data flywheel, drift](docs/52-llmops.md) | `experiments.py` |
+| 53 | [ML fundamentals for AI engineers](docs/53-ml-fundamentals.md) | `internals/ml_basics.py` |
+| 54 | [The AI engineering landscape and job-skills map](docs/54-ai-engineering-landscape.md) | none |
+
 ### Interview prep
-[Question bank (~120 Q&A)](docs/interview/questions.md) · [System design (7 worked designs)](docs/interview/system-design.md) ·
+[Question bank (~137 Q&A)](docs/interview/questions.md) · [System design (8 worked designs)](docs/interview/system-design.md) ·
 [20 coding drills](docs/interview/coding-drills.md) · [Pitching this project](docs/interview/project-pitch.md) ·
 [6-week plan](docs/interview/README.md)
 
@@ -205,19 +237,22 @@ hermes_lite/
 ├── agent.py  llm.py  prompt_builder.py  cli.py  config.py     # Part 1 core
 ├── memory.py  skills.py  sessions.py  review.py  compression.py
 ├── tools/              # registry + terminal, files, memory, skills, session_search, knowledge, delegate
-├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora, scaling_laws (numpy)
+├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora, scaling_laws, ml_basics (numpy)
 ├── structured.py  resilience.py  tracing.py                   # Part 3
 ├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, ivf, quantize, rerank, metrics, bench
 ├── evals/              # runner, stats, judge
 ├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
 ├── devtools/           # repo_map (codebase orientation), oss_lab (contribution practice)
 ├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, loadtest
+├── workflows.py  multiagent.py  prompts.py  guardrails.py      # Part 9
+├── sql_agent.py  multimodal.py  experiments.py  datasets.py  fakes.py
 └── bundled_skills/
 lessons/       standalone scripts for lessons 1-3
+prereqs/       Part 0 practice: exercises/ to fill in, tests/ that grade them, solutions/
 evals/         eval tasks (YAML) and the labelled retrieval set
 examples/      MCP demo server
 tests/         pytest suite + fake OpenAI-compatible server
-docs/          the 46 lessons + interview prep
+docs/          the 55 lessons, prereqs/ (Part 0) and interview prep
 scripts/       check.sh: ruff + mypy + pytest, exactly what CI runs
 ```
 

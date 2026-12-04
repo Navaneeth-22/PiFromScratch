@@ -319,10 +319,13 @@ def _demo() -> None:  # pragma: no cover
             return {"tool_calls": [tool_call("refund", order_id="1042")]}
         return "?"
 
+    def refund(order_id: str) -> str:
+        refunds.append(order_id)
+        return f"Refund issued for {order_id}"
+
     triage = Agent("triage", "Work out what the customer needs and route them.", handoffs=["billing", "tech"])
     billing = Agent("billing", "Handle refunds and invoices.", tools=[simple_tool(
-        "refund", "Refund an order", lambda order_id: (refunds.append(order_id), f"Refund issued for {order_id}")[1],
-        order_id="order number")], handoffs=["triage"])
+        "refund", "Refund an order", refund, order_id="order number")], handoffs=["triage"])
     tech = Agent("tech", "Fix technical problems.", handoffs=["triage"])
     model = FunctionModel(support_model)
     res = Team(model, [triage, billing, tech]).run("triage", "I was charged twice for order 1042, please refund one.")

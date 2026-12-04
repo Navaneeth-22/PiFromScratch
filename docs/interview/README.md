@@ -4,8 +4,8 @@ This folder turns the course into interview readiness:
 
 | File | Use it for |
 |---|---|
-| [questions.md](questions.md) | ~120 questions with answers, linked to the lesson and code where you built each thing |
-| [system-design.md](system-design.md) | the system-design framework + 7 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation, scaling to 1M users) |
+| [questions.md](questions.md) | ~137 questions with answers, linked to the lesson and code where you built each thing |
+| [system-design.md](system-design.md) | the system-design framework + 8 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation, scaling to 1M users, multi-agent research) |
 | [coding-drills.md](coding-drills.md) | 20 live-coding drills, each already implemented in this repo, with target times |
 | [project-pitch.md](project-pitch.md) | how to present this project: pitch, diagram, expected questions, resume bullets |
 
@@ -28,6 +28,9 @@ Roles titled AI Engineer, Applied AI Engineer, LLM Engineer or ML Engineer (GenA
 
 ## A 6-week plan (about 10 hours/week)
 
+Shaky on the terminal, git, Python, HTTP, numpy or SQL? Spend a week 0 on the
+[prerequisites](../prereqs/README.md) first.
+
 | Week | Build / read | Practise |
 |---|---|---|
 | 1 | Lessons 0-5: run each script, then rebuild the agent loop from memory | drills 1, 9; questions §1-3 |
@@ -38,6 +41,7 @@ Roles titled AI Engineer, Applied AI Engineer, LLM Engineer or ML Engineer (GenA
 | 6 | Capstone (lesson 27), polish README/RESULTS, mock interviews | full mock: 1 design + 2 drills + project deep dive |
 | 7-10 | Part 7 (lessons 28-35): lab missions, then the 30-day plan to merged PRs in a real project | questions §11; talk through one PR end to end |
 | 11-12 | Part 8 (lessons 36-45): run every scaling CLI, then present lesson 45's design out loud | questions §12; system design 7 |
+| 13-14 | Part 9 (lessons 46-54): run each module's demo, then redo one measurement on your own data | questions §13; system design 8 |
 
 ## Mock interview routine
 

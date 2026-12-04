@@ -418,7 +418,9 @@ function docLinker(basePath) {
 function routeForPath(path) {
   let m = path.match(/^docs\/(\d\d)-[a-z0-9-]+\.md$/);
   if (m && COURSE.lessons[m[1]]) return "lesson-" + m[1];
-  m = path.match(/^docs\/(interview\/[a-z-]+\.md|interview\/README\.md|claude-project\.md)$/i);
+  m = path.match(/^docs\/prereqs\/(p\d)-[a-z0-9-]+\.md$/);
+  if (m && COURSE.lessons[m[1].toUpperCase()]) return "lesson-" + m[1].toUpperCase();
+  m = path.match(/^docs\/(interview\/[a-z-]+\.md|interview\/README\.md|prereqs\/README\.md|claude-project\.md)$/i);
   if (m) {
     const file = m[1] === "claude-project.md" ? "guides/claude-project.md" : m[1];
     const extra = COURSE.extras.find(x => x.file === file);
@@ -477,23 +479,26 @@ const progress = {
     this.emit();
   },
   emit() { this.listeners.forEach(f => f()); },
-  doneCount() { return Object.keys(COURSE.lessons).filter(id => this.data.done[id]).length; },
+  doneCount() { return coreLessonIds().filter(id => this.data.done[id]).length; },
 };
 
 /* ---------------- shell ---------------- */
 const allLessonIds = () => COURSE.parts.flatMap(p => p.lessons);
+/* Part 0 (prerequisites) is optional: it doesn't count toward overall progress or "next lesson". */
+const coreLessonIds = () => COURSE.parts.filter(p => !p.optional).flatMap(p => p.lessons);
+const isPrereq = id => /^P\d$/.test(id);
 function partOf(id) { return COURSE.parts.find(p => p.lessons.includes(id)); }
 
 function renderNav() {
   const nav = $("#nav"); nav.innerHTML = "";
-  const done = progress.doneCount(), total = allLessonIds().length;
+  const done = progress.doneCount(), total = coreLessonIds().length;
   nav.append(h("div", {class: "progress-block"},
     h("div", {class: "progress-label"}, h("span", {text: "Your progress"}), h("span", {text: `${done} / ${total}`})),
     h("div", {class: "bar"}, h("span", {style: `width:${(done / total) * 100}%`}))));
   nav.append(h("a", {class: "nav-link extra", href: "#home", "data-route": "home"}, h("span", {class: "dot"}), h("span", {text: "Start here"})));
   for (const part of COURSE.parts) {
     const pd = part.lessons.filter(id => progress.data.done[id]).length;
-    nav.append(h("div", {class: "nav-group"}, h("span", {text: `Part ${part.id} · ${part.name}`}), h("span", {text: `${pd}/${part.lessons.length}`})));
+    nav.append(h("div", {class: "nav-group"}, h("span", {text: `Part ${part.id} · ${part.name}${part.optional ? " (optional)" : ""}`}), h("span", {text: `${pd}/${part.lessons.length}`})));
     for (const id of part.lessons) {
       const L = COURSE.lessons[id];
       nav.append(h("a", {class: "nav-link", href: "#lesson-" + id, "data-route": "lesson-" + id},
@@ -539,17 +544,18 @@ async function route() {
 function renderHome() {
   setTutorContext({kind: "home"});
   const page = h("div", {class: "page"});
-  const done = progress.doneCount(), total = allLessonIds().length;
+  const done = progress.doneCount(), total = coreLessonIds().length;
   const quizVals = Object.values(progress.data.quiz);
   const avg = quizVals.length ? Math.round(100 * quizVals.reduce((a, q) => a + q.score / q.total, 0) / quizVals.length) : null;
-  const next = allLessonIds().find(id => !progress.data.done[id]) || allLessonIds().slice(-1)[0];
+  const next = coreLessonIds().find(id => !progress.data.done[id]) || coreLessonIds().slice(-1)[0];
   const resume = progress.data.last && COURSE.lessons[progress.data.last] ? progress.data.last : next;
   page.append(h("section", {class: "hero"},
-    h("span", {class: "eyebrow", text: "46 lessons · 8 parts · interview prep"}),
+    h("span", {class: "eyebrow", text: `${coreLessonIds().length} lessons · ${COURSE.parts.filter(p => !p.optional).length} parts · prerequisites · interview prep`}),
     h("h1", {}, h("span", {class: "sigil", text: "☤ "}), "Learn AI engineering by building an agent from scratch"),
     h("p", {text: "Build a self-improving agent modelled on Nous Research's Hermes Agent, take it to production depth, learn to contribute to real open-source projects, then scale it to millions of users. Read here, run the code in your terminal, and ask the tutor whenever you want to go deeper."}),
     h("div", {class: "row"},
       h("a", {class: "btn primary", href: "#lesson-" + resume, text: done ? `Continue: ${resume} ${COURSE.lessons[resume].title}` : "Start with lesson 00"}),
+      h("a", {class: "btn", href: "#lesson-P1", text: "Prerequisites (optional)"}),
       h("a", {class: "btn", href: "#interview-plan", text: "Interview prep plan"})),
     h("div", {class: "stat-row"},
       h("div", {class: "stat"}, h("b", {text: `${done} / ${total}`}), h("span", {text: "lessons completed"})),
@@ -570,7 +576,7 @@ function renderHome() {
   for (const part of COURSE.parts) {
     const pd = part.lessons.filter(id => progress.data.done[id]).length;
     parts.append(h("div", {class: "card part-card"},
-      h("span", {class: "eyebrow", text: `Part ${part.id} · ${pd}/${part.lessons.length} done`}),
+      h("span", {class: "eyebrow", text: `Part ${part.id}${part.optional ? " · optional" : ""} · ${pd}/${part.lessons.length} done`}),
       h("h3", {text: part.name}),
       h("p", {class: "small muted", style: "margin:0", text: part.why}),
       h("div", {class: "bar"}, h("span", {style: `width:${(pd / part.lessons.length) * 100}%`})),
@@ -597,7 +603,7 @@ async function renderExtra(extra) {
   window.scrollTo(0, 0);
   try {
     const text = await fetchDoc(extra.file);
-    const base = extra.file.startsWith("interview/") ? "docs/interview/" : "docs/";
+    const base = extra.file.startsWith("interview/") ? "docs/interview/" : extra.file.startsWith("prereqs/") ? "docs/prereqs/" : "docs/";
     const body = h("article", {class: "prose", html: md(text, docLinker(base))});
     enhanceCode(body);
     page.replaceChildren(h("div", {class: "lesson-head"}, h("span", {class: "eyebrow", text: extra.group})), body);
@@ -618,7 +624,7 @@ async function renderLesson(id) {
   syncDone();
   doneBtn.addEventListener("click", () => { progress.data.done[id] = !progress.data.done[id]; progress.save(); syncDone(); });
   page.append(h("header", {class: "lesson-head"},
-    h("span", {class: "eyebrow", text: `Part ${part.id} · ${part.name} · Lesson ${id}`}),
+    h("span", {class: "eyebrow", text: `Part ${part.id} · ${part.name} · ${isPrereq(id) ? "Module" : "Lesson"} ${id}`}),
     h("h1", {text: L.title}),
     h("p", {class: "summary", text: L.summary}),
     h("div", {class: "row"},
@@ -639,7 +645,7 @@ async function renderLesson(id) {
     const text = await fetchDoc(`lessons/${L.slug}.md`);
     if (currentRoute() !== "lesson-" + id) return;
     const body = text.replace(/^# .*\n/, "");
-    article.innerHTML = md(body, docLinker("docs/"));
+    article.innerHTML = md(body, docLinker(L.slug.startsWith("prereqs/") ? "docs/prereqs/" : "docs/"));
     enhanceCode(article);
   } catch {
     article.replaceChildren(h("p", {text: "The lesson text couldn't be loaded. Check your connection and reload."}));
@@ -656,7 +662,7 @@ function renderQuiz(id) {
     h("span", {class: "small muted", text: best ? `Best: ${best.score}/${best.total}` : `${L.quiz.length} questions`})));
   const form = h("form", {});
   const shuffled = L.quiz.map((q, qi) => {
-    const rnd = seeded(parseInt(id, 10) * 97 + qi * 13 + 7);
+    const rnd = seeded((isPrereq(id) ? 900 + parseInt(id.slice(1), 10) : parseInt(id, 10)) * 97 + qi * 13 + 7);
     const order = q.o.map((_, i) => i).sort(() => rnd() - 0.5);
     return {q, order};
   });

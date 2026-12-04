@@ -1,6 +1,6 @@
 # AI Engineering Interview Question Bank
 
-~110 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
+~137 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
 concise answers and a pointer to the lesson and code in this repo where you built the thing.
 **Don't memorise the answers.** Make sure you can explain each one with an example from your
 own code. "In my agent, I did X because Y" beats a textbook definition every time.
@@ -506,3 +506,85 @@ model's most likely single answer; otherwise voting converges on the common mist
 verifier (tests), best-of-n accuracy approaches coverage 1-(1-p)^n, capped by verifier quality.
 Measure on your eval, including cost. → 44
 
+
+## 13. AI engineering on the job
+
+**121. ⭐ Workflow or agent: how do you choose?** If the steps are known in advance, write them in code
+(a chain, a router, parallel sections) and let the model fill each step: cheaper, faster, testable. Use an
+agent loop when the path depends on what it finds. Many products combine them: a workflow with one agentic
+step. Add gates between steps so failures are caught where they happen (gates plus retries took a 5-step
+chain from 59% to 90% correct). → 46, `workflows.py`
+
+**122. How do you add human approval to an LLM workflow?** Persist the pending step durably (the
+approver may answer hours later, after a deploy), make steps idempotent so a resume doesn't repeat side
+effects, record who approved what in an audit trail, and escalate or expire stalled requests. → 46
+
+**123. ⭐ When is a multi-agent system worth it?** When subtasks need separate contexts or tools, or can
+run in parallel. Otherwise it's a single agent with more cost: at least 2.5x the calls in lesson 47, facts
+lost at each summary, and errors compounding along a pipeline. Implement handoffs as validated tool calls,
+cap turns and handoffs, detect ping-pong, and always compare against a single-agent baseline. → 47,
+`multiagent.py`
+
+**124. How do you manage prompts in production?** Like code: versioned, immutable once published,
+reviewed, with callers pinning a version and every call logging the prompt's hash. Each change is
+measured on a fixed eval set with parse failures reported separately and a paired confidence interval,
+and rolled out like any other release. → 48, `prompts.py`
+
+**125. Your prompt tuned on a dev set scores worse on new data. Why?** The winner's curse: picking the
+best of many variants on one dataset overfits it (0.475 on dev, 0.383 on test in lesson 48). Keep a test
+set you touch once, and make sure test inputs aren't phrased like your few-shot examples. → 48
+
+**126. ⭐ How would you stop an LLM app leaking personal data?** Detect PII with patterns plus validation
+(Luhn, mod-97, context) to keep precision high, pseudonymise it before the model call and in logs,
+restore it in the reply, minimise retention, and measure the detector's precision and recall on labelled
+data, including look-alikes. Pseudonymised data is still personal data under GDPR. → 49, `guardrails.py`
+
+**127. Does a prompt-injection classifier solve injection?** No. It stops naive attacks (10/10 direct)
+and misses obfuscated ones (2/10 in lesson 49). The real defences are least privilege for tools,
+separating data from instructions, approval for risky actions, and checking outputs. → 49, 22
+
+**128. How do you measure fairness in a model you don't give protected attributes to?** On outcomes by
+group: selection rates and the disparate impact ratio (the four-fifths rule), plus counterfactual tests
+that swap names or attributes. Models learn bias through proxies. → 49
+
+**129. ⭐ How do you make a text-to-SQL agent safe on production data?** A read-only connection or
+role, an authorizer or grants that allow only SELECT on allowed tables, one statement per call, timeouts,
+row limits and row-level security. Test each layer alone. The prompt is not a security boundary. → 50,
+`sql_agent.py`
+
+**130. How do you evaluate text-to-SQL?** Execution accuracy on a frozen database (do the results
+match?), not string match, tagged by pattern (joins, aggregation, dates). Add sanity checks for silent
+errors such as join fan-out, which counts each order once per item. Retrying on database errors fixes
+queries that fail, not queries that run and are wrong. → 50
+
+**131. How would you build invoice extraction?** Choose a pipeline per page type (text layer, OCR,
+layout parser or vision model), resize images to the detail needed, convert tables to Markdown or CSV,
+extract to a schema, score per field with explicit normalisation, validate with document logic (line items
+sum to the total), and send low-confidence fields to review. → 51, `multimodal.py`
+
+**132. What makes voice agents feel slow?** Turn detection (waiting for silence) and any stage that
+doesn't stream. Stream speech-to-text, the model and text-to-speech, and use transcript-aware endpointing
+instead of a fixed silence threshold. → 51
+
+**133. ⭐ How do you run an A/B test of a prompt or model change?** Pick the metric and minimum effect,
+size the test in advance (small effects need tens of thousands of users per arm), randomise by user, and
+don't stop early when it first looks significant: peeking raised false positives from 5% to 25% in lesson
+52. Read the confidence interval, not just the p-value. → 52, `experiments.py`
+
+**134. Why can't you trust thumbs-up rates?** Few users vote, and unhappy users vote more: the
+dashboard showed 43.1% for a product that was good 80% of the time. Reweight by voting propensity, use
+implicit signals (copying, retrying, abandoning), and measure quality on random samples with judges or
+people. → 52
+
+**135. A classifier scores 100% offline and much worse in production. What do you check?** Leakage
+first: near-duplicates across the split (a random split scored 1.000, unseen templates 0.438 in lesson
+53). Split by the unit you'll generalise across, deduplicate, then check distribution shift and
+calibration on production-like data. → 53, `internals/ml_basics.py`
+
+**136. When would you train a small classifier instead of calling an LLM?** For a high-volume, fixed
+task with labelled data (often LLM-generated labels): TF-IDF plus logistic regression is tiny, fast and
+cheap, and easy to calibrate and monitor. Use LLMs where flexibility matters. → 53
+
+**137. How do you evaluate a new framework for your team?** Find its loop, tools, state, retries and
+traces; read its prompts; check how it fails and how hard it is to leave. Adopt it behind your own thin
+interface. → 54

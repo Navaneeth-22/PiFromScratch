@@ -15,6 +15,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   so editing lessons no longer changes lesson 19's benchmark numbers.
 
 ### Added
+- Part 0, prerequisites: nine 30–40 minute modules (terminal and bash, git, Python core, Python for real programs,
+  Python power tools, tooling/testing/debugging, HTTP/APIs/async, maths and numpy, SQL) in `docs/prereqs/`, each
+  with a practice file in `prereqs/exercises/` graded by checks in `prereqs/tests/`, and reference solutions.
+  `tests/test_prereqs.py` keeps the solutions passing and the exercises unsolved.
+- Part 9, AI engineering on the job: lessons 46-54 on workflow patterns, multi-agent systems, prompt engineering
+  and prompt management, guardrails and responsible AI, text-to-SQL, multimodal documents and voice, LLMOps,
+  ML fundamentals, and the job landscape, with new modules `workflows.py`, `multiagent.py`, `prompts.py`,
+  `guardrails.py`, `sql_agent.py`, `multimodal.py`, `experiments.py`, `datasets.py`, `fakes.py` and
+  `internals/ml_basics.py`, and their tests.
 - Part 8: scaling AI systems (lessons 36-45). New `scaling/` package (capacity planning and Erlang C,
   async batch runner, per-tenant limiter with shared stores, Deficit Round Robin fair queue, durable
   SQLite job queue with leases and fencing, GPU math, batching simulator, open/closed-loop load

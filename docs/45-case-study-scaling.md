@@ -284,3 +284,5 @@ stateless servers, queued tasks, graceful shutdown; a cost spike → budgets and
    Which lever matters most now?
 5. **Present this design in 15 minutes** to a friend, or to the tutor on the course website, and have them
    interrupt with "what happens when ... fails?".
+
+Next: [Lesson 46: Workflow patterns](46-workflow-patterns.md)
