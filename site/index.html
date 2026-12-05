@@ -1250,7 +1250,7 @@ const LABS = {
     };
     [U, M, RATE, A, RM, LLM, PLAT, BUILD].forEach(x => x.input.addEventListener("input", draw));
     draw();
-    return labCard("Lab", "The business case", "What one unit of work costs today and with the AI system, the payback, and the break-even automation rate. Defaults are Harbor Mutual's numbers. Same formulas as hermes-lite fde roi.",
+    return labCard("Lab", "The business case", "What one unit of work costs today and with the AI system, the payback, and the break-even automation rate. Defaults are Harbor Mutual's numbers. Same formulas as hermes-lite fde roi, but without the cost of errors, so the totals are lower than lesson 76's.",
       h("div", {class: "controls"}, U.wrap, M.wrap, RATE.wrap, A.wrap, RM.wrap, LLM.wrap, PLAT.wrap, BUILD.wrap), stats, stats2, note);
   },
 
