@@ -1,4 +1,4 @@
-"""GRPO from scratch in numpy (lesson 59).
+"""GRPO from scratch in numpy (lesson 66).
 
 Reinforcement learning with verifiable rewards (RLVR) is how 2025-26 reasoning models were
 trained: sample answers, check them with a program (unit tests, a math checker), and push up the

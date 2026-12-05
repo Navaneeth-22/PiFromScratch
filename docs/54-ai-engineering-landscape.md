@@ -308,4 +308,4 @@ Vision extraction, validation, calibrated confidence, a review UI, versioned pro
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Part 10, Lesson 55: Context engineering](55-context-engineering.md)
+Next: [Part 10, Lesson 55: Ingestion pipelines](55-ingestion-pipelines.md)

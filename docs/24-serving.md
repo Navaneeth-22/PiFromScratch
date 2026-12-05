@@ -353,7 +353,7 @@ called `../alice` must not be possible). With only `HERMES_SERVER_TOKEN` set, th
 mode with the original layout. `test_server_users_cannot_see_each_others_sessions_or_memory` covers it.
 
 This is *data* isolation. The agent's terminal still runs as the same OS user for everyone, so a determined
-user can `cat ../bob/...` through the shell. Real multi-tenancy needs a sandbox per user (lesson 58).
+user can `cat ../bob/...` through the shell. Real multi-tenancy needs a sandbox per user (lesson 65).
 
 A normal `==` on strings returns as soon as a character differs, so a wrong token with the right
 first character takes slightly longer to reject than one with a wrong first character. With enough
@@ -387,7 +387,7 @@ This server is honest about its limits. Each gap is a standard interview follow-
 | per-process session locks | distributed lock (Redis, Postgres advisory lock) or sticky routing |
 | turns tied to an HTTP request | a durable job queue (lesson 39): the request enqueues the turn and subscribes to its events; survives restarts and disconnects |
 | reconnecting loses missed events | number events (`id:` field), store them, replay from `Last-Event-ID` |
-| per-user data, one shared OS user | per-user sandboxes (lesson 58) so the terminal can't reach another tenant's files |
+| per-user data, one shared OS user | per-user sandboxes (lesson 65) so the terminal can't reach another tenant's files |
 | approvals denied | approval events + an approve endpoint |
 | one global concurrency cap | per-key rate limits and token budgets (lesson 38) so one customer can't starve the rest |
 | static per-user tokens in an env var | hashed API keys in a database, rotation, OAuth with scopes |

@@ -1,8 +1,8 @@
-# Lesson 55: Context engineering
+# Lesson 62: Context engineering
 
 **Code:** [`context_engineering.py`](../hermes_lite/context_engineering.py) · [`scaling/inference_opt.py`](../hermes_lite/scaling/inference_opt.py) (prefix caching) · **Tests:** `tests/test_frontier.py` (context and prefix-cache tests)
 
-Part 10 covers what changed in agent engineering in 2025-26 and what frontier labs and agent startups now
+Part 12 covers what changed in agent engineering in 2025-26 and what frontier labs and agent startups now
 expect you to know. It starts with the skill that replaced "prompt engineering" as the core craft:
 **context engineering**. Andrej Karpathy's phrase for it is "the delicate art and science of filling the
 context window with just the right information for the next step".
@@ -324,4 +324,4 @@ Often one of them costs nothing, and that's free money.
 5. Run the three ablations from §8 (no memory, half the tools, stubbed old tool results) on 10 eval tasks
    with 3 trials each. Which part of the context was worth least?
 
-Next: [Lesson 56: Reasoning models in production](56-reasoning-models.md)
+Next: [Lesson 63: Reasoning models in production](63-reasoning-models.md)

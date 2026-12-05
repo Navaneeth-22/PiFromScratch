@@ -1,4 +1,4 @@
-# Lesson 66: Agent architectures as graphs
+# Lesson 73: Agent architectures as graphs
 
 **Code:** [`graph/patterns.py`](../hermes_lite/graph/patterns.py) · **Tests:** `tests/test_graph.py` · **Run:** `uv run python -m hermes_lite.graph`
 
@@ -24,7 +24,7 @@ code is short, because the engine does the hard parts.
 | Architecture | Graph shape | Who decides the next step | Good for | Watch out for |
 |---|---|---|---|---|
 | Workflow (lesson 46) | fixed edges | your code | known procedures | rigid when inputs vary |
-| ReAct (lesson 62) | agent ⇄ tools loop | the model, every step | open-ended tool use | loops, cost variance |
+| ReAct (lesson 69) | agent ⇄ tools loop | the model, every step | open-ended tool use | loops, cost variance |
 | Plan-and-execute | plan → execute* → replan | the model, at plan and replan time | long tasks with a knowable structure | stale plans, replanning cost |
 | Reflection | generate ⇄ critique | the critic | quality-sensitive output | critics that approve everything, or nothing |
 | Routing | classify → one of N | a classifier | distinct request types | misroutes, no fallback |
@@ -105,7 +105,7 @@ Always have a default route, and log the classifier's confidence so misroutes sh
 
 ## 5. Map-reduce
 
-Lesson 63 built it: `split → Send per item → combine`. It's the architecture for "summarise these 40 documents",
+Lesson 70 built it: `split → Send per item → combine`. It's the architecture for "summarise these 40 documents",
 "check each clause of this contract" or "evaluate every candidate". The combine step is where quality is won or lost:
 a model asked to merge 40 summaries in one call loses detail. For large fan-outs, combine hierarchically (map-reduce
 over the summaries), or extract structured fields per item and combine in code.
@@ -165,7 +165,7 @@ message on the thread goes straight to the agent that was talking.
 
 ## 8. Nesting: hierarchical teams
 
-Any node can be a compiled graph (lesson 63's subgraphs), so architectures nest: a supervisor whose "research"
+Any node can be a compiled graph (lesson 70's subgraphs), so architectures nest: a supervisor whose "research"
 worker is itself a map-reduce graph, whose items are each processed by a ReAct agent. Nesting keeps each diagram
 readable and lets teams own subgraphs. The costs multiply, though. A supervisor making 4 calls over workers that
 each make 8 calls over sub-agents that each make 6 is nearly 200 calls. Put budgets at every level (lesson 42), and
@@ -199,12 +199,12 @@ A sequence that works, about 30 minutes:
    is, and who reviews.
 2. **Start simple and say so.** "Version 1 is a workflow: classify, retrieve, draft, check." Draw it as a graph.
 3. **Find where the steps can't be known in advance**, and put an agent *inside* that node, with tools, budgets and
-   exits (lesson 62).
-4. **Mark the risky edges.** Irreversible actions get an interrupt and idempotency (lessons 64-65).
+   exits (lesson 69).
+4. **Mark the risky edges.** Irreversible actions get an interrupt and idempotency (lessons 71-72).
 5. **State and durability.** What's in the state, the thread key, what's checkpointed, what happens on a crash.
 6. **Parallelism.** Which branches are independent (joins, `Send`), and the fan-out caps.
 7. **Evaluation and observability.** Per-node evals, end-to-end evals, traces per node, stop reasons, and cost per
-   run (lesson 67).
+   run (lesson 74).
 8. **Scale and failure.** Rate limits, retries per node, fallbacks, queueing long runs (lesson 45).
 
 Drawing the graph early is the single most effective move. It turns a vague discussion into concrete questions about
@@ -271,4 +271,4 @@ nodes and edges, which is what interviewers want to see you reason about.
    a graph, and write a one-page design: state, threads, interrupts, budgets, evals. Then compare notes with any
    public engineering write-up about it.
 
-Next: [Lesson 67: Graphs in production, and a deep-research agent](67-production-graphs.md)
+Next: [Lesson 74: Graphs in production, and a deep-research agent](74-production-graphs.md)

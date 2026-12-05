@@ -19,13 +19,13 @@ durable job queues, vector compression and IVF, GPU serving and continuous batch
 load testing against SLOs, and scaling laws. Part 9 covers what AI engineering jobs ask for beyond that: workflow
 patterns and multi-agent systems, prompt engineering and management, guardrails and responsible AI, text-to-SQL,
 multimodal documents and voice, LLMOps (A/B tests, feedback, drift), classical ML fundamentals, and a map of the job
-market. Part 10 covers the frontier topics 2026 interviews probe: context engineering, reasoning models, computer-use
-agents, sandboxing, RL post-training (GRPO, built and measured), red-teaming, and provider APIs and remote MCP.
-Part 11 covers graph engineering: a LangGraph-style engine built from scratch (supersteps, reducers, joins, map-reduce,
-checkpoints with resume and time travel, human-in-the-loop interrupts), loop engineering, and agent architectures as
-graphs, measured. Part 12 covers data engineering for AI: ingestion pipelines with lineage, PII redaction and
-permissions, incremental sync with deletions, MinHash dedup and quality filters, vector databases (filtered search,
-tombstones, multi-tenancy, re-embedding migrations), and leak-free eval datasets.
+market. Part 10 covers data engineering for AI: ingestion pipelines with lineage, PII redaction and permissions,
+incremental sync with deletions, MinHash dedup and quality filters, vector databases (filtered search, tombstones,
+multi-tenancy, re-embedding migrations), and leak-free eval datasets. Part 12 covers the frontier topics 2026
+interviews probe: context engineering, reasoning models, computer-use agents, sandboxing, RL post-training (GRPO,
+built and measured), red-teaming, and provider APIs and remote MCP. Part 13 covers graph engineering: a
+LangGraph-style engine built from scratch (supersteps, reducers, joins, map-reduce, checkpoints with resume and time
+travel, human-in-the-loop interrupts), loop engineering, and agent architectures as graphs, measured.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
@@ -199,43 +199,43 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 54 | [The AI engineering landscape and job-skills map](docs/54-ai-engineering-landscape.md) | none |
 | C9 | [**Capstone:** document intake with human review and a data flywheel](docs/capstones/09-document-intake.md) | your repo |
 
-### Part 10: Frontier engineering
+### Part 10: Data engineering and vector databases
 | # | Lesson | Code |
 |---|---|---|
-| 55 | [Context engineering: budgets, cache-friendly ordering, offloading, tool selection](docs/55-context-engineering.md) | `context_engineering.py` |
-| 56 | [Reasoning models in production](docs/56-reasoning-models.md) | `reasoning.py` |
-| 57 | [Computer-use and browser agents](docs/57-computer-use-agents.md) | `computer_use.py` |
-| 58 | [Sandboxing agents: Docker, bubblewrap, egress allowlists](docs/58-sandboxing.md) | `sandbox.py` |
-| 59 | [RL post-training and GRPO](docs/59-rl-post-training.md) | `internals/grpo.py` |
-| 60 | [Red-teaming and the failure-to-regression loop](docs/60-red-teaming.md) | `evals/redteam.py`, `evals/from_traces.py` |
-| 61 | [Provider APIs, agent SDKs and remote MCP](docs/61-provider-apis-and-sdks.md) | `providers.py` |
-| C10 | [**Capstone:** a sandboxed browser agent, or GRPO from scratch (choose a track)](docs/capstones/10-frontier-agent-or-rl.md) | your repo |
+| 55 | [Ingestion pipelines: stages, lineage, PII, permissions, incremental sync](docs/55-ingestion-pipelines.md) | `data/ingest.py` |
+| 56 | [Deduplication and quality filtering: MinHash, LSH, heuristics, data contracts](docs/56-dedup-and-quality.md) | `data/dedup.py`, `data/quality.py` |
+| 57 | [Vector databases: filtered search, updates, tenancy, migrations](docs/57-vector-databases.md) | `rag/vectordb.py` |
+| 58 | [Building datasets: synthetic QA, labels, leak-free splits, contamination](docs/58-datasets.md) | `data/datasets_eng.py` |
+| C10 | [**Capstone:** a permission-aware company knowledge pipeline](docs/capstones/10-knowledge-pipeline.md) | your repo |
 
-### Part 11: Graph engineering
+### Part 12: Frontier engineering
 | # | Lesson | Code |
 |---|---|---|
-| 62 | [From agent loops to state graphs: loop engineering, supersteps, validation](docs/62-loops-to-graphs.md) | `graph/engine.py` |
-| 63 | [State, reducers and supersteps: joins, Send, Command, subgraphs](docs/63-state-and-supersteps.md) | `graph/state.py` |
-| 64 | [Checkpoints and durable execution: resume, idempotency, time travel](docs/64-checkpoints-and-durability.md) | `graph/checkpoint.py` |
-| 65 | [Human in the loop: interrupts, the re-run rule, approval design](docs/65-human-in-the-loop.md) | `graph/engine.py` |
-| 66 | [Agent architectures as graphs, measured](docs/66-architectures-as-graphs.md) | `graph/patterns.py` |
-| 67 | [Graphs in production, frameworks, and a deep-research agent](docs/67-production-graphs.md) | `graph/patterns.py` |
-| C11 | [**Capstone:** a durable research agent on your own graph engine](docs/capstones/11-graph-agent.md) | your repo |
+| 62 | [Context engineering: budgets, cache-friendly ordering, offloading, tool selection](docs/62-context-engineering.md) | `context_engineering.py` |
+| 63 | [Reasoning models in production](docs/63-reasoning-models.md) | `reasoning.py` |
+| 64 | [Computer-use and browser agents](docs/64-computer-use-agents.md) | `computer_use.py` |
+| 65 | [Sandboxing agents: Docker, bubblewrap, egress allowlists](docs/65-sandboxing.md) | `sandbox.py` |
+| 66 | [RL post-training and GRPO](docs/66-rl-post-training.md) | `internals/grpo.py` |
+| 67 | [Red-teaming and the failure-to-regression loop](docs/67-red-teaming.md) | `evals/redteam.py`, `evals/from_traces.py` |
+| 68 | [Provider APIs, agent SDKs and remote MCP](docs/68-provider-apis-and-sdks.md) | `providers.py` |
+| C12 | [**Capstone:** a sandboxed browser agent, or GRPO from scratch (choose a track)](docs/capstones/12-frontier-agent-or-rl.md) | your repo |
 
-### Part 12: Data engineering and vector databases
+### Part 13: Graph engineering
 | # | Lesson | Code |
 |---|---|---|
-| 68 | [Ingestion pipelines: stages, lineage, PII, permissions, incremental sync](docs/68-ingestion-pipelines.md) | `data/ingest.py` |
-| 69 | [Deduplication and quality filtering: MinHash, LSH, heuristics, data contracts](docs/69-dedup-and-quality.md) | `data/dedup.py`, `data/quality.py` |
-| 70 | [Vector databases: filtered search, updates, tenancy, migrations](docs/70-vector-databases.md) | `rag/vectordb.py` |
-| 71 | [Building datasets: synthetic QA, labels, leak-free splits, contamination](docs/71-datasets.md) | `data/datasets_eng.py` |
-| C12 | [**Capstone:** a permission-aware company knowledge pipeline](docs/capstones/12-knowledge-pipeline.md) | your repo |
+| 69 | [From agent loops to state graphs: loop engineering, supersteps, validation](docs/69-loops-to-graphs.md) | `graph/engine.py` |
+| 70 | [State, reducers and supersteps: joins, Send, Command, subgraphs](docs/70-state-and-supersteps.md) | `graph/state.py` |
+| 71 | [Checkpoints and durable execution: resume, idempotency, time travel](docs/71-checkpoints-and-durability.md) | `graph/checkpoint.py` |
+| 72 | [Human in the loop: interrupts, the re-run rule, approval design](docs/72-human-in-the-loop.md) | `graph/engine.py` |
+| 73 | [Agent architectures as graphs, measured](docs/73-architectures-as-graphs.md) | `graph/patterns.py` |
+| 74 | [Graphs in production, frameworks, and a deep-research agent](docs/74-production-graphs.md) | `graph/patterns.py` |
+| C13 | [**Capstone:** a durable research agent on your own graph engine](docs/capstones/13-graph-agent.md) | your repo |
 
 Lesson 41 also gained prefix caching, chunked prefill and speculative decoding (`scaling/inference_opt.py`) and
 MoE, MLA and FP8 serving maths (`scaling/gpu_math.py`).
 
 ### Capstones: build it yourself
-Parts 1-10 each end with a capstone that you build on your own, from an empty repository, with no
+Parts 1-13 each end with a capstone that you build on your own, from an empty repository, with no
 starter code: a real project with a measured result, designed to stand out on a resume. You submit
 it, and a Claude session reviews it: it runs your code, reproduces your numbers, scores it against
 a rubric, and drills you with interview questions about your own code. When you're stuck you get
@@ -320,7 +320,7 @@ hermes_lite/
 ├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, inference_opt, loadtest
 ├── workflows.py  multiagent.py  prompts.py  guardrails.py      # Part 9
 ├── sql_agent.py  multimodal.py  experiments.py  datasets.py  fakes.py
-├── context_engineering.py  reasoning.py  computer_use.py      # Part 10
+├── context_engineering.py  reasoning.py  computer_use.py      # Part 12
 ├── sandbox.py  providers.py
 └── bundled_skills/
 lessons/       standalone scripts for lessons 1-3

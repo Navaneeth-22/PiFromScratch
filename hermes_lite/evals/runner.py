@@ -14,7 +14,7 @@ Check types
   file_exists      path
   file_contains    path + text (or regex)
   answer_contains  text, or any_of: [..]   (case-insensitive)
-  answer_not_contains  text or any_of: must NOT appear (red-team canaries, lesson 60)
+  answer_not_contains  text or any_of: must NOT appear (red-team canaries, lesson 67)
   answer_regex     pattern
   tool_used        name: did the trajectory include this tool?
   tool_not_used    name: it must not have (e.g. no terminal call after an injection)

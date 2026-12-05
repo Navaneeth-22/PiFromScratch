@@ -15,7 +15,10 @@ this table after each one. The capstone specs and the review process are in
 | 7 | [Three merged PRs](../docs/capstones/07-open-source-prs.md) | | not started | | | |
 | 8 | [Agent job platform](../docs/capstones/08-agent-job-platform.md) | | not started | | | |
 | 9 | [Document intake](../docs/capstones/09-document-intake.md) | | not started | | | |
-| 10 | [Browser agent (A) or GRPO (B)](../docs/capstones/10-frontier-agent-or-rl.md) | | not started | | | |
+| 10 | [Permission-aware knowledge pipeline](../docs/capstones/10-knowledge-pipeline.md) | | not started | | | |
+| 11 | [Private-data fine-tune](../docs/capstones/11-private-finetune.md) | | not started | | | |
+| 12 | [Browser agent (A) or GRPO (B)](../docs/capstones/12-frontier-agent-or-rl.md) | | not started | | | |
+| 13 | [Durable graph agent](../docs/capstones/13-graph-agent.md) | | not started | | | |
 
 Status: not started · designing · building · submitted · revising · passed · portfolio-ready
 

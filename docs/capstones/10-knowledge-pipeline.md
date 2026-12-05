@@ -1,6 +1,6 @@
-# Capstone 12: A permission-aware company knowledge pipeline
+# Capstone 10: A permission-aware company knowledge pipeline
 
-> **After Part 12** · **Time:** 2-3 weeks part-time · **Builds on lessons** 68-71 (ingestion, dedup and quality,
+> **After Part 10** · **Time:** 2-3 weeks part-time · **Builds on lessons** 68-71 (ingestion, dedup and quality,
 > vector databases, datasets), plus 17-19, 40 and 49 · **Rules:** [capstones README](README.md)
 
 ## Why this project

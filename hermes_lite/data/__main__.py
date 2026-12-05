@@ -1,4 +1,4 @@
-"""Measured demos for Part 12 (lessons 68-71). Every number those lessons quote comes from this output.
+"""Measured demos for Part 10 (lessons 55-58). Every number those lessons quote comes from this output.
 
     uv run python -m hermes_lite.data
 
@@ -103,9 +103,9 @@ def index(records: list[Record], emb: HashingEmbedder, coll: Collection | None =
     return coll, len(chunks)
 
 
-# ---- lesson 68 ---------------------------------------------------------------------------------------
+# ---- lesson 55 ---------------------------------------------------------------------------------------
 def demo_ingest() -> None:
-    print("== lesson 68: an ingestion pipeline")
+    print("== lesson 55: an ingestion pipeline")
     raw = company_corpus(seed=0)
     by_src = Counter(r.source for r in raw)
     out, report, bp = build(raw)
@@ -164,7 +164,7 @@ def demo_ingest() -> None:
           f"compacted {kb.compact()} tombstones")
 
 
-# ---- lesson 69 ---------------------------------------------------------------------------------------
+# ---- lesson 56 ---------------------------------------------------------------------------------------
 def perturb(text: str, rng: random.Random, edits: int) -> str:
     words = text.split()
     for _ in range(edits):
@@ -174,7 +174,7 @@ def perturb(text: str, rng: random.Random, edits: int) -> str:
 
 
 def demo_dedup() -> None:
-    print("== lesson 69: deduplication and quality")
+    print("== lesson 56: deduplication and quality")
     raw = company_corpus(seed=0)
     out, _, _ = build(raw)
     texts = [r.text for r in out]
@@ -231,9 +231,9 @@ def demo_dedup() -> None:
     print(f"  contract on {sum(r.source == 'tickets' for r in raw) + 2} ticket rows: batch accepted {ok}; violations {viol}")
 
 
-# ---- lesson 70 ---------------------------------------------------------------------------------------
+# ---- lesson 57 ---------------------------------------------------------------------------------------
 def demo_vectordb() -> None:
-    print("== lesson 70: vector databases in practice")
+    print("== lesson 57: vector databases in practice")
     n, dim = 20000, 64
     data = synthetic_vectors(n, dim, seed=3)
     rng = np.random.default_rng(4)
@@ -305,9 +305,9 @@ def demo_vectordb() -> None:
           f"{db.aliases['kb']}, old collection kept for rollback")
 
 
-# ---- lesson 71 ---------------------------------------------------------------------------------------
+# ---- lesson 58 ---------------------------------------------------------------------------------------
 def demo_datasets() -> None:
-    print("== lesson 71: synthetic data, labels, splits and contamination")
+    print("== lesson 58: synthetic data, labels, splits and contamination")
     raw = company_corpus(seed=0)
     out, _, _ = build(raw)
     help_docs = [r for r in out if r.meta["source"] == "help"]

@@ -1,4 +1,4 @@
-# Lesson 56: Reasoning models in production
+# Lesson 63: Reasoning models in production
 
 **Code:** [`reasoning.py`](../hermes_lite/reasoning.py) · [`llm.py`](../hermes_lite/llm.py) (`Completion.reasoning`) · **Tests:** `tests/test_frontier.py` (reasoning tests) · **Try:** `HERMES_REASONING_EFFORT=low uv run hermes-lite`
 
@@ -8,7 +8,7 @@ parameters, the failure modes, the costs and the agent-loop details that differ 
 where teams actually lose time.
 
 A reasoning model generates a long internal chain of thought ("thinking tokens") before its answer. The
-models were trained to do this with reinforcement learning on problems with checkable answers (lesson 59
+models were trained to do this with reinforcement learning on problems with checkable answers (lesson 66
 builds that algorithm). Since late 2024 every frontier lab has shipped one: OpenAI's o-series and the
 reasoning modes of GPT-5, Claude with extended thinking, Gemini's thinking models, and open-weight ones such as
 DeepSeek-R1, Qwen3 and gpt-oss. For an engineer, four things change.
@@ -167,7 +167,7 @@ Two more details:
   better agents: they re-plan after each observation. Some APIs need it switched on explicitly.
 - **Caching.** On some providers, changing thinking parameters between requests invalidates cached prefixes.
   Choose the effort per task, not per step, unless you've measured that the savings beat the cache misses
-  (the same rule as tool selection in lesson 55).
+  (the same rule as tool selection in lesson 62).
 
 ## 7. Self-hosted reasoning models
 
@@ -273,4 +273,4 @@ as if it were a justification.
 5. With a local reasoning model in Ollama or vLLM, send a request with and without the reasoning parser.
    Where does the thinking end up in each case, and what does `Completion.reasoning` contain?
 
-Next: [Lesson 57: Computer-use and browser agents](57-computer-use-agents.md)
+Next: [Lesson 64: Computer-use and browser agents](64-computer-use-agents.md)

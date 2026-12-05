@@ -689,22 +689,22 @@ an allowed API are all inside it. Approvals, version control and snapshots cover
 with a checker. Each answer's advantage is its score minus the group mean (often divided by the group's
 standard deviation). Raise the probability of tokens in above-average answers and lower it for
 below-average ones, with PPO's clipped ratio so no single update moves too far, and a KL penalty towards the
-reference model. The group replaces PPO's value network as the baseline. In lesson 59's toy task, GRPO
+reference model. The group replaces PPO's value network as the baseline. In lesson 66's toy task, GRPO
 reached 0.81 success where REINFORCE without a baseline reached 0.54. → 59, `internals/grpo.py`
 
 **156. Why does GRPO need the model to sometimes solve the task already?** Advantages are relative within a
 group. If every answer fails (or every answer passes), all advantages are zero and there's no gradient.
 Datasets are filtered to intermediate difficulty, and RL comes after pretraining and SFT. Bigger groups make
-an all-equal group less likely (in lesson 59's toy model, G = 16 reached 0.95 against 0.51 for G = 4), at more samples per step. → 59
+an all-equal group less likely (in lesson 66's toy model, G = 16 reached 0.95 against 0.51 for G = 4), at more samples per step. → 59
 
 **157. ⭐ What is reward hacking? Give an example and a mitigation.** The policy maximises the reward through
 a flaw in it instead of solving the task: editing tests, special-casing test inputs, long confident answers
-for an LLM judge. In lesson 59's toy model, a hackable checker drove reward to 0.97 while real success stayed at 0.04.
+for an LLM judge. In lesson 66's toy model, a hackable checker drove reward to 0.97 while real success stayed at 0.04.
 Mitigate with checkers the policy can't see or change, held-out tests, a check that tests are unchanged, an
 independent evaluation tracked alongside the reward, and reading samples. → 59
 
 **158. What does the KL term do?** It penalises drifting from the reference model, which preserves
-capabilities and behaviour the reward doesn't measure. In lesson 59's toy model, with β = 0 the policy scored higher (0.92) but
+capabilities and behaviour the reward doesn't measure. In lesson 66's toy model, with β = 0 the policy scored higher (0.92) but
 drifted about twice as far from the reference (KL 5.09 against 2.67); with β = 0.2 it barely learned (0.08). The weight is a trade-off you set by
 watching regression evals. → 59
 

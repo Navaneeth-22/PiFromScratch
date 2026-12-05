@@ -1,4 +1,4 @@
-"""A deterministic stand-in for a company's messy internal data (Parts 12 and 13).
+"""A deterministic stand-in for a company's messy internal data (Parts 10 and 13).
 
 Real company data is private, so the lessons need something with the same problems, generated reproducibly:
 

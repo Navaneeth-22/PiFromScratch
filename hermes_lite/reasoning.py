@@ -1,4 +1,4 @@
-"""Working with reasoning models (lesson 56).
+"""Working with reasoning models (lesson 63).
 
 Reasoning models (OpenAI's o-series and GPT-5 reasoning modes, Claude with extended thinking,
 Gemini thinking models, DeepSeek-R1, Qwen3, gpt-oss) generate hidden or semi-hidden "thinking"

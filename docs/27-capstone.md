@@ -1,6 +1,6 @@
 # Lesson 27: Extension projects for the course codebase
 
-> **Looking for the capstones?** Parts 1-10 each end with a capstone you build *from an empty
+> **Looking for the capstones?** Parts 1-13 each end with a capstone you build *from an empty
 > repository*, with no starter code, and submit for review: see [the capstones guide](capstones/README.md).
 > This part's is [distil a frontier model into a small one, serve it, route between them](capstones/06-distill-serve-route.md),
 > at the end of this lesson. The projects below are different: smaller extensions of the *course's

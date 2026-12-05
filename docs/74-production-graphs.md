@@ -1,8 +1,8 @@
-# Lesson 67: Graphs in production, and a deep-research agent
+# Lesson 74: Graphs in production, and a deep-research agent
 
 **Code:** [`graph/engine.py`](../hermes_lite/graph/engine.py) (`RetryPolicy`, `stream`, `emit`, tracing, `to_mermaid`), [`graph/patterns.py`](../hermes_lite/graph/patterns.py) (`deep_research`) · **Tests:** `tests/test_graph.py` · **Run:** `uv run python -m hermes_lite.graph`
 
-The last lesson of Part 11 covers what it takes to run graphs for real users: streaming progress to a UI, tracing
+The last lesson of Part 13 covers what it takes to run graphs for real users: streaming progress to a UI, tracing
 every node, retrying the right failures, testing graphs without an API key, running them on a queue, and keeping
 cost under control. Then it maps what you built onto the frameworks you'll meet at work, and ends with a case
 study that uses every idea from the part: a **deep-research agent** with a human-approved plan, parallel research
@@ -67,7 +67,7 @@ The metrics to put on a graph's dashboard, each broken down by graph version:
 - **Per-node latency and error rate**, with the p95. One slow node is usually the whole latency story.
 - **Retries per node.** A node that succeeds only on attempt 2 is a reliability problem hidden by the retry policy.
 - **Supersteps per run, and model calls and cost per run**, as distributions. The tail is where budgets matter.
-- **Interrupts**: time paused, approval rate, edit rate, timeouts (lesson 65).
+- **Interrupts**: time paused, approval rate, edit rate, timeouts (lesson 72).
 - **Resumes after errors**: how often runs crash and recover, and how much work the checkpoints saved.
 
 ## 3. Retries, timeouts and fallbacks
@@ -91,11 +91,11 @@ The rules from lesson 14 apply, plus three that are specific to graphs:
   one layer, usually the client for model calls, and use node retries for flaky tools and APIs.
 
 A retry inside a superstep doesn't redo the step's other tasks. A failure that exhausts its retries stops the run
-with a checkpoint that holds the other tasks' pending writes (lesson 64), so a later resume runs only the failed
+with a checkpoint that holds the other tasks' pending writes (lesson 71), so a later resume runs only the failed
 task.
 
 **Timeouts.** Python can't kill a running thread, so put timeouts where the waiting happens: the HTTP client's
-timeout, `asyncio.timeout` in async code (P12), a sandbox's wall-clock limit (lesson 58). A whole-run deadline goes
+timeout, `asyncio.timeout` in async code (P12), a sandbox's wall-clock limit (lesson 65). A whole-run deadline goes
 in the state, checked by routers like any other budget.
 
 **Fallbacks.** When a node fails for good, route around it instead of crashing: catch the error in the node, write
@@ -122,7 +122,7 @@ the model's replies. Five layers, from fast to slow:
    ```
 3. **Whole graphs, with a scripted model.** Assert on the outcome *and* on counts: model calls, supersteps, which
    nodes ran. Counts catch regressions that outcomes miss, like a refactor that adds a coordinator call per turn. Every
-   number in Part 11 comes from tests and demos built this way.
+   number in Part 13 comes from tests and demos built this way.
 4. **Termination.** Run the graph many times against a model that returns random tool calls and random routing
    choices, and assert that every run ends with a stop reason before the recursion limit. This is a property test,
    and it finds missing exits.
@@ -148,13 +148,13 @@ API ──enqueue──▶ job queue (lesson 45) ──lease──▶ worker: ap
 - **Every run and every resume is a job.** The worker runs until the graph ends or pauses, then releases its lease.
   A paused run costs nothing but a row. A crashed worker's lease expires, and another worker resumes from the last
   checkpoint.
-- **One worker per thread at a time**, enforced by the lease (lesson 64's concurrency section).
+- **One worker per thread at a time**, enforced by the lease (lesson 71's concurrency section).
 - **Fairness and limits per tenant** (lesson 43) apply to graph runs as to any job. Fan-out inside a run counts
   against the tenant's model-call rate.
 - **Async.** This engine runs sync nodes in a thread pool, which is fine for I/O-bound work: the GIL is released while
   waiting on the network (P13). An async engine runs a superstep's nodes as tasks in a `TaskGroup` (P12) instead.
   The superstep model, reducers and checkpoints are identical. LangGraph supports both (`invoke` and `ainvoke`).
-- **Cost budgets per run**, in the state, checked by routers (lesson 62), with a hard ceiling enforced by the
+- **Cost budgets per run**, in the state, checked by routers (lesson 69), with a hard ceiling enforced by the
   gateway (lesson 42) in case the graph's own checks have a bug.
 
 ## 6. The framework landscape
@@ -185,7 +185,7 @@ How to choose, in one paragraph each:
   with Flows when you need deterministic structure. **Microsoft Agent Framework** (the successor to AutoGen and
   Semantic Kernel) in .NET- and Azure-centred shops. **Pydantic AI** when type safety is the priority.
 - **Temporal** (or another workflow engine) when the hard part is the business process (days-long waits, retries
-  across systems, compensation), with agents as activities inside it (lesson 64).
+  across systems, compensation), with agents as activities inside it (lesson 71).
 - **No framework**, meaning a loop or a small engine like this one, when the system is simple, when you need full
   control over prompts and context, or when the framework's abstractions fight your design. Plenty of production
   agents are a few hundred lines of plain code. Knowing how to build the engine is what lets you make this choice on
@@ -241,10 +241,10 @@ Solid arrows are fixed edges, and dashed arrows are conditional (labelled with t
 `test_deep_research_end_to_end_with_human_edit_and_flaky_search` runs it end to end with a scripted model. The plan
 has three questions, and the human trims it to two. One search call times out and is retried by the node's policy.
 The critic rejects the first draft, and the second is approved. The test asserts on each of these. Read the test and
-the 60 lines of `deep_research` side by side: every Part 11 idea appears exactly where you'd expect it.
+the 60 lines of `deep_research` side by side: every Part 13 idea appears exactly where you'd expect it.
 
 **What a production version adds**: a real search tool, plus URL fetching and reading (lesson 51), with an
-allowlist (lesson 58). Source deduplication through a reducer (lesson 63). Citation checking in code, so that every
+allowlist (lesson 65). Source deduplication through a reducer (lesson 70). Citation checking in code, so that every
 `[n]` in the report maps to a real source. A per-run cost budget. Streaming progress to the UI. An eval set of
 research questions with rubric grading (lesson 21). Each of these is a node or a reducer added to the graph you
 already have.
@@ -316,12 +316,12 @@ already have.
    API or a local corpus. Record model calls, tokens, wall time and the stop reason for 5 questions, and write up
    what failed.
 
-## Capstone for Part 11
+## Capstone for Part 13
 
-You've finished Part 11. Now build it yourself: **[a durable research-and-action agent on your own graph engine](capstones/11-graph-agent.md)**.
+You've finished Part 13. Now build it yourself: **[a durable research-and-action agent on your own graph engine](capstones/13-graph-agent.md)**.
 Build a small graph engine (supersteps, reducers, joins, `Send`, checkpoints, interrupts), then a real agent on it
 that survives crashes, pauses for approval, and is measured against a plain loop.
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Part 12, Lesson 68: Ingestion pipelines](68-ingestion-pipelines.md)
+Next: [Interview preparation](interview/README.md)

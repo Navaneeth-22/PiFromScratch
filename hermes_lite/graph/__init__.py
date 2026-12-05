@@ -1,4 +1,4 @@
-"""Part 11: graph engineering (lessons 62-67).
+"""Part 13: graph engineering (lessons 69-74).
 
 engine      StateGraph, START/END, Send, Command, interrupt, emit, RetryPolicy: the superstep engine
 state       reducers (append, add_messages, merge_dict) and how parallel updates merge

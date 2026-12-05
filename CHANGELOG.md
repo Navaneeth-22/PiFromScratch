@@ -6,14 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
-- Part 11, graph engineering (lessons 62-67, capstone 11): `hermes_lite/graph/`, a state-graph engine built from
+- Part 13, graph engineering (lessons 69-74, capstone 13): `hermes_lite/graph/`, a state-graph engine built from
   scratch with a LangGraph-style API (StateGraph, reducers, supersteps, joins, Send, Command, subgraphs, build-time
   validation, recursion limit), checkpointers (memory and SQLite) with resume, pending writes, history, update_state
   and forking, static and dynamic interrupts, retry policies, stream modes with live custom events, tracing and
   Mermaid output. `graph/patterns.py` builds ReAct (with step budgets, loop detection and a wrap-up node),
   plan-and-execute, reflection, routing, map-reduce, supervisor, handoffs and a deep-research agent on it.
   `python -m hermes_lite.graph` measures what the lessons quote; `tests/test_graph.py` has 29 tests.
-- Part 12, data engineering and vector databases (lessons 68-71, capstone 12): `hermes_lite/data/` has an
+- Part 10, data engineering and vector databases (lessons 55-58, capstone 10): `hermes_lite/data/` has an
   ingestion pipeline of pure, versioned stages with lineage and drop reasons, boilerplate learned by frequency,
   layered PII redaction (regexes plus known names), ACL metadata and incremental sync that propagates deletions;
   exact and MinHash/LSH near-duplicate detection, quality heuristics and data contracts; and dataset engineering
@@ -33,6 +33,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   process. The website shows each capstone at the end of its part, with a tutor that gives hints, not solutions.
 
 ### Changed
+- Parts reordered by topic: data engineering and vector databases is now Part 10 (lessons 55-58, capstone 10),
+  fine-tuning on private data Part 11 (lessons 59-61, capstone 11), frontier engineering Part 12 (lessons 62-68,
+  capstone 12) and graph engineering Part 13 (lessons 69-74, capstone 13). Files, links and lesson references
+  were renumbered to match.
 - Lesson 27 is now "Extension projects": smaller projects on the course codebase, distinct from the capstones.
 - Every result quoted from lesson 13 on is labelled with where it came from (measured, synthetic, simulated, toy
   model, analytical, illustrative, worked, reference), and simulated figures repeated in prose, key takeaways,
@@ -48,7 +52,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   so editing lessons no longer changes lesson 19's benchmark numbers.
 
 ### Added
-- Part 10, frontier engineering: lessons 55-61 on context engineering, reasoning models, computer-use and browser
+- Part 12, frontier engineering: lessons 62-68 on context engineering, reasoning models, computer-use and browser
   agents, sandboxing, RL post-training with GRPO, red-teaming and the failure-to-regression loop, and provider APIs
   and remote MCP. New modules `context_engineering.py`, `reasoning.py`, `computer_use.py`, `sandbox.py` (Docker and
   bubblewrap backends, `HERMES_SANDBOX`), `providers.py`, `internals/grpo.py`, `evals/redteam.py` (36-task suite in
@@ -60,8 +64,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   `tool_not_used`, `memory_not_contains`.
 - Interview preparation: DSA for AI engineers (17 problems with solutions in `internals/dsa.py` and tests), 16 bug
   postmortems with re-break drills, a behavioural story-bank guide, a take-home and work-trial guide, mock interview
-  scripts with rubrics, question bank §14 (Part 10), and a 16-week study plan.
-- Course site: Part 10 lessons and quizzes, and the new interview pages.
+  scripts with rubrics, question bank §14 (Part 12), and a 16-week study plan.
+- Course site: Part 12 lessons and quizzes, and the new interview pages.
 - Part 0, prerequisites: nine 30–40 minute modules (terminal and bash, git, Python core, Python for real programs,
   Python power tools, tooling/testing/debugging, HTTP/APIs/async, maths and numpy, SQL) in `docs/prereqs/`, each
   with a practice file in `prereqs/exercises/` graded by checks in `prereqs/tests/`, and reference solutions.

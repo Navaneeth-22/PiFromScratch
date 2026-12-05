@@ -224,4 +224,4 @@ uv run pytest prereqs/tests/test_p15_internals.py -v
 - Know what built-in operations cost. Choose sets, deques and heaps deliberately.
 - Measure before optimising, and remember the model call usually dominates.
 
-Next: back to [the course](../../README.md#the-course), or Part 11, [graph engineering](../62-loops-to-graphs.md).
+Next: back to [the course](../../README.md#the-course), or Part 13, [graph engineering](../69-loops-to-graphs.md).

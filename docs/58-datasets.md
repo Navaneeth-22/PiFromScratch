@@ -1,4 +1,4 @@
-# Lesson 71: Synthetic data, labelling and dataset hygiene
+# Lesson 58: Synthetic data, labelling and dataset hygiene
 
 **Code:** [`data/datasets_eng.py`](../hermes_lite/data/datasets_eng.py) · **Tests:** `tests/test_data.py` · **Run:** `uv run python -m hermes_lite.data`
 
@@ -10,7 +10,7 @@ questions are too easy, the labels are inconsistent, and the test set overlaps t
 This lesson covers the four steps that make a dataset trustworthy: **generating** synthetic examples and
 **filtering** them hard, measuring **label agreement** before trusting labels, **splitting** without leaks, and
 checking for **contamination** before believing a score. Each is a few dozen lines in `datasets_eng.py`, measured on
-the generated company data from lesson 68.
+the generated company data from lesson 55.
 
 ## What you'll learn
 
@@ -171,7 +171,7 @@ customer + near-duplicate groups: 12/70 test tickets (17%) share >= 50% of their
 ```
 <!-- /result -->
 
-Splitting by customer halves contamination. Also merging near-duplicate tickets (MinHash at 0.5, lesson 69) into the
+Splitting by customer halves contamination. Also merging near-duplicate tickets (MinHash at 0.5, lesson 56) into the
 same group with `merge_groups` reduces it further, though not to zero. The remaining overlap is shared template
 sentences ("the app crashes every time I open it") across otherwise different tickets. These tickets are generated
 from a small set of phrasings, so the honest test for this data is a **phrasing-disjoint** split:
@@ -255,12 +255,12 @@ version of the set it was computed on. Treat datasets like code:
 5. Write a `dataset_card(train, test, meta)` that computes sizes, class balance, group leakage and contamination, and
    renders a Markdown card. Run it on the ticket splits.
 
-## Capstone for Part 12
+## Capstone for Part 10
 
-You've finished Part 12. Now build it yourself: **[a permission-aware company knowledge pipeline](capstones/12-knowledge-pipeline.md)**.
+You've finished Part 10. Now build it yourself: **[a permission-aware company knowledge pipeline](capstones/10-knowledge-pipeline.md)**.
 Ingest real public data from several sources, with incremental sync, deletions, PII handling, deduplication and
 permission-aware retrieval in a vector database, plus a synthetic eval set you've filtered and verified.
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Interview preparation](interview/README.md)
+Next: [Part 12, Lesson 62: Context engineering](62-context-engineering.md)

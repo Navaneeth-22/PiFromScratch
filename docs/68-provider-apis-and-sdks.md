@@ -1,4 +1,4 @@
-# Lesson 61: Provider APIs, agent SDKs and remote MCP
+# Lesson 68: Provider APIs, agent SDKs and remote MCP
 
 **Code:** [`providers.py`](../hermes_lite/providers.py) · [`mcp_client.py`](../hermes_lite/mcp_client.py) · **Tests:** `tests/test_frontier.py` (provider tests)
 
@@ -65,7 +65,7 @@ Four rules are doing the work:
 `cache_system=True` adds a `cache_control` breakpoint to the system prompt. That's an example of a native
 feature: on that API you choose where cache breakpoints go (up to a small number per request), and the cached
 prefix is reused for a few minutes by default. Other providers cache automatically by prefix. The rules of
-lesson 55 apply either way; only the controls differ.
+lesson 62 apply either way; only the controls differ.
 
 `check_anthropic(body)` returns the problems the API would reject: wrong first role, repeated roles, and a
 `tool_use` without a matching `tool_result` in the next user message. Running a validator like this in tests
@@ -97,7 +97,7 @@ to_responses(messages, tools)
 
 The Responses API flattens the conversation into typed items, and adds things Chat Completions doesn't have:
 server-side conversation state, built-in tools that run on the provider's side, and reasoning items that are
-carried between turns for you (lesson 56 §6).
+carried between turns for you (lesson 63 §6).
 
 ## 2. What a compatibility layer costs
 
@@ -107,7 +107,7 @@ Features that are usually native-only, or only partly exposed through compatibil
 | Feature | Why you'd want it |
 |---|---|
 | explicit prompt-cache control | choose breakpoints; longer cache lifetimes for long agent sessions |
-| extended thinking with signed blocks | correct multi-turn tool use with reasoning (lesson 56) |
+| extended thinking with signed blocks | correct multi-turn tool use with reasoning (lesson 63) |
 | server-side tools (web search, code execution, file search) | no infrastructure of your own for common tools |
 | batch APIs | typically about half price for work that can wait hours (evals, backfills, lesson 39) |
 | stateful conversations | smaller requests; reasoning carried across turns |
@@ -140,17 +140,17 @@ what it does and doesn't handle.
 | handoffs / sub-agents | delegating to another agent, as a tool or by transferring control | `delegate_task` (lesson 11), `multiagent.py` (lesson 47) |
 | guardrails | checks on input, output and tool calls | `guardrails.py` (lesson 49), permission policy (lesson 22) |
 | sessions / memory | persisted conversations, long-term facts | `sessions.py` (lesson 8), `memory.py` (lesson 6) |
-| context management | compaction, clearing, caching | `compression.py` (lesson 10), lesson 55 |
+| context management | compaction, clearing, caching | `compression.py` (lesson 10), lesson 62 |
 | tracing | spans for model and tool calls | `tracing.py` (lesson 16) |
 | workflows / graphs | deterministic orchestration with LLM steps | `workflows.py` (lesson 46) |
 | human in the loop | approvals, interrupts, resuming | `approve` callbacks (lesson 22), parked approvals (lesson 24 exercise) |
 | durable execution | surviving restarts mid-task | job queues (lesson 39) |
-| evals | measuring behaviour | `evals/` (lessons 20-21, 60) |
+| evals | measuring behaviour | `evals/` (lessons 20-21, 67) |
 
 Reading a new framework, ask the questions this course trained you to ask:
 
 - **How does it keep tool calls and results paired** when a run is interrupted? (lesson 5's `repair_history`)
-- **What does it put in the context**, and can you see the exact request? (lesson 55)
+- **What does it put in the context**, and can you see the exact request? (lesson 62)
 - **Does it count subagents' usage against the budget?** (lesson 42; this repo's own first version didn't)
 - **Where do untrusted tool outputs go**, and is there any spotlighting or permission layer? (lesson 22)
 - **Can you run it against a fake model in tests?** (lesson 31's fake LLM)
@@ -285,11 +285,11 @@ keep moving; know the problem it solves rather than the details of any one versi
    responses. Test it against a small FastAPI server that implements `initialize`, `tools/list` and
    `tools/call`.
 
-## Capstone for Part 10
+## Capstone for Part 12
 
-You've finished Part 10. Now build it yourself: **[a sandboxed browser agent, or GRPO from scratch](capstones/10-frontier-agent-or-rl.md)**.
+You've finished Part 12. Now build it yourself: **[a sandboxed browser agent, or GRPO from scratch](capstones/12-frontier-agent-or-rl.md)**.
 Choose a track: a browser agent that is sandboxed, benchmarked, attacked and served over remote MCP; or your own GRPO implementation post-training a small model.
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Part 11, Lesson 62: From agent loops to state graphs](62-loops-to-graphs.md)
+Next: [Part 13, Lesson 69: From agent loops to state graphs](69-loops-to-graphs.md)

@@ -1,4 +1,4 @@
-"""Translate the agent's conversation between provider wire formats (lesson 61).
+"""Translate the agent's conversation between provider wire formats (lesson 68).
 
 Hermes Lite speaks OpenAI Chat Completions, the de facto lingua franca that most providers and
 open servers accept. But the providers' NATIVE APIs differ in ways that break agents if you

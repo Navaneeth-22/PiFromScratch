@@ -1,4 +1,4 @@
-# Lesson 57: Computer-use and browser agents
+# Lesson 64: Computer-use and browser agents
 
 **Code:** [`computer_use.py`](../hermes_lite/computer_use.py) · **Tests:** `tests/test_frontier.py` (browser tests)
 
@@ -165,7 +165,7 @@ navigating and submitting forms). That makes it the highest-risk agent most team
 
 The text view leaves hidden content out, so this particular attack never reaches the model. Don't rely on
 that. Visible text works just as well for an attacker (a product review, a forum post, white-on-white text a
-screenshot model can read), and lesson 60's red-team suite shows how often such instructions succeed. The
+screenshot model can read), and lesson 67's red-team suite shows how often such instructions succeed. The
 defences that hold are the ones that don't depend on the model resisting:
 
 ```python
@@ -177,7 +177,7 @@ browser.act({"type": "click", "id": 4})        # "Buy now"
 ```
 
 - **A navigation allowlist** limits where the agent can go, so injected text can't send it, or your data, to
-  an attacker's site. It's lesson 58's egress allowlist applied to the browser.
+  an attacker's site. It's lesson 65's egress allowlist applied to the browser.
 - **Confirmation for irreversible actions.** Clicks whose label suggests payment, deletion or sending stop
   and ask the human. The label check is a heuristic; production systems also confirm by *page* (any submit on
   a checkout page) and by *site category* (banking, email). The commercial computer-use products all stop
@@ -185,7 +185,7 @@ browser.act({"type": "click", "id": 4})        # "Buy now"
 - **No credentials in the context.** Never put passwords in the prompt or let the model type them. Use a
   browser profile that is already logged in, or hand control to the human for the login step. A model that
   knows a password can be tricked into typing it somewhere else.
-- **A disposable, isolated browser.** A fresh profile per task, in a sandbox (lesson 58), with no access to
+- **A disposable, isolated browser.** A fresh profile per task, in a sandbox (lesson 65), with no access to
   the user's other sessions or files.
 
 ## 7. Evaluating browser agents
@@ -270,4 +270,4 @@ means a site changed, or that someone is trying an injection.
 5. With Playwright (installed in this environment), write `observe_live(page)` that builds the same text view
    from `page.locator("body").aria_snapshot()` (the accessibility tree as text) and compare it with the HTML-based one on a real site.
 
-Next: [Lesson 58: Sandboxing agents](58-sandboxing.md)
+Next: [Lesson 65: Sandboxing agents](65-sandboxing.md)

@@ -1,4 +1,4 @@
-"""Deduplication (lesson 69): exact hashes, then MinHash and locality-sensitive hashing for near-duplicates.
+"""Deduplication (lesson 56): exact hashes, then MinHash and locality-sensitive hashing for near-duplicates.
 
 Duplicates hurt both RAG and training. In retrieval, five copies of one page fill the top 5 and push out the
 answer; when the copies disagree (a legacy page with an old price), the model sees contradictions. In training,

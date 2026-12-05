@@ -1,4 +1,4 @@
-"""Context engineering: deciding what goes into the window, in what order, at what size (lesson 55).
+"""Context engineering: deciding what goes into the window, in what order, at what size (lesson 62).
 
 Prompt engineering asks "how do I phrase this?". Context engineering asks "of everything the agent
 could see right now (system prompt, tool schemas, memory, retrieved documents, history, tool

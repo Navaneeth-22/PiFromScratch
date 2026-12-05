@@ -1,6 +1,6 @@
-# Capstone 11: A durable research agent on your own graph engine
+# Capstone 13: A durable research agent on your own graph engine
 
-> **After Part 11** · **Time:** 2-3 weeks part-time · **Builds on lessons** 62-67 (loops to graphs,
+> **After Part 13** · **Time:** 2-3 weeks part-time · **Builds on lessons** 62-67 (loops to graphs,
 > state and supersteps, checkpoints, human in the loop, architectures, production graphs), plus 3, 42,
 > 45 and 46-47 · **Rules:** [capstones README](README.md)
 

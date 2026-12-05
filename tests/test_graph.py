@@ -1,4 +1,4 @@
-"""Part 11: graph engineering. The engine (supersteps, reducers, joins, Send, Command, checkpoints, interrupts,
+"""Part 13: graph engineering. The engine (supersteps, reducers, joins, Send, Command, checkpoints, interrupts,
 retries, streaming) and the architectures built on it. No network: models are scripted FunctionModels."""
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def cfg(t: str) -> dict:
     return {"thread_id": t}
 
 
-# ---- lesson 62: nodes, edges, loops and termination ---------------------------------------------
+# ---- lesson 69: nodes, edges, loops and termination ---------------------------------------------
 def test_conditional_loop_exits_and_recursion_limit_catches_runaways():
     g = StateGraph(S)
     g.add_node("step", lambda s: {"count": 1, "notes": [f"round {s.get('count', 0) + 1}"]})
@@ -91,7 +91,7 @@ def test_node_must_return_an_update():
         g.compile().invoke({"topic": "x"})
 
 
-# ---- lesson 63: state, reducers, supersteps -----------------------------------------------------
+# ---- lesson 70: state, reducers, supersteps -----------------------------------------------------
 def test_parallel_branches_run_concurrently_and_join_waits_for_all():
     seen_by_join = []
 
@@ -186,7 +186,7 @@ def test_subgraph_returns_only_its_changes():
     assert out["summary"] == "2 notes seen"
 
 
-# ---- lesson 64: checkpoints, durable execution, time travel ---------------------------------------
+# ---- lesson 71: checkpoints, durable execution, time travel ---------------------------------------
 def _counting_graph(calls, fail_once):
     g = StateGraph(S)
 
@@ -273,7 +273,7 @@ def test_state_must_be_serialisable_for_sqlite(tmp_path):
         g.compile(checkpointer=SQLiteSaver(tmp_path / "x.db")).invoke({"x": 1}, cfg("t"))
 
 
-# ---- lesson 65: human in the loop ------------------------------------------------------------------
+# ---- lesson 72: human in the loop ------------------------------------------------------------------
 def test_interrupt_before_pauses_and_resumes():
     g = StateGraph(S)
     g.add_node("draft", lambda s: {"summary": "draft v1"})
@@ -344,7 +344,7 @@ def test_several_interrupts_in_one_node_and_in_parallel_nodes():
     assert sorted(out["notes"]) == ["finance: yes from finance", "legal: yes from legal"]
 
 
-# ---- lesson 67: production concerns ------------------------------------------------------------------
+# ---- lesson 74: production concerns ------------------------------------------------------------------
 def test_retry_policy_retries_only_what_it_should():
     attempts = []
 
@@ -409,7 +409,7 @@ def test_mermaid():
     assert m.startswith("flowchart TD") and "START --> split" in m and "work --> combine" in m
 
 
-# ---- lesson 66: architectures ----------------------------------------------------------------------
+# ---- lesson 73: architectures ----------------------------------------------------------------------
 def _tools_called(model: FunctionModel) -> int:
     return model.calls
 

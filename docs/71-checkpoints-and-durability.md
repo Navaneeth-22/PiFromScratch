@@ -1,4 +1,4 @@
-# Lesson 64: Checkpoints and durable execution
+# Lesson 71: Checkpoints and durable execution
 
 **Code:** [`graph/checkpoint.py`](../hermes_lite/graph/checkpoint.py), [`graph/engine.py`](../hermes_lite/graph/engine.py) (`_run`, `get_state_history`, `update_state`) · **Tests:** `tests/test_graph.py` · **Run:** `uv run python -m hermes_lite.graph`
 
@@ -69,7 +69,7 @@ class Checkpoint:
     next_tasks: list[dict]       # what runs next: [{"id", "node", "input" (Send payload)}]
     pending_writes: dict         # task id -> update, for tasks that finished in a step that didn't
     joins: dict                  # join progress: which sources have finished
-    interrupts: list[dict]       # pending questions for a human (lesson 65)
+    interrupts: list[dict]       # pending questions for a human (lesson 72)
     resume: dict                 # answers to them
     skip_interrupt_before: bool
     metadata: dict               # source: input | loop | error | interrupt | update; the writes; created_at
@@ -173,7 +173,7 @@ What this is good for in practice:
 - **Debugging.** A run went wrong at step 12. Fork from step 11, swap in a new prompt or model, run forward, and
   compare. You reproduce the failure *exactly*, with the same state and the same history, without replaying the
   first 11 steps.
-- **Human correction.** A reviewer edits a wrong field and the run continues from the correction (lesson 65).
+- **Human correction.** A reviewer edits a wrong field and the run continues from the correction (lesson 72).
 - **What-if and evals.** Fork one checkpoint into five branches with five candidate prompts, and compare the
   outcomes on identical inputs.
 - **Recovering from bad tool output.** Fork from before the tool call, patch the state, continue.
@@ -190,7 +190,7 @@ run it. One row per checkpoint with a JSON column is fine up to millions of chec
 
 **Size.** Every superstep writes the full state. A chat thread with 200 messages and tool outputs can reach
 hundreds of kilobytes per checkpoint, and a long agent run writes dozens of them. Keep large blobs out of the state
-(lesson 63). Consider storing only the diff per checkpoint (LangGraph's newer checkpointers store channel values
+(lesson 70). Consider storing only the diff per checkpoint (LangGraph's newer checkpointers store channel values
 separately and only rewrite the channels that changed), and compress.
 
 **Retention.** Decide how long checkpoints live, for example 30 days after a thread's last activity. Keep the final
@@ -299,4 +299,4 @@ retries and visibility for the business process, and the graph's inspectable sta
 5. Write `migrate(saver, rename={"summarise": "summarize"})`, which rewrites `next_tasks` in every stored checkpoint.
    Test that a run paused before the rename resumes on the renamed graph.
 
-Next: [Lesson 65: Human in the loop](65-human-in-the-loop.md)
+Next: [Lesson 72: Human in the loop](72-human-in-the-loop.md)

@@ -310,7 +310,7 @@ vLLM. Two prompts therefore share block ids exactly as far as they share a prefi
 prefills the blocks the cache doesn't already hold. On simulated agent traffic (20 sessions × 15 steps, a
 shared 3,000-token system prompt, ~400 new tokens per step), 93% of prompt tokens come from the cache when it
 is big enough; 70% when the cache holds 5,000 blocks; **0%** when the system prompt starts with the current
-time. Lesson 55 §3 discusses what that last number means for how you build prompts.
+time. Lesson 62 §3 discusses what that last number means for how you build prompts.
 
 ### Chunked prefill
 

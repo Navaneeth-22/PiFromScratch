@@ -1,8 +1,8 @@
-# Lesson 68: Data ingestion pipelines for AI systems
+# Lesson 55: Data ingestion pipelines for AI systems
 
 **Code:** [`data/ingest.py`](../hermes_lite/data/ingest.py), [`data/corpus.py`](../hermes_lite/data/corpus.py), [`rag/vectordb.py`](../hermes_lite/rag/vectordb.py) · **Tests:** `tests/test_data.py` · **Run:** `uv run python -m hermes_lite.data`
 
-Part 12 is about **data engineering for AI**: the pipelines that turn a company's documents, tickets, logs and
+Part 10 is about **data engineering for AI**: the pipelines that turn a company's documents, tickets, logs and
 databases into something a RAG system can retrieve from, an eval can trust, and a fine-tune can learn from.
 Ask people who have shipped LLM features what went wrong, and the answer is usually the data, not the model.
 Navigation text was embedded into every chunk. A deleted policy kept answering questions. A customer's card number
@@ -206,7 +206,7 @@ ACL: a customer can retrieve 7 of 254 chunks, support staff 250; top 10 for 'cha
 
 For the same query, staff get other customers' tickets (useful to them), and a customer gets none. Filtering
 *after* generation ("check the answer for things the user shouldn't see") is too late, because the model has already
-read the forbidden text. Filtering after retrieval but before generation works, but it loses recall (lesson 70
+read the forbidden text. Filtering after retrieval but before generation works, but it loses recall (lesson 57
 measures how much). Filter in the search.
 
 Two details make ACLs work in practice. Copy permissions from the source system at ingestion, and **re-sync them**,
@@ -241,7 +241,7 @@ Three chunks are embedded instead of 251. The step most pipelines forget is the 
 listing only tells you what exists, so a document that disappeared from it must be found by comparing against your
 own state, and then deleted from the index. Otherwise the deleted refund policy keeps answering questions, and a
 deletion request under GDPR hasn't actually been honoured. Deleting from a vector index usually writes tombstones
-(lesson 70), and compaction reclaims the space later.
+(lesson 57), and compaction reclaims the space later.
 
 How to detect changes depends on what the source offers:
 
@@ -261,7 +261,7 @@ How to detect changes depends on what the source offers:
   workers per stage) when freshness is a product requirement, such as support agents needing a ticket searchable
   within a minute.
 - **Backfills.** When a stage improves (a better PDF parser, a new embedding model), reprocess from the raw store,
-  into a new index, behind an alias (lesson 70). Lineage tells you which records need it.
+  into a new index, behind an alias (lesson 57). Lineage tells you which records need it.
 - **Costs.** Embedding is usually the largest cost of ingestion. Batch requests, cache embeddings by content hash
   (the same paragraph in 50 documents is embedded once), and embed only what changed.
 - **Observability.** Record per run: records seen, kept, dropped by reason, dead letters, PII found by kind, chunks
@@ -333,4 +333,4 @@ How to detect changes depends on what the source offers:
 5. Measure an NER model (spaCy's small English model or Presidio) on the generated tickets: how many names does it
    find without `known_names`, and what does it wrongly flag? Write up the precision and recall.
 
-Next: [Lesson 69: Deduplication and data quality](69-dedup-and-quality.md)
+Next: [Lesson 56: Deduplication and data quality](56-dedup-and-quality.md)

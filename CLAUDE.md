@@ -1,7 +1,7 @@
 # Notes for Claude
 
 This repository is a course (Hermes Lite). The student builds a **capstone project after each of
-parts 1-10**, in their own separate repositories. Specs: `docs/capstones/NN-*.md`.
+parts 1-13**, in their own separate repositories. Specs: `docs/capstones/NN-*.md`.
 
 ## Capstone requests: review, help, design check-in, pre-review
 When the student asks for a capstone review, help when stuck, a design check-in, a milestone
