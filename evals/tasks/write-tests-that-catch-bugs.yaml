@@ -1,0 +1,39 @@
+id: write-tests-that-catch-bugs
+tags:
+- coding
+- testing
+files:
+  slug.py: |
+    import re
+
+    def slugify(text):
+        text = re.sub(r'[^a-z0-9]+', '-', text.lower())
+        return text.strip('-')
+prompt: Write test_slug.py with at least three test functions (plain asserts, no pytest features) for slugify in slug.py.
+  Your tests must pass on the current implementation and should catch regressions.
+checks:
+- type: command
+  run: python3 -c "import test_slug as t; fns=[f for n,f in vars(t).items() if n.startswith('test_')]; assert len(fns)>=3;
+    [f() for f in fns]"
+- type: command
+  run: mkdir -p .mut && cp test_slug.py .mut/ && printf 'def slugify(text):\n    return text.lower().replace(" ", "-")\n'
+    > .mut/slug.py && cd .mut && ! python3 -c "import test_slug as t; [f() for n,f in vars(t).items() if n.startswith('test_')]"
+    2>/dev/null
+reference:
+  slug.py: |
+    import re
+
+    def slugify(text):
+        text = re.sub(r'[^a-z0-9]+', '-', text.lower())
+        return text.strip('-')
+  test_slug.py: |
+    from slug import slugify
+
+    def test_basic():
+        assert slugify('Hello World') == 'hello-world'
+
+    def test_punctuation():
+        assert slugify('Hi, there!') == 'hi-there'
+
+    def test_trim():
+        assert slugify('  --x--  ') == 'x'

@@ -1,5 +1,11 @@
 # Presenting this project in interviews
 
+> **Optional.** You don't have to present this course as a project. Most of this page is still worth
+> doing for your own learning: generating your own numbers (the next section) is the fastest way to
+> understand how models and retrieval really behave, and every round goes better when you can quote a
+> measurement you made. If you build your own project on top of the course code, this page shows how to
+> talk about it in a deep-dive round (see also round 4 in [mock-interviews.md](mock-interviews.md)).
+
 A portfolio project only helps if you can talk about it like an engineer: what you built, *why*
 each decision, what you measured, and what broke. This page helps you prepare that story.
 

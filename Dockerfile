@@ -1,4 +1,4 @@
-# Lesson 53: one image that runs the same in a customer's VPC, on-prem, or air-gapped.
+# Lesson 82: one image that runs the same in a customer's VPC, on-prem, or air-gapped.
 #   docker build -t hermes-lite .
 #   docker run --rm -p 8000:8000 -e HERMES_SERVER_TOKEN=change-me -e GROQ_API_KEY=... hermes-lite
 # Air-gapped with a local model: see docker-compose.yml (Ollama, no outbound traffic).

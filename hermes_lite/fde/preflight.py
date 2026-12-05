@@ -1,4 +1,4 @@
-"""Preflight: will it run *here*? (lesson 53)
+"""Preflight: will it run *here*? (lesson 82)
 
 Your laptop is not the customer's environment. Inside their VPC or data
 centre the model endpoint is different (Azure OpenAI, Bedrock, Vertex, a

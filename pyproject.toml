@@ -49,3 +49,7 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "I"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Exercise stubs keep the solution's imports as hints, so some are unused until the learner fills them in.
+"prereqs/exercises/*" = ["F401"]

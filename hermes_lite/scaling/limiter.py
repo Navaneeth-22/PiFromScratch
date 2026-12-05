@@ -42,6 +42,11 @@ class BucketStore(Protocol):
         """Return tokens (refund an over-reservation)."""
         ...
 
+    def charge(self, key: str, amount: float, rate: float, capacity: float, now: float) -> None:
+        """Take `amount` unconditionally, even below zero. Usage that already HAPPENED (an
+        overrun found at settle time) must be paid for; the debt delays the tenant's next calls."""
+        ...
+
 
 def _refill_and_take(tokens: float, last: float, amount: float, rate: float, capacity: float, now: float) -> tuple[bool, float, float]:
     tokens = min(capacity, tokens + max(0.0, now - last) * rate)
@@ -69,6 +74,12 @@ class InMemoryStore:
             if key in self._b:
                 tokens, last = self._b[key]
                 self._b[key] = (min(capacity, tokens + amount), last)
+
+    def charge(self, key, amount, rate, capacity, now):
+        with self._lock:
+            tokens, last = self._b.get(key, (capacity, now))
+            tokens = min(capacity, tokens + max(0.0, now - last) * rate)
+            self._b[key] = (tokens - amount, now)  # may go negative: that's the debt
 
 
 class SQLiteStore:
@@ -105,6 +116,21 @@ class SQLiteStore:
         c = self._conn()
         try:
             c.execute("UPDATE buckets SET tokens = MIN(?, tokens + ?) WHERE key = ?", (capacity, amount, key))
+        finally:
+            c.close()
+
+    def charge(self, key, amount, rate, capacity, now):
+        c = self._conn()
+        try:
+            c.execute("BEGIN IMMEDIATE")
+            row = c.execute("SELECT tokens, last FROM buckets WHERE key=?", (key,)).fetchone()
+            tokens, last = row if row else (capacity, now)
+            tokens = min(capacity, tokens + max(0.0, now - last) * rate)
+            c.execute("INSERT OR REPLACE INTO buckets VALUES (?, ?, ?)", (key, tokens - amount, now))
+            c.execute("COMMIT")
+        except BaseException:
+            c.execute("ROLLBACK")
+            raise
         finally:
             c.close()
 
@@ -147,4 +173,6 @@ class TenantLimiter:
         if actual < reserved:
             self.store.give(f"tpm:{tenant}", reserved - actual, lim.tpm)
         elif actual > reserved:
-            self.store.take(f"tpm:{tenant}", actual - reserved, lim.tpm / 60, lim.tpm, self.clock())
+            # Not take(): take() refuses when the bucket is low, which would let the overrun go
+            # unpaid. The tokens were already spent, so charge them and let the balance go negative.
+            self.store.charge(f"tpm:{tenant}", actual - reserved, lim.tpm / 60, lim.tpm, self.clock())

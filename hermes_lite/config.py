@@ -71,6 +71,8 @@ class Config:
     context_limit: int = 100_000  # tokens; compress the conversation past ~80% of this
     permissions: str = "default"  # permission preset: default | readonly | yolo (lesson 22)
     spotlight: bool = True  # wrap untrusted tool output against prompt injection (lesson 22)
+    sandbox: str = "local"  # terminal backend: local | docker | bwrap (lesson 71)
+    reasoning_effort: str = ""  # "" = provider default | low | medium | high (lesson 69)
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
@@ -118,6 +120,8 @@ def load_config() -> Config:
         context_limit=int(os.environ.get("HERMES_CONTEXT_LIMIT", "100000")),
         permissions=os.environ.get("HERMES_PERMISSIONS", "default"),
         spotlight=os.environ.get("HERMES_SPOTLIGHT", "1") != "0",
+        sandbox=os.environ.get("HERMES_SANDBOX", "local"),
+        reasoning_effort=os.environ.get("HERMES_REASONING_EFFORT", ""),
     )
 
 

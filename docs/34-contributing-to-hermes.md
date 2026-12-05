@@ -5,6 +5,21 @@ You've built a Hermes in miniature. This lesson maps it onto the real
 can contribute there with confidence. **Details current as of December 2026.** Projects change
 fast: always re-read `CONTRIBUTING.md` and `AGENTS.md` before starting.
 
+The previous six lessons were general. This one is specific: which file in the real project
+corresponds to each thing you built, the two invariants every Hermes change is judged against (and why
+each exists, in numbers), how to decide what *kind* of change to make, the development setup, and a
+first-week plan. Because you built every piece in miniature, you can read the real code as "the same idea
+with production concerns added", which is the fastest way into any large codebase.
+
+## What you'll learn
+
+- Where each Hermes Lite concept lives in Hermes Agent.
+- The two review invariants, prompt-cache stability and the narrow core, and the cost reasoning behind them.
+- The footprint ladder, applied to four example feature requests.
+- Skill or tool: how to decide, with examples.
+- Setting up a safe development environment and why their test runner is built the way it is.
+- Their rules, mapped to the lessons that taught them, and a first-week plan.
+
 ## Hermes Lite → Hermes Agent
 
 | Concept (lesson) | Hermes Lite | Hermes Agent |
@@ -34,21 +49,64 @@ From Hermes's root AGENTS.md, "the lens for reviewing any change":
 
 1. **"Per-conversation prompt caching is sacred."** Don't mutate past context, swap toolsets,
    reload memories or rebuild the system prompt mid-conversation; the one exception is
-   compression. (You built this in lessons 5-6 and 9: frozen prompt, frozen memory snapshot,
-   cache-friendly review fork.)
+   compression.
 2. **"The core is a narrow waist; capability lives at the edges."** Every tool schema is sent on
    every API call, so the bar for a new core tool is high.
 
-This is where the **footprint ladder** comes from. Take the highest rung that solves the problem:
+You've already built both ideas, so you can see *why* they're rules rather than preferences.
+
+### Why prompt caching is sacred
+
+Provider prompt caches match an exact prefix (lessons 13 and 26). Hermes Lite freezes the system prompt
+at session start (lesson 5), injects a frozen memory snapshot rather than live memory (lesson 6), and runs
+the background review as a fork that reuses the parent's prefix (lesson 9). All three exist to keep the
+prefix byte-identical turn after turn.
+
+Lesson 26's cost model puts a number on it. A 50-step agent run at $3 / $15 per million tokens costs
+about **$0.62 with caching and $4.05 without**: 6.5 times more. A change that rebuilds the system prompt
+mid-conversation (say, to show the current time, or to reload a memory the agent just saved) invalidates
+the cache for everything after the changed byte, on every following call. One innocent-looking line can
+multiply the cost of every long session by several times and slow every response, because cached prefixes
+also skip prefill. That's why a PR that "just adds the date to the system prompt" gets rejected, and why
+the fix is to put volatile information in the latest user message instead.
+
+### Why the core is a narrow waist
+
+Every core tool's schema is sent with every request (lesson 23 measured ~175 tokens per tool). Add ten
+tools "that someone might find useful" and every user pays ~1,750 extra tokens per call, forever, and the
+model chooses less accurately among more tools. A capability that lives at the edge (a skill loaded on
+demand, a plugin, an MCP server the user opts into) costs nothing for users who don't need it.
+
+### The footprint ladder
+
+This is where the footprint ladder comes from. Take the highest rung that solves the problem:
 
 ```
 extend existing code → CLI command + skill → service-gated tool → plugin → MCP server in the catalog → new core tool
    (most preferred)                                                                                     (last resort)
 ```
 
-And the most common newcomer question, "skill or tool?": **"The answer is almost always skill."**
-A tool is justified for API/auth integration managed by the harness, logic that must run
-precisely every time, or binary/streaming data.
+Applied to four hypothetical feature requests:
+
+| Request | Rung | Why |
+|---|---|---|
+| "`read_file` should show line numbers for large files" | extend existing code | the tool exists; add a parameter with a compatible default |
+| "help me run `git bisect` on a regression" | CLI command + skill | the agent already has a terminal; a skill teaches the procedure, costing tokens only when loaded |
+| "post updates to our company's issue tracker" | plugin or MCP server | needs auth and an external API, but only some users want it |
+| "a precise, always-on check before every file write" | (core, maybe) | logic that must run identically every time, in the harness, not something the model chooses to do |
+
+### Skill or tool?
+
+The most common newcomer question. Hermes's answer: **"The answer is almost always skill."** A tool is
+justified for three things:
+
+- **API or auth integration managed by the harness** (credentials the model must never see, lesson 22).
+- **Logic that must run precisely every time** (a validation, a security check), where "the model usually
+  follows the instructions" isn't good enough.
+- **Binary or streaming data** the model can't handle as text through the terminal.
+
+Everything else, a workflow, a procedure, how to use a CLI well, is knowledge, and knowledge belongs in a
+skill (lesson 7): plain text, loaded when relevant, editable by users, and free when unused.
 
 ## Setting up (follow their docs; this is the outline)
 
@@ -116,6 +174,38 @@ config, hooks "for future use", or large refactors you haven't discussed.
 | 5-6 | Failing test → fix → `just check` → self-review the diff. |
 | 7 | Open the PR with their template filled in completely. |
 
+## Common mistakes
+
+- **Starting with a new core tool** or a new `HERMES_*` environment variable.
+- **Anything that changes the prompt prefix mid-conversation.**
+- **Running bare `pytest`** instead of their runner, then chasing failures caused by leaked state.
+- **Experimenting in your real `~/.hermes`**: set a disposable `HERMES_HOME` first.
+- **Skipping the area's AGENTS.md.** Each area has its own rules on top of the root ones.
+- **A skill that ignores the HARDLINE standards.** Reviewers reject them on sight.
+
+## Key takeaways
+
+- Every Hermes Lite concept has a production counterpart; read the real code as "the same idea plus production concerns".
+- Prompt-cache stability is sacred because breaking it multiplies cost and latency for every long session.
+- The core is narrow because every tool schema costs every user tokens on every call.
+- Climb the footprint ladder from the top: extend, then skill, then edges; core last.
+- Skill, almost always; a tool only for harness-managed auth, must-run logic, or binary/streaming data.
+
+## Interview questions
+
+1. **Why would a project reject a PR that adds the current date to the system prompt?** It changes the
+   prompt prefix every day (or turn), invalidating the provider's prompt cache: several times the cost and
+   slower responses for long sessions. Put volatile data in the latest message instead.
+2. **When should a capability be a tool versus a skill or plugin?** A tool for harness-managed auth, logic
+   that must run every time, or binary/streaming data; otherwise a skill or an opt-in plugin/MCP server, so
+   users who don't need it don't pay for its schema.
+3. **Why does a project have its own test runner instead of plain pytest?** To guarantee isolation (no
+   credentials, fixed timezone, temporary home, a subprocess per file so global state can't leak) and make
+   CI and local runs identical.
+4. **How would you approach your first contribution to a large agent framework?** Use it, read the
+   contributor and agent docs, get tests green on main, trace one path, pick a small bug you hit, search for
+   duplicates, comment with a plan, then a small, tested PR.
+
 ## Exercises
 
 1. Blobless-clone Hermes (`git clone --filter=blob:none`) and find, using only their docs and
@@ -126,3 +216,9 @@ config, hooks "for future use", or large refactors you haven't discussed.
 3. Write a skill for a workflow you know (git bisect, for example) in their format, test it with
    `hermes --toolsets skills -q "Use the X skill to do Y"`, and get feedback on Discord before
    opening a PR.
+4. For each row of the "Hermes Lite → Hermes Agent" table, open the Hermes file and write one sentence on
+   what it adds beyond your version (for example: approval leases, pluggable context engines).
+5. Find a merged Hermes PR that was rejected-then-reworked, or a closed one, and identify which invariant or
+   ladder rung the discussion turned on.
+
+Next: [Lesson 35: The contribution lab, and your first real PRs](35-contribution-lab.md)

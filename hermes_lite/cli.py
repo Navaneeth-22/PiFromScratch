@@ -442,7 +442,7 @@ def run_subcommand(argv: list[str]) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] == "fde":  # Part 9: forward deployed engineering toolkit
+    if argv and argv[0] == "fde":  # Part 14: forward deployed engineering toolkit
         from hermes_lite.fde.cli import main as fde_main
 
         fde_main(argv[1:])

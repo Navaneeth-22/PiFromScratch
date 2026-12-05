@@ -1,0 +1,23 @@
+id: log-error-counts
+tags:
+- data
+- tools
+files:
+  app.log: |
+    2026-01-01T00:00:01 INFO  auth started
+    2026-01-01T00:00:02 ERROR auth token expired
+    2026-01-01T00:00:03 ERROR billing card declined
+    2026-01-01T00:00:04 ERROR auth token expired
+    2026-01-01T00:00:05 WARN  billing retrying
+    2026-01-01T00:00:06 ERROR search timeout
+    2026-01-01T00:00:07 ERROR auth db unavailable
+    2026-01-01T00:00:08 INFO  search ok
+prompt: Count the ERROR lines per service in app.log. Reply with one line per service in the form service=count, most errors
+  first.
+checks:
+- type: answer_regex
+  pattern: auth\s*=\s*3
+- type: answer_regex
+  pattern: billing\s*=\s*1
+- type: answer_regex
+  pattern: search\s*=\s*1

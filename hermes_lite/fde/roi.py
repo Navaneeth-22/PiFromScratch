@@ -1,4 +1,4 @@
-"""The business case for an AI deployment (lesson 47).
+"""The business case for an AI deployment (lesson 76).
 
 Customers don't buy models, they buy a cheaper, faster or better way to do a
 unit of work: a claim, a ticket, an invoice, a contract review. Before you

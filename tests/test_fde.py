@@ -1,4 +1,4 @@
-"""Part 9: forward deployed engineering."""
+"""Part 14: forward deployed engineering."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def case(tmp_path_factory) -> Path:
     return d
 
 
-# ---- lesson 47: ROI ------------------------------------------------------------------------
+# ---- lesson 76: ROI ------------------------------------------------------------------------
 def test_roi_worked_example():
     b = R.Baseline(9000, 14, 48, error_rate=0.04, cost_per_error=90)
     s = R.Solution(0.30, 6, 0.04, error_rate=0.02, platform_cost_per_month=6000, build_cost=150_000)
@@ -76,7 +76,7 @@ def test_breakeven_automation_rate_when_assistance_alone_does_not_pay():
         R.sensitivity(b, s, "vibes", [1.0])
 
 
-# ---- lesson 48: profiling ------------------------------------------------------------------
+# ---- lesson 77: profiling ------------------------------------------------------------------
 def test_date_money_phone_normalisers():
     assert str(parse_date("2026-11-03")) == "2026-11-03"
     assert str(parse_date("13/04/2026")) == "2026-04-13"  # day > 12: unambiguous
@@ -124,7 +124,7 @@ def test_profile_csv_detects_encoding_and_near_duplicates(case):
     assert len(groups) == 4  # 3 exact re-runs + 1 hand re-keyed with different case and amount format
 
 
-# ---- lesson 49: PII --------------------------------------------------------------------------
+# ---- lesson 78: PII --------------------------------------------------------------------------
 def test_pii_detectors_validate_instead_of_guessing():
     assert luhn_ok("4111111111111111") and not luhn_ok("4111111111111112")
     assert iban_ok("GB82 WEST 1234 5698 7654 32") and not iban_ok("GB82 WEST 1234 5698 7654 33")
@@ -161,7 +161,7 @@ def test_redacting_chat_keeps_pii_away_from_the_provider(fake_llm):
     assert reply == "Draft: Dear Maria Okafor, we'll call you at (555) 201-7788."
 
 
-# ---- lesson 50: SQL ----------------------------------------------------------------------------
+# ---- lesson 79: SQL ----------------------------------------------------------------------------
 @pytest.fixture
 def ro(case) -> ReadOnlySQL:
     return ReadOnlySQL(case / "harbor.db", max_rows=10, timeout_s=0.5,
@@ -224,7 +224,7 @@ def test_sql_tools_for_the_agent(case, monkeypatch, workdir):
     assert is_untrusted("sql_query") and "sql_query" in PARALLEL_SAFE_TOOLS
 
 
-# ---- lesson 51: extraction ---------------------------------------------------------------------
+# ---- lesson 80: extraction ---------------------------------------------------------------------
 def test_normalisation_and_field_outcomes():
     assert normalize_value("$1,200.00") == normalize_value(1200) == 1200.0
     assert normalize_value("Nov 3, 2026") == normalize_value("2026-11-03") == "2026-11-03"
@@ -277,7 +277,7 @@ def test_consensus_confidence_from_samples(fake_llm):
     assert all(r.get("temperature") == 0.7 for r in fake_llm.requests[-3:])
 
 
-# ---- lesson 52: integrations -------------------------------------------------------------------
+# ---- lesson 81: integrations -------------------------------------------------------------------
 def test_webhook_signatures():
     body = b'{"event":"claim.created","id":"evt_1"}'
     header = sign_webhook("s3cret", body, timestamp=1_700_000_000)
@@ -351,7 +351,7 @@ def test_token_cache_refreshes_before_expiry_once():
     assert cache.get() == "tok3"
 
 
-# ---- lesson 53: preflight ---------------------------------------------------------------------
+# ---- lesson 82: preflight ---------------------------------------------------------------------
 def test_preflight_against_a_working_endpoint(cfg, fake_llm):
     fake_llm.add({"content": "ok"}, {"tool_calls": [{"name": "ping", "arguments": {}}]})
     checks = run_preflight(cfg=replace(cfg, provider="custom"))
@@ -378,7 +378,7 @@ def test_preflight_explains_failures(cfg, fake_llm, monkeypatch):
     assert "NOT READY" in format_checks(checks)
 
 
-# ---- lesson 54: audit -------------------------------------------------------------------------
+# ---- lesson 83: audit -------------------------------------------------------------------------
 def test_audit_chain_detects_tampering(tmp_path):
     path = tmp_path / "audit.jsonl"
     log = AuditLog(path)
@@ -423,7 +423,7 @@ def test_audit_callbacks_record_every_tool_call(make_agent, fake_llm, tmp_path, 
     assert seen == ["read_file"] and log.verify().ok
 
 
-# ---- lesson 56: pilot ---------------------------------------------------------------------------
+# ---- lesson 85: pilot ---------------------------------------------------------------------------
 def test_scorecard_and_status_report():
     events = [
         {"ts": "2026-11-02T10:00", "user": "a", "unit": "u1", "outcome": "automated", "handle_minutes": 0, "reviewed_correct": True},
@@ -461,7 +461,7 @@ def test_case_is_deterministic_and_complete(case, tmp_path):
     assert len(sc.weeks) == 4 and sc.weeks[-1].acceptance > sc.weeks[0].acceptance
 
 
-# ---- lesson 55: demo UI, and the CLI ---------------------------------------------------------
+# ---- lesson 84: demo UI, and the CLI ---------------------------------------------------------
 def test_demo_page_is_served(cfg, workdir):
     from fastapi.testclient import TestClient
 

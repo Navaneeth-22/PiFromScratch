@@ -1,4 +1,4 @@
-"""Plugging into the customer's systems (lesson 52).
+"""Plugging into the customer's systems (lesson 81).
 
 A deployed AI system is mostly integration: events come in from the
 customer's tools (a new ticket, a new claim, a document uploaded), results

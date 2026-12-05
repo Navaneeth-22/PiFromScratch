@@ -1,4 +1,4 @@
-"""sql_schema / sql_query (lesson 50): question answering over a customer database.
+"""sql_schema / sql_query (lesson 79): question answering over a customer database.
 
 Enable with ``--toolsets terminal,file,sql`` and point it at a database:
 

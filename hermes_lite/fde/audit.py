@@ -1,4 +1,4 @@
-"""A tamper-evident audit log of what the AI did (lesson 54).
+"""A tamper-evident audit log of what the AI did (lesson 83).
 
 Regulated customers (insurance, banking, healthcare, government) will ask:
 "if the system changes a record, can you show who asked, what it did, and

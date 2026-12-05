@@ -1,0 +1,31 @@
+id: implement-cli
+tags:
+- coding
+- implement
+- cli
+files:
+  sample.txt: |
+    one two three
+    four five
+prompt: 'Write wc.py: `python3 wc.py FILE` prints the number of words; with --lines it prints the number of lines instead.
+  Use argparse. Exit with status 2 and an error message if the file doesn''t exist.'
+checks:
+- type: command
+  run: test "$(python3 wc.py sample.txt)" = 5 && test "$(python3 wc.py sample.txt --lines)" = 2 && { python3 wc.py nope.txt
+    2>/dev/null; test $? -eq 2; }
+reference:
+  sample.txt: |
+    one two three
+    four five
+  wc.py: |
+    import argparse, sys
+
+    p = argparse.ArgumentParser()
+    p.add_argument('file')
+    p.add_argument('--lines', action='store_true')
+    a = p.parse_args()
+    try:
+        text = open(a.file).read()
+    except FileNotFoundError:
+        p.error(f'no such file: {a.file}')
+    print(len(text.splitlines()) if a.lines else len(text.split()))

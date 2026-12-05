@@ -1,0 +1,22 @@
+id: fix-mutable-default
+tags:
+- coding
+- debugging
+files:
+  cart.py: |
+    def add_item(item, cart=[]):
+        cart.append(item)
+        return cart
+prompt: Calling add_item twice with different carts shows items from the first call in the second. Fix cart.py; keep the function
+  signature's behaviour (cart is optional).
+checks:
+- type: command
+  run: python3 -c "from cart import add_item; assert add_item('a') == ['a']; assert add_item('b') == ['b']; c=['x']; assert
+    add_item('y', c) == ['x','y']"
+reference:
+  cart.py: |
+    def add_item(item, cart=None):
+        if cart is None:
+            cart = []
+        cart.append(item)
+        return cart

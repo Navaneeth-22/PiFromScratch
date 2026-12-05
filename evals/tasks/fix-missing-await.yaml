@@ -1,0 +1,33 @@
+id: fix-missing-await
+tags:
+- coding
+- debugging
+- async
+files:
+  client.py: |
+    import asyncio
+
+    async def fetch(i):
+        await asyncio.sleep(0.01)
+        return i * 2
+
+    async def fetch_all(n):
+        return [fetch(i) for i in range(n)]
+prompt: fetch_all in client.py should return a list of results but returns coroutine objects. Fix it so the results are awaited
+  concurrently.
+checks:
+- type: command
+  run: python3 -c "import asyncio, client; assert asyncio.run(client.fetch_all(4)) == [0,2,4,6]"
+- type: file_contains
+  path: client.py
+  regex: gather|TaskGroup
+reference:
+  client.py: |
+    import asyncio
+
+    async def fetch(i):
+        await asyncio.sleep(0.01)
+        return i * 2
+
+    async def fetch_all(n):
+        return list(await asyncio.gather(*(fetch(i) for i in range(n))))

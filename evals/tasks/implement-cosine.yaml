@@ -1,0 +1,23 @@
+id: implement-cosine
+tags:
+- coding
+- implement
+- rag
+files:
+  vec.py: |
+    # implement cosine here
+prompt: Implement cosine(a, b) in vec.py for two equal-length lists of floats, without numpy. Return 0.0 if either vector
+  is all zeros.
+checks:
+- type: command
+  run: python3 -c "from vec import cosine; assert abs(cosine([1,0],[1,0])-1)<1e-9; assert abs(cosine([1,0],[0,1]))<1e-9; assert
+    abs(cosine([1,1],[-1,-1])+1)<1e-9; assert cosine([0,0],[1,2])==0.0"
+reference:
+  vec.py: |
+    import math
+
+    def cosine(a, b):
+        na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
+        if na == 0 or nb == 0:
+            return 0.0
+        return sum(x * y for x, y in zip(a, b)) / (na * nb)

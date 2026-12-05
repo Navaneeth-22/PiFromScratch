@@ -1,25 +1,22 @@
-"""Let an agent query a customer's database without being able to hurt it (lesson 50).
+"""Let an agent query a customer's database without being able to hurt it (lesson 79).
 
-"Can I just ask questions about my data?" is the most common enterprise AI
-request after document Q&A. Text-to-SQL works well with today's models when
-you give them a good schema description, and fails dangerously when you hand
-them a read-write connection.
+Lesson 50 built text-to-SQL on a demo shop: ``SafeExecutor``'s layers (read-only
+connection, authorizer, one statement, time and row limits), schema prompts and
+execution-match evals. This is the version you point at a *customer's* database,
+where three more things matter:
 
-The defences, in order of how much they matter:
-
-1. **A read-only connection.** In production: a database role with SELECT
-   only, on a read replica, so a runaway query can't slow the system people
-   work in. Here: SQLite opened with ``mode=ro``.
-2. **An authorizer**, not a regex. Checking that the text starts with SELECT
-   is trivially bypassed; SQLite's authorizer is called by the query planner
-   for every table and column a statement touches, so allowlists and blocked
-   columns (an SSN column the agent must never read) are enforced by the
-   engine. Postgres equivalents: GRANTs, column privileges, row-level security.
-3. **Limits**: one statement, a row cap (results go into the context window),
-   and a time limit (a cartesian join can run for hours).
-4. **A schema with meaning.** Column names like ``clm_sts_cd`` mean nothing
-   to a model. The customer's data dictionary ("clm_sts_cd: O=open, C=closed,
-   R=reopened") plus a few sample rows is the single biggest accuracy win.
+1. **Per-table and per-column permissions.** The customer decides what the agent
+   may read. The authorizer enforces a table allowlist and blocked columns (an
+   SSN column the agent must never read) inside the engine, for every table and
+   column a statement touches, so no rewording of the question gets around it.
+   Postgres equivalents: GRANTs, column privileges, row-level security, on a
+   read replica so a runaway query can't slow the system people work in.
+2. **Their data dictionary.** Column names like ``clm_sts_cd`` mean nothing to a
+   model. The customer's dictionary ("clm_sts_cd: O=open, C=closed, R=reopened")
+   plus a few sample rows is the single biggest accuracy win. Restricted columns
+   are left out of the schema the model sees, not just refused at query time.
+3. **Errors written for the model.** A refusal or timeout comes back as a short
+   instruction ("filter earlier or aggregate") the agent can act on.
 
 Evaluate text-to-SQL by **execution match**: run the gold query and the
 generated one and compare results, not SQL strings (many queries are right).
@@ -33,6 +30,8 @@ import time
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+
+from hermes_lite.sql_agent import _DENIED_FUNCTIONS
 
 
 class SQLError(Exception):
@@ -92,7 +91,9 @@ class ReadOnlySQL:
             if f"{table}.{(arg2 or '').lower()}" in self.blocked_columns:
                 return sqlite3.SQLITE_DENY
             return sqlite3.SQLITE_OK
-        if action in (sqlite3.SQLITE_FUNCTION, getattr(sqlite3, "SQLITE_RECURSIVE", 33)):  # functions, WITH RECURSIVE
+        if action == sqlite3.SQLITE_FUNCTION:  # ordinary functions, but not load_extension, readfile, ...
+            return sqlite3.SQLITE_DENY if (arg2 or "").lower() in _DENIED_FUNCTIONS else sqlite3.SQLITE_OK
+        if action == getattr(sqlite3, "SQLITE_RECURSIVE", 33):  # WITH RECURSIVE
             return sqlite3.SQLITE_OK
         return sqlite3.SQLITE_DENY  # writes, PRAGMA, ATTACH, temp tables, ... all refused by the engine
 

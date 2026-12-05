@@ -1,4 +1,4 @@
-# Lesson 53: an air-gapped deployment. The agent talks only to a model on the same host;
+# Lesson 82: an air-gapped deployment. The agent talks only to a model on the same host;
 # the "internal" network has no route to the internet.
 #   HERMES_SERVER_TOKEN=change-me docker compose up -d
 #   docker compose exec ollama ollama pull qwen3:8b      (on a machine with internet, or load the model files offline)

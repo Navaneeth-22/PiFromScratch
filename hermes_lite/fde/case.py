@@ -1,4 +1,4 @@
-"""Harbor Mutual: a complete, fictional customer engagement to practise on (lesson 57).
+"""Harbor Mutual: a complete, fictional customer engagement to practise on (lesson 86).
 
     hermes-lite fde case ~/harbor
 
@@ -16,7 +16,7 @@ nothing is clean:
     pilot_events.jsonl      four weeks of pilot usage events
 
 Everything is generated from a fixed seed, so every learner gets the same
-data and the same numbers in lesson 57. Harbor Mutual and everyone in it are
+data and the same numbers in lesson 86. Harbor Mutual and everyone in it are
 invented.
 """
 
@@ -318,7 +318,7 @@ wants to "ask questions about our claims book without waiting a week for the BI 
 | `sql_questions.yaml` | questions Marcus asks, with gold SQL |
 | `pilot_events.jsonl` | four weeks of pilot usage, for the status report |
 
-## Your deliverables (lesson 57)
+## Your deliverables (lesson 86)
 
 1. A one-page scoping doc with the ROI case and the pilot's success criteria.
 2. A data findings memo from profiling `claims_export.csv`.

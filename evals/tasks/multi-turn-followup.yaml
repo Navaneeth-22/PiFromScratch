@@ -1,0 +1,10 @@
+id: multi-turn-followup
+tags:
+- coding
+- multi-turn
+turns:
+- Create greet.py with a function greet(name) that returns 'Hello, <name>!'.
+- Now give greet an optional greeting parameter that defaults to 'Hello', so greet('Bo', 'Hi') returns 'Hi, Bo!'.
+checks:
+- type: command
+  run: python3 -c "from greet import greet; assert greet('Al')=='Hello, Al!'; assert greet('Bo','Hi')=='Hi, Bo!'"

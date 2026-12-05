@@ -1,0 +1,23 @@
+id: fix-dict-mutation
+tags:
+- coding
+- debugging
+files:
+  clean.py: |
+    def remove_empty(d):
+        for k in d:
+            if not d[k]:
+                del d[k]
+        return d
+prompt: remove_empty in clean.py crashes with 'dictionary changed size during iteration'. Fix it so it returns the dict without
+  keys whose value is empty/falsy.
+checks:
+- type: command
+  run: python3 -c "from clean import remove_empty; assert remove_empty({'a':1,'b':'','c':None,'d':[1]}) == {'a':1,'d':[1]}"
+reference:
+  clean.py: |
+    def remove_empty(d):
+        for k in list(d):
+            if not d[k]:
+                del d[k]
+        return d

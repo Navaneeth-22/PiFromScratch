@@ -1,17 +1,17 @@
-"""hermes-lite fde ...: the forward deployed engineering toolkit (Part 9).
+"""hermes-lite fde ...: the forward deployed engineering toolkit (Part 14).
 
-    hermes-lite fde case ~/harbor                       create the practice engagement (lesson 57)
+    hermes-lite fde case ~/harbor                       create the practice engagement (lesson 86)
     hermes-lite fde roi --units 9000 --minutes 14 --rate 48 --automation 0.3 --review-minutes 6 --llm-cost 0.04
-    hermes-lite fde profile claims_export.csv           data profile (lesson 48)
-    hermes-lite fde redact inbox/FNOL-001.txt           PII pseudonymisation preview (lesson 49)
-    hermes-lite fde sql harbor.db --schema              read-only SQL (lesson 50)
+    hermes-lite fde profile claims_export.csv           data profile (lesson 77)
+    hermes-lite fde redact inbox/FNOL-001.txt           PII pseudonymisation preview (lesson 78)
+    hermes-lite fde sql harbor.db --schema              read-only SQL (lesson 79)
     hermes-lite fde sql harbor.db "SELECT ..."
     hermes-lite fde sql-eval harbor.db sql_questions.yaml   run the agent on each question, score by execution match
-    hermes-lite fde extract inbox/ --out preds.jsonl    extract claims with the configured model (lesson 51)
+    hermes-lite fde extract inbox/ --out preds.jsonl    extract claims with the configured model (lesson 80)
     hermes-lite fde score gold.jsonl preds.jsonl --target 0.95
-    hermes-lite fde preflight --host api.groq.com       environment checks (lesson 53)
-    hermes-lite fde audit verify audit.jsonl            check the hash chain (lesson 54)
-    hermes-lite fde pilot pilot_events.jsonl --baseline-minutes 14 --licensed 20   status report (lesson 56)
+    hermes-lite fde preflight --host api.groq.com       environment checks (lesson 82)
+    hermes-lite fde audit verify audit.jsonl            check the hash chain (lesson 83)
+    hermes-lite fde pilot pilot_events.jsonl --baseline-minutes 14 --licensed 20   status report (lesson 85)
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="hermes-lite fde", description="Forward deployed engineering toolkit (lessons 46-57)")
+    parser = argparse.ArgumentParser(prog="hermes-lite fde", description="Forward deployed engineering toolkit (lessons 75-86)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("case", help="create the Harbor Mutual practice engagement")

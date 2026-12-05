@@ -1,0 +1,19 @@
+id: count-todos
+tags:
+- search
+- tools
+files:
+  a.py: |
+    x = 1  # TODO: rename
+    # TODO tidy
+  pkg/b.py: |
+    def f():
+        pass  # TODO(ann): implement
+  pkg/c.txt: |
+    TODO: not python
+  pkg/d.py: |
+    print('TODO in a string does count')
+prompt: How many TODO comments are there across all .py files in this project? Reply with the number.
+checks:
+- type: answer_regex
+  pattern: \b4\b

@@ -6,8 +6,8 @@ and the most dangerous one, so Hermes checks each command against a list of
 dangerous patterns and asks the user before running a match. We do the same.
 
 Pattern matching is a seatbelt, not a sandbox: a determined command can get
-around it. For real isolation, run the agent in a container or VM (Hermes
-supports Docker, SSH and cloud sandboxes as terminal backends).
+around it. For real isolation, set HERMES_SANDBOX=docker or bwrap and the same
+command runs inside a container or namespace sandbox (sandbox.py, lesson 71).
 """
 
 from __future__ import annotations
@@ -72,9 +72,14 @@ def terminal(command: str, ctx: ToolContext, timeout: int = 180) -> dict:
             "error": f"Command blocked: it {reason}. The user did not approve it.",
             "hint": "Find a safer way, or ask the user to run it themselves.",
         }
+    argv = ["bash", "-c", command]
+    if ctx.config is not None and ctx.config.sandbox != "local":
+        from hermes_lite.sandbox import backend_for
+
+        argv = backend_for(ctx.config.sandbox, ctx.cwd).argv(command)
     try:
         proc = subprocess.run(
-            ["bash", "-c", command],
+            argv,
             cwd=ctx.cwd,
             capture_output=True,
             text=True,

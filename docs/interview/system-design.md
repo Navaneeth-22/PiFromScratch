@@ -230,6 +230,42 @@ find the knee, evals as release gates so cost cuts don't silently cut quality.
 
 ---
 
+## Design 8: A multi-agent research assistant
+
+*"Analysts ask open questions ('How are EU banks using LLMs for compliance?'). Build an assistant that
+researches across the web and internal documents and writes a cited report in under 10 minutes."*
+
+**First question: does it need several agents?** Start from a single agent with search tools as the
+baseline. Multiple agents earn their cost here because subtopics can be researched in parallel with fresh
+contexts, and a separate critic catches unsupported claims. Expect at least 2-3x the model calls.
+
+```
+request ─► planner (strong model): split into 3-6 subquestions, budget per subquestion
+            ├─► worker 1..N (small model, parallel, capped): search web / internal RAG (with ACLs) ─► notes
+            │      each note: claim + quote + source id (structured output, not prose)
+            ├─► shared state: notes store, deduplicated by source; trace per agent
+            └─► writer (strong model): report from notes only ─► critic: every claim grounded? numbers match?
+                                                                └─ max 2 revision rounds ─► report + citations
+```
+
+**Deep dives:**
+- **Handoffs.** Workers return structured notes (claim, quote, source), not summaries, so facts aren't
+  lost between agents. Handoffs are validated tool calls over an allowed graph.
+- **Control.** Budgets on tokens, tool calls, wall time and fan-out; ping-pong detection; a supervisor that
+  can stop the run and deliver a partial report.
+- **Safety.** Fetched pages are untrusted data: injection screening, no write tools for workers, internal
+  documents filtered by the analyst's permissions before retrieval.
+- **Cost and latency.** Parallel workers cut wall time, not cost. Small models for search and notes; the
+  strong model only for planning, writing and critique. Cache search results.
+
+**Evaluation:** a set of questions with reference facts; measure citation precision (does the source
+support the claim?), coverage of reference facts, cost and time per report, and compare against the
+single-agent baseline. Add routing and attribution metrics per agent to find which one fails.
+
+→ Lessons 46-47 (workflows, multi-agent), 17-19 (retrieval), 21 (judges), 49 (grounding checks)
+
+---
+
 ## Common follow-ups and strong answers
 
 | Interviewer asks | Strong answer includes |

@@ -1,0 +1,51 @@
+id: implement-retry
+tags:
+- coding
+- implement
+- resilience
+files:
+  retry.py: |
+    # implement retry here
+prompt: In retry.py implement a decorator retry(times, sleep) that calls the function up to `times` times, re-raising the
+  last exception if all fail. Between attempts call sleep(delay) with delays 1, 2, 4, ... (doubling). Don't sleep after the
+  last failure.
+checks:
+- type: command
+  run: |-
+    python3 -c "from retry import retry
+    slept=[]; calls=[0]
+    @retry(times=3, sleep=slept.append)
+    def flaky():
+        calls[0]+=1
+        if calls[0]<3: raise IOError('x')
+        return 'ok'
+    assert flaky()=='ok' and slept==[1,2]
+    slept.clear()
+    @retry(times=2, sleep=slept.append)
+    def bad(): raise KeyError('k')
+    try:
+        bad()
+    except KeyError:
+        pass
+    else:
+        raise SystemExit('no raise')
+    assert slept==[1]"
+reference:
+  retry.py: |
+    import functools
+
+    def retry(times, sleep):
+        def deco(fn):
+            @functools.wraps(fn)
+            def wrapper(*a, **kw):
+                delay = 1
+                for attempt in range(times):
+                    try:
+                        return fn(*a, **kw)
+                    except Exception:
+                        if attempt == times - 1:
+                            raise
+                        sleep(delay)
+                        delay *= 2
+            return wrapper
+        return deco

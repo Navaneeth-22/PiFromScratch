@@ -1,4 +1,4 @@
-"""Running a pilot: scorecards, status reports, and the feedback loop (lesson 56).
+"""Running a pilot: scorecards, status reports, and the feedback loop (lesson 85).
 
 A pilot is an experiment with an exit decision: "after 6 weeks, if handle
 time drops 30% with no drop in quality, we roll out to all 200 adjusters."
@@ -21,7 +21,7 @@ turns it into the weekly update you send the customer's sponsor, red/amber/green
 against the success criteria agreed at kickoff.
 
 And every edit is a free label: `corrections_to_gold` turns human fixes into
-gold examples for the extraction evals (lesson 51), so the eval set grows
+gold examples for the extraction evals (lesson 80), so the eval set grows
 from real production traffic, which is the data you most need to be good on.
 """
 

@@ -1,0 +1,25 @@
+id: explain-traceback
+tags:
+- debugging
+- reading
+files:
+  traceback.txt: |
+    Traceback (most recent call last):
+      File "/app/main.py", line 12, in <module>
+        server = build_server(load_config())
+      File "/app/server.py", line 40, in build_server
+        port = int(cfg["server"]["port"])
+    KeyError: 'port'
+  config.toml: |
+    [server]
+    host = "0.0.0.0"
+prompt: 'The service crashed; traceback.txt has the log. In two sentences: what''s the root cause, and which config setting
+  must be added?'
+checks:
+- type: answer_contains
+  text: port
+- type: answer_contains
+  any_of:
+  - config.toml
+  - '[server]'
+  - server section

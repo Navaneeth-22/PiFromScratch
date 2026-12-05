@@ -1,0 +1,26 @@
+id: implement-binary-search
+tags:
+- coding
+- implement
+files:
+  search.py: |
+    # implement first_at_least here
+prompt: 'Implement first_at_least(xs, target) in search.py: xs is sorted ascending; return the index of the first element
+  >= target, or len(xs) if none. Must be O(log n); don''t use the bisect module.'
+checks:
+- type: command
+  run: python3 -c "from search import first_at_least as f; xs=[1,3,3,5,9]; assert [f(xs,t) for t in (0,1,2,3,4,9,10)]==[0,0,1,1,3,4,5];
+    assert f([],5)==0"
+- type: command
+  run: '! grep -q bisect search.py'
+reference:
+  search.py: |
+    def first_at_least(xs, target):
+        lo, hi = 0, len(xs)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if xs[mid] < target:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo

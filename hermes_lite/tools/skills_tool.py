@@ -82,7 +82,7 @@ def skill_manage(
     try:
         store = _store(ctx)
         if action == "create":
-            store.create(name, description, content, category)
+            store.create(name, description, content, category, author="agent")
         elif action == "patch":
             store.patch(name, old_string, new_string)
         elif action == "edit":

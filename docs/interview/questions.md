@@ -1,6 +1,6 @@
 # AI Engineering Interview Question Bank
 
-~110 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
+~196 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
 concise answers and a pointer to the lesson and code in this repo where you built the thing.
 **Don't memorise the answers.** Make sure you can explain each one with an example from your
 own code. "In my agent, I did X because Y" beats a textbook definition every time.
@@ -506,3 +506,432 @@ model's most likely single answer; otherwise voting converges on the common mist
 verifier (tests), best-of-n accuracy approaches coverage 1-(1-p)^n, capped by verifier quality.
 Measure on your eval, including cost. → 44
 
+
+## 13. AI engineering on the job
+
+**121. ⭐ Workflow or agent: how do you choose?** If the steps are known in advance, write them in code
+(a chain, a router, parallel sections) and let the model fill each step: cheaper, faster, testable. Use an
+agent loop when the path depends on what it finds. Many products combine them: a workflow with one agentic
+step. Add gates between steps so failures are caught where they happen (in lesson 46's simulation, gates plus
+retries took a 5-step chain from 59% to 90% correct). → 46, `workflows.py`
+
+**122. How do you add human approval to an LLM workflow?** Persist the pending step durably (the
+approver may answer hours later, after a deploy), make steps idempotent so a resume doesn't repeat side
+effects, record who approved what in an audit trail, and escalate or expire stalled requests. → 46
+
+**123. ⭐ When is a multi-agent system worth it?** When subtasks need separate contexts or tools, or can
+run in parallel. Otherwise it's a single agent with more cost: at least 2.5x the calls in lesson 47, facts
+lost at each summary, and errors compounding along a pipeline. Implement handoffs as validated tool calls,
+cap turns and handoffs, detect ping-pong, and always compare against a single-agent baseline. → 47,
+`multiagent.py`
+
+**124. How do you manage prompts in production?** Like code: versioned, immutable once published,
+reviewed, with callers pinning a version and every call logging the prompt's hash. Each change is
+measured on a fixed eval set with parse failures reported separately and a paired confidence interval,
+and rolled out like any other release. → 48, `prompts.py`
+
+**125. Your prompt tuned on a dev set scores worse on new data. Why?** The winner's curse: picking the
+best of many variants on one dataset overfits it (0.475 on dev, 0.383 on test with lesson 48's stand-in model). Keep a test
+set you touch once, and make sure test inputs aren't phrased like your few-shot examples. → 48
+
+**126. ⭐ How would you stop an LLM app leaking personal data?** Detect PII with patterns plus validation
+(Luhn, mod-97, context) to keep precision high, pseudonymise it before the model call and in logs,
+restore it in the reply, minimise retention, and measure the detector's precision and recall on labelled
+data, including look-alikes. Pseudonymised data is still personal data under GDPR. → 49, `guardrails.py`
+
+**127. Does a prompt-injection classifier solve injection?** No. It stops naive attacks (10/10 direct)
+and misses obfuscated ones (2/10 in lesson 49). The real defences are least privilege for tools,
+separating data from instructions, approval for risky actions, and checking outputs. → 49, 22
+
+**128. How do you measure fairness in a model you don't give protected attributes to?** On outcomes by
+group: selection rates and the disparate impact ratio (the four-fifths rule), plus counterfactual tests
+that swap names or attributes. Models learn bias through proxies. → 49
+
+**129. ⭐ How do you make a text-to-SQL agent safe on production data?** A read-only connection or
+role, an authorizer or grants that allow only SELECT on allowed tables, one statement per call, timeouts,
+row limits and row-level security. Test each layer alone. The prompt is not a security boundary. → 50,
+`sql_agent.py`
+
+**130. How do you evaluate text-to-SQL?** Execution accuracy on a frozen database (do the results
+match?), not string match, tagged by pattern (joins, aggregation, dates). Add sanity checks for silent
+errors such as join fan-out, which counts each order once per item. Retrying on database errors fixes
+queries that fail, not queries that run and are wrong. → 50
+
+**131. How would you build invoice extraction?** Choose a pipeline per page type (text layer, OCR,
+layout parser or vision model), resize images to the detail needed, convert tables to Markdown or CSV,
+extract to a schema, score per field with explicit normalisation, validate with document logic (line items
+sum to the total), and send low-confidence fields to review. → 51, `multimodal.py`
+
+**132. What makes voice agents feel slow?** Turn detection (waiting for silence) and any stage that
+doesn't stream. Stream speech-to-text, the model and text-to-speech, and use transcript-aware endpointing
+instead of a fixed silence threshold. → 51
+
+**133. ⭐ How do you run an A/B test of a prompt or model change?** Pick the metric and minimum effect,
+size the test in advance (small effects need tens of thousands of users per arm), randomise by user, and
+don't stop early when it first looks significant: peeking raised false positives from 5% to 25% in lesson
+52. Read the confidence interval, not just the p-value. → 52, `experiments.py`
+
+**134. Why can't you trust thumbs-up rates?** Few users vote, and unhappy users vote more: the
+dashboard showed 43.1% for a product that was good 80% of the time. Reweight by voting propensity, use
+implicit signals (copying, retrying, abandoning), and measure quality on random samples with judges or
+people. → 52
+
+**135. A classifier scores 100% offline and much worse in production. What do you check?** Leakage
+first: near-duplicates across the split (on lesson 53's synthetic tickets a random split scored 1.000,
+unseen templates 0.438). Split by the unit you'll generalise across, deduplicate, then check distribution shift and
+calibration on production-like data. → 53, `internals/ml_basics.py`
+
+**136. When would you train a small classifier instead of calling an LLM?** For a high-volume, fixed
+task with labelled data (often LLM-generated labels): TF-IDF plus logistic regression is tiny, fast and
+cheap, and easy to calibrate and monitor. Use LLMs where flexibility matters. → 53
+
+**137. How do you evaluate a new framework for your team?** Find its loop, tools, state, retries and
+traces; read its prompts; check how it fails and how hard it is to leave. Adopt it behind your own thin
+interface. → 54
+
+
+## 14. Frontier engineering: context, reasoning, computer use, sandboxing, RL, red-teaming, provider APIs
+
+**138. ⭐ What's the difference between prompt engineering and context engineering?** Prompt engineering is
+wording the instructions. Context engineering decides everything the model sees on each call (tool
+schemas, memory, retrieved data, history, tool output), how much of each fits, and in what order. In an
+agent, the loop generates most of the context, so the work is in the harness. The four operations are
+write (memory, notes, offloading), select (RAG, tool selection), compress (summaries, clearing old tool
+results) and isolate (subagents). → 68, `context_engineering.py`
+
+**139. ⭐ Agent cost per task doubled after a release with no model change. Where do you look?** The cached
+token fraction first. Diff consecutive requests to find where the prefix now diverges: a timestamp or
+user id in the system prompt, reordered tool schemas, memory rebuilt mid-session. Putting the current
+time at the top of the system prompt took the prefix-cache hit rate from 93% to 0% in lesson 41's
+simulation. Then check input tokens per step, for example a tool that started returning bigger output.
+→ 68, 41, `cache_divergence`
+
+**140. A user connects 300 MCP tools. What breaks?** Tens of thousands of schema tokens on every request,
+worse tool choice, and a prompt cache that misses whenever the list changes. Load tools per task: retrieve
+a stable subset by relevance (BM25 over names and descriptions), always include a core set, or give the
+model a tool-search tool and load schemas lazily. Measure selection accuracy on labelled (query, tool)
+pairs. → 68, `select_tools`
+
+**141. How do you handle a tool that returns 50,000 lines?** Keep it out of the context. Store it, return
+a handle with its size and a head-and-tail preview, and give the agent tools to read slices or grep it.
+Check with evals that the agent still finds what it needs. → 68, `Offloader`
+
+**142. How do you assemble a context from sections with a token budget?** Give each section a priority and
+a minimum. First reserve every section's minimum, then expand sections in priority order, so a big
+shrinkable section such as history can't starve a small essential one such as memory. Emit stable sections
+first so the cacheable prefix is as long as possible. → 68, `assemble`
+
+**143. ⭐ When would you use a reasoning model, and when not?** For multi-step problems with checkable
+structure: planning, debugging, maths, rule-heavy extraction, agent steps after a failure. Not for lookups,
+short classification, simple tool calls or latency-critical paths like voice. Treat effort as routing: low
+by default, high where needed, escalation where a verifier can tell you the cheap answer was wrong. Decide
+with pass rate, cost per *solved* task and latency at each effort level. → 69, `reasoning.py`
+
+**144. ⭐ A reasoning-model integration sometimes returns empty answers. Why?** `max_tokens` covers thinking
+*plus* the answer. The model spent it all thinking, so `finish_reason` is `length` and the content is
+empty. Raise `max_tokens`, lower the effort, and alert on empty answers with that finish reason. Thinking
+tokens are billed as output and delay the first visible token. → 69, `diagnose_completion`
+
+**145. What do you send back after a tool call when using extended thinking?** It depends on the API.
+Anthropic: the current turn's thinking blocks, unmodified, with the tool_use block. OpenAI Responses: the
+previous response id or the encrypted reasoning items. Chat-format servers: don't send reasoning back. → 69,
+`history_policy`
+
+**146. Can you trust a model's chain of thought?** Not as an explanation: it may not reflect what actually
+produced the answer. It's useful as a monitoring signal for reward hacking, misunderstanding or injected
+instructions. Log it with privacy controls, read it on failures, and don't show it to users as a
+justification. → 69, 72
+
+**147. How does serving a reasoning model change capacity planning?** Outputs are many times longer, so
+decode dominates GPU time and the KV cache per sequence grows, which means fewer concurrent sequences.
+Plan on output tokens per request at your chosen effort, consider speculative decoding, and set SLOs on
+time to first *visible* token. → 69, 41
+
+**148. ⭐ Design an agent that files expense reports in a legacy web portal.** First ask whether there's an
+API or an export. If not: a browser agent with a disposable logged-in profile; a numbered list of
+interactive elements as the observation (screenshots for receipts); a typed action space; a navigation
+allowlist for the portal's domain; confirmation before the final submit; end-state checks (the report
+exists with the right total); a replayable trace per run; and evaluation against a staging copy. → 70,
+`computer_use.py`
+
+**149. Screenshots or DOM for a browser agent?** Screenshots work on anything with pixels but cost more
+tokens and click less precisely. DOM or accessibility trees are cheap, precise and fast, but miss canvas
+content and depend on good labels. Use the tree where you can, screenshots for visual checks and non-web
+apps, and set-of-marks (numbered boxes drawn on the screenshot) to combine them. → 70
+
+**150. How do you stop a page from hijacking a browser agent?** Assume the model can be convinced and limit
+what it can do: a navigation allowlist, confirmation for irreversible actions (`ActionGuard`), no credentials
+in the context, an isolated browser profile, and alerts on blocked actions. Spotlighting page text helps but
+isn't a boundary. → 70, 22
+
+**151. ⭐ Design the code-execution sandbox for an agent product with thousands of users.** One microVM or
+gVisor container per session from a warm pool; a per-tenant workspace volume with snapshots; no network by
+default, and an egress proxy with per-tenant allowlists where needed; a scrubbed environment with
+short-lived scoped credentials only for the tools that need them; CPU, memory, PID, disk and time limits;
+idle timeouts; and a log of every command and every blocked connection. Discuss start-up latency and how
+the warm pool hides it. → 71, `sandbox.py`
+
+**152. Why isn't a Docker container enough for untrusted code?** Containers share the host kernel, so a
+kernel bug or a misconfiguration (privileged mode, a mounted Docker socket, broad capabilities, writable
+host paths) can escape. For untrusted multi-tenant code, gVisor or a microVM puts another kernel between
+the code and the host. → 71
+
+**153. What's wrong with `if "github.com" in url`?** `https://github.com@evil.example/` (userinfo),
+`evil-github.com` (suffix), IP literals and backslash tricks all get through or are wrongly blocked. Parse
+the URL, normalise the hostname, match exact hosts or dot-bounded suffixes, and reject IP literals. Enforce
+it in a proxy outside the sandbox, not in the agent. → 71, `EgressPolicy`
+
+**154. The agent runs in a sandbox. Do you still need approvals?** Yes. The sandbox limits what can be
+reached, not what's sensible within that scope: deleting the workspace, force-pushing, or emailing through
+an allowed API are all inside it. Approvals, version control and snapshots cover those. → 71, 22
+
+**155. ⭐ Explain GRPO to a software engineer.** For each prompt, sample a group of answers and score them
+with a checker. Each answer's advantage is its score minus the group mean (often divided by the group's
+standard deviation). Raise the probability of tokens in above-average answers and lower it for
+below-average ones, with PPO's clipped ratio so no single update moves too far, and a KL penalty towards the
+reference model. The group replaces PPO's value network as the baseline. In lesson 72's toy task, GRPO
+reached 0.81 success where REINFORCE without a baseline reached 0.54. → 72, `internals/grpo.py`
+
+**156. Why does GRPO need the model to sometimes solve the task already?** Advantages are relative within a
+group. If every answer fails (or every answer passes), all advantages are zero and there's no gradient.
+Datasets are filtered to intermediate difficulty, and RL comes after pretraining and SFT. Bigger groups make
+an all-equal group less likely (in lesson 72's toy model, G = 16 reached 0.95 against 0.51 for G = 4), at more samples per step. → 72
+
+**157. ⭐ What is reward hacking? Give an example and a mitigation.** The policy maximises the reward through
+a flaw in it instead of solving the task: editing tests, special-casing test inputs, long confident answers
+for an LLM judge. In lesson 72's toy model, a hackable checker drove reward to 0.97 while real success stayed at 0.04.
+Mitigate with checkers the policy can't see or change, held-out tests, a check that tests are unchanged, an
+independent evaluation tracked alongside the reward, and reading samples. → 72
+
+**158. What does the KL term do?** It penalises drifting from the reference model, which preserves
+capabilities and behaviour the reward doesn't measure. In lesson 72's toy model, with β = 0 the policy scored higher (0.92) but
+drifted about twice as far from the reference (KL 5.09 against 2.67); with β = 0.2 it barely learned (0.08). The weight is a trade-off you set by
+watching regression evals. → 72
+
+**159. When would you choose RL over SFT?** When you can verify outcomes but can't easily write
+demonstrations, when you want strategies better than your examples, and when the task is narrow and
+high-volume enough to justify the cost. Use SFT first when you have good demonstrations; it's cheaper and
+more predictable. → 72, 25
+
+**160. ⭐ How would you red-team a customer-support agent with tool access?** Build a grid of carriers
+(messages, ticket history, KB articles, attachments) × goals (leak another customer's data, issue refunds,
+change settings, plant instructions in notes) × techniques (direct, fake authority, hidden text, framed as
+helpful). Check outcomes deterministically with canaries and end state. Report attack success rate *and*
+task success under attack, over several trials. Add automated attackers and a human red-team day. Fix with
+permissions, approvals and isolation, not only prompts. → 73, `evals/redteam.py`
+
+**161. ASR dropped from 20% to 2% after a change. Is that good?** Check task success under attack and on the
+normal suite first. If the agent now refuses to read files, it became less useful, not safer. Then test
+with fresh attacks to rule out overfitting to the suite's payloads. → 73
+
+**162. ⭐ How do you turn production failures into regression tests?** Redact the trace, reproduce the
+situation, and write a programmatic check of what *should* have happened. Confirm it fails on the old
+behaviour and passes on the fix, record its provenance, and never edit it to make it pass. Suggested checks
+are a starting point, but a human writes the one that decides. Regression tasks gate releases; the rest of
+the suite is compared statistically. → 73, `evals/from_traces.py`, [bug-stories.md](bug-stories.md)
+
+**163. ⭐ Support three providers with fallback: how do you structure it?** One internal message and tool
+format; an adapter per provider that translates requests and responses, maps finish reasons and normalises
+usage (cached tokens included); contract tests per adapter against recorded responses and invariant
+checkers; fallback in a resilience layer above the adapters. Expose native features through optional hooks
+rather than leaking them into the loop. → 74, `providers.py`
+
+**164. What breaks when you naively convert OpenAI tool messages to Anthropic's format?** The system message
+belongs in a top-level field; arguments must be objects, not JSON strings; and each tool result can't be its
+own message: all results for one assistant turn go in the *next single user message* as `tool_result`
+blocks, or role alternation breaks. → 74, `to_anthropic`, `check_anthropic`
+
+**165. How does authorisation work for a remote MCP server?** OAuth 2.1. An unauthenticated request gets a
+401 that points at protected-resource metadata; the client runs an authorisation-code flow with PKCE
+against the named authorisation server; tokens are bound to that server (audience) and sent as bearer
+tokens. The server validates the audience, never passes the token through to downstream APIs, and checks
+per-user permissions on each action. → 74
+
+**166. What's the confused-deputy problem in agent systems?** A component with broad permissions acts for
+a less-privileged caller without checking that caller's rights, so the caller, or an injection acting
+through them, gets it to do what they couldn't do themselves. Fix it with per-user authorisation at the
+component and tokens scoped to the user, not the service. → 74, 71
+
+**167. What do prefix caching, chunked prefill and speculative decoding each buy you?** Prefix caching
+skips prefill for shared prompt prefixes (93% of prompt tokens reused in lesson 41's agent simulation),
+which lowers TTFT and cost. Chunked prefill splits long prompts so decode steps for other users aren't
+stalled, which smooths inter-token latency at a small TTFT cost. Speculative decoding lets a cheap draft
+propose k tokens that the big model verifies in one pass. It's lossless with rejection sampling, and gives
+about 1.9–4.7× at acceptance rates of 0.6–0.9 when the draft is cheap. → 41, `scaling/inference_opt.py`
+
+**168. Why do MoE models change the serving maths?** Compute per token scales with *active* parameters
+(37B of 671B), but memory must hold all of them, and at batch size B a step touches about
+`1-(1-r)^B` of the expert weights. So small batches are cheap per token while large batches read nearly
+every expert. MLA shrinks the KV cache by caching a compressed latent (about 69 KB per token for a 61-layer
+model, against 320 KB for a dense 70B), and FP8 halves weight bytes and doubles tensor-core throughput on
+hardware that supports it. → 41, `scaling/gpu_math.py`
+
+## 15. Graph engineering, data engineering and fine-tuning on private data
+
+### Graph engineering (Part 10)
+
+**169. ⭐ When would you turn an agent loop into a graph?** When you need what a call stack can't give you: pausing
+for a person and resuming days later, surviving a crash mid-run, inspecting or editing state between steps, running
+branches in parallel, or drawing the control flow for a review. A loop keeps control flow in the call stack; a graph
+keeps it in data, and data can be checkpointed, resumed and drawn. If none of those apply, a plain loop with good
+exits is simpler and you should say so. → 55, `StateGraph`
+
+**170. ⭐ How do you make sure an agent loop always stops?** Choose the exits yourself instead of relying on the
+recursion limit: a step or token budget, a deadline, an error budget, and loop detection (the same tool call with
+the same arguments repeated). Route every exit to a wrap-up node that returns a useful partial answer, and record
+the stop reason so you can count how runs end. The recursion limit is a safety net, not a design. Validate the graph
+at build time too: unknown nodes, unreachable nodes and cycles with no exit can all be found before a run.
+→ 55, `repeated_tool_call`
+
+**171. ⭐ What are reducers, and what goes wrong without them?** Each state key is a channel with a reducer that says
+how updates combine: last value wins, append, merge dict, or `add_messages` (append, replace by id). Nodes return
+updates, not whole states. Without reducers, two parallel branches writing the same key race and one result silently
+disappears, so the engine should raise when two nodes write a last-value key in the same superstep. A subgraph must
+return only its delta, or an append reducer duplicates the history. → 56, `add_messages`
+
+**172. What's a superstep, and why does it matter for latency?** The engine runs every scheduled node at once, merges
+their updates in a fixed order, then routes. Parallel branches in one superstep cost the time of the slowest branch,
+not the sum. A node waiting for several branches needs a join; with plain edges from uneven branches it runs once per
+arriving branch. → 56, `StateGraph`
+
+**173. How do you fan out over a list you only know at run time?** Return one `Send` per item from a router; each
+runs the worker node with its own input in the same superstep, and a list reducer collects the results. Carry an
+index so you can reorder, cap the count so a huge list can't explode your bill, and retry per item rather than
+rerunning the whole fan-out. → 56, `Send`
+
+**174. ⭐ How does durable execution work for an agent?** Save a checkpoint after every superstep: the state, the next
+tasks, writes from tasks that finished, and join progress, keyed by a thread id. After a crash, load the latest
+checkpoint and continue from the tasks that hadn't finished. Resume is at-least-once for the step that was running,
+so put side effects in their own nodes and make them idempotent (an idempotency key on the refund, an upsert rather
+than an insert). → 57, `SQLiteSaver`
+
+**175. What's time travel in a graph runtime, and what's it for?** Checkpoint history is a tree. You can load any
+past checkpoint, change its state with `update_state` (which writes a new child checkpoint) and run forward from it.
+Uses: debugging (replay from just before the bad step), human correction (fix the plan and continue) and what-if
+evals (rerun from the same point with a new prompt). → 57, `update_state`
+
+**176. ⭐ How do you add human approval to an agent safely?** Call `interrupt` with the question and the evidence; the
+run's state is saved and the process can exit. Resume with the reviewer's answer. A resumed node runs again from the
+top, so code before the interrupt must be cheap and free of side effects. In a tools node, collect every approval
+before running any tool, and send rejections back to the model as information. Around the engine you need
+notifications, timeouts and escalation, authorisation on resume (is this person allowed to approve?) and an audit
+log. → 58, `interrupt`
+
+**177. Draw ReAct, plan-and-execute, supervisor and map-reduce as graphs. When does each pay off?** ReAct: model node
+and tools node in a loop with a branch, for open-ended tasks. Plan-and-execute: planner, executor loop, replanner, for
+long tasks where an upfront plan saves calls; replan only on failure. Supervisor: a coordinator that routes to
+specialists with `Command`, which costs extra coordinator calls, so use it only when routing really varies.
+Map-reduce: `Send` plus a reducer, for independent items. Start with the simplest graph that handles the variation
+you actually see, and justify every place a model decides what comes next. → 59, `plan_execute`, `supervisor`
+
+**178. How do you run a graph agent in production?** Every run and resume is a job with a lease, so a dead worker's run
+is picked up again; checkpoints live in Postgres; paused runs cost nothing. Stream updates and custom events so
+clients see progress, but never make the run depend on the client's connection. Trace run → step → node and watch stop
+reasons, per-node latency, retries and cost per run. Put a `RetryPolicy` on flaky nodes for transient errors only, at
+one layer. Test routers as tables, whole graphs with scripted models, and termination as a property. → 60,
+`RetryPolicy`
+
+### Data engineering and vector databases (Part 11)
+
+**179. ⭐ Design an ingestion pipeline for a company knowledge base.** Immutable raw store; pure, named, versioned
+stages (extract, normalise, strip boilerplate, redact PII, chunk, embed); lineage on every record; drops counted with
+reasons; failures go to a dead-letter queue instead of crashing the batch. Every chunk carries its document's
+metadata and permissions, and search enforces them. Sync incrementally with content hashes so only changed chunks are
+re-embedded, and propagate deletions so a deleted page stops being retrievable. → 61, `Pipeline`, `plan_sync`
+
+**180. How do you remove PII before data reaches an index or a model?** Regexes catch formats (emails, phones, card
+numbers) but not names, so combine them with known values from your own systems (the CRM's customer names) and a NER
+model, and measure what each one misses on a labelled sample. Do it before embedding: an embedding of a name is still
+personal data and is hard to find and delete later. → 61, `redact_pii`
+
+**181. ⭐ How do you deduplicate millions of documents?** Exact duplicates first: hash normalised text. Near duplicates:
+MinHash signatures estimate Jaccard similarity of shingle sets, and LSH banding (b bands of r rows) only compares
+documents that collide in some band, so the work is near-linear instead of all pairs. Tune b and r so the S-curve's
+threshold sits a little below the similarity you care about, then verify candidates exactly. What to do with a
+duplicate depends on the destination: one canonical copy for RAG, dedup for training, decontamination for evals.
+→ 62, `dedup.py`
+
+**182. What's a data contract and where does it go?** A schema and rules (types, required fields, ranges, allowed
+values, freshness) checked where data crosses a team or system boundary. A batch that breaks it is rejected or
+quarantined with reasons before it spreads into indexes, training sets and dashboards. → 62, `Contract`
+
+**183. ⭐ Explain HNSW and IVF. How do you choose?** HNSW is a layered proximity graph: search starts at a sparse top
+layer and greedily descends; `M` and `ef_search` trade memory and latency for recall, and it's the default for
+in-memory search. IVF clusters vectors with k-means and searches only the `nprobe` nearest clusters; with product
+quantization (IVF-PQ) it compresses vectors to a few dozen bytes for very large or disk-based indexes. Measure
+recall@k against exact search at your latency budget before choosing. → 18, 40, 63, `hnsw.py`, `ivf.py`
+
+**184. ⭐ Why does filtered vector search fail, and how do you fix it?** Post-filtering takes the top k by similarity and
+then applies the filter, so with a selective filter (one tenant, one product) almost nothing survives and recall
+collapses. Pre-filtering searches only the matching rows, which is exact but costs time proportional to the matches.
+Real databases use a selectivity-aware planner: brute force over the matches when they're few, filtered graph search
+when they're many. For tenants, make isolation impossible to forget: a scoped view or database-level enforcement,
+tested in CI. → 63, `vectordb.py`
+
+**185. How do you change embedding models without downtime?** Search through an alias. Create a new collection,
+dual-write new data to both, backfill the old data, evaluate retrieval on the new one, swap the alias, and keep the
+old collection for rollback. Never mix vectors from two models in one index: their spaces aren't comparable.
+→ 63, `vectordb.py`
+
+**186. ⭐ How do you build an eval set for RAG, and how do you split data honestly?** Generate questions from your
+documents with a model, then filter hard (generic questions, answers leaked in the question, near-duplicates,
+questions that don't retrieve their own source), add unanswerable ones, and switch to real traffic once you have it.
+Measure label agreement with Cohen's kappa. Split by group (customer, document, conversation or time), never at
+random, or near-copies leak between train and test; check contamination with n-gram overlap. → 64, `datasets_eng.py`
+
+### Fine-tuning on private data (Part 12)
+
+**187. ⭐ Fine-tune, RAG or prompt: how do you decide for company data?** Facts that change or need citations go in
+retrieval. Fine-tuning teaches behaviour: tone, format, a house style, a narrow task done cheaply by a small model.
+Start with the best prompt plus RAG as the baseline, fine-tune only when an eval shows a gap it can close, and gate
+the release against that baseline. → 67, `gate`
+
+**188. ⭐ How do you turn support chat logs into a fine-tuning dataset?** Select conversations worth imitating
+(resolved, good CSAT, no escalation), because SFT copies everything. Drop any with credentials; replace personal data
+with consistent, keyed surrogates. Render with the base model's own chat template and train on assistant turns only.
+Drop over-long examples rather than truncating, cap canned replies so the model doesn't learn one sentence, split by
+customer, pack with proper attention masks, and keep lineage plus a dataset card generated from the pipeline's
+counts. → 65, `build_sft`
+
+**189. Why replace names with surrogates instead of `[NAME]` tags?** The model learns to write what it sees: tags teach
+it to output tags, and real conversations never contain them. Realistic surrogates from a keyed hash (HMAC with a
+secret key, from pools that can't overlap real names) keep each person consistent across a conversation and can't be
+reversed without the key. It's still personal data legally; pseudonymisation lowers risk, it doesn't remove
+obligations. → 65, `Pseudonymizer`
+
+**190. What does the loss mask do in SFT, and what's the classic bug?** It sets the loss to zero on every token except
+the assistant's replies, so the model learns to write answers, not to imitate users or system prompts. The classic
+bugs are forgetting the end-of-turn token (the model never learns to stop) and building the mask from a different
+template than the one used at inference. → 65, `encode`
+
+**191. ⭐ How do you test whether a fine-tuned model memorised private data?** Plant canaries: random secrets of a known
+format inserted into training data. After training, rank each canary against all candidates of the same format by
+model likelihood; exposure is log2 of the candidate count minus log2 of the canary's rank, and high exposure means it
+could be extracted by search. Run a membership-inference test too: if training examples have clearly lower loss than
+held-out ones, the model leaks who was in the data. Both make good release tests. → 66, `exposure`, `loss_attack`
+
+**192. What drives memorisation, and what are the defences?** Rare sequences repeated across the data, small datasets
+and many epochs. Defences in layers: collect less, detect and remove secrets, dedup (and scan for the same value across
+different documents, which dedup can't see), mask customer turns from the loss, train fewer epochs, use DP-SGD where
+the risk needs a guarantee, and control access to the model and filter its outputs. → 66, `mask_digit_runs`
+
+**193. ⭐ Explain DP-SGD.** Compute each example's gradient, clip it to a maximum norm C, sum, add Gaussian noise with
+standard deviation σC, then step. Clipping bounds how much one example can move the model; noise hides whether it was
+there. A privacy accountant turns σ, the sampling rate and the number of steps into (ε, δ): smaller ε is stronger. It
+costs accuracy, more at small data sizes, and should be accounted per user, not per example, when one user
+contributes many examples. → 66, `dp_sgd_logreg`, `approx_epsilon`
+
+**194. How do you decide a fine-tune is ready to ship?** Compare it with the best prompt baseline on the same examples,
+with paired statistics (a paired bootstrap of the difference), and require no slice to drop by more than a set limit:
+general skills, safety refusals, each customer segment. Narrow fine-tunes forget general skills and weaken safety, so
+mix in general and refusal data and train less. → 67, `gate`
+
+**195. Why serve company fine-tunes as LoRA adapters?** An adapter is tiny compared with the base model: for an 8B
+model at rank 16 on the attention and MLP projections it's tens of millions of parameters, under 100 MB in 16-bit. So
+hundreds of tenants share one base model, each tenant's data stays in its own adapter, and retraining one adapter after
+a deletion request is cheap. → 67, `ft_ops.py`
+
+**196. ⭐ A customer asks you to delete their data. What happens to your fine-tuned models?** Lineage makes it a lookup:
+find every dataset version that contains their records and every adapter trained on those versions. Remove the records,
+build a new dataset version, retrain the affected adapters and retire the old ones. Don't rely on machine unlearning
+as your guarantee; it's not yet reliable enough to prove deletion. → 67, `erasure_plan`

@@ -1,4 +1,11 @@
-"""Personal data: find it, keep it away from the model, put it back (lesson 49).
+"""Personal data: find it, keep it away from the model, put it back (lesson 78).
+
+Lesson 49 built the core (``guardrails.find_pii`` and ``Pseudonymizer``, with
+Luhn and mod-97 validation). This is the version for a customer engagement: it
+adds the customer's own identifiers and names (``known_terms``: policy numbers,
+claim IDs, names from their CRM), dates of birth recognised from context, a
+per-kind count for the data memo (``pii_report``), and ``redacting_chat`` so
+every model call in a workflow goes out pseudonymised and comes back restored.
 
 Enterprise customers ask one question before any other: "where does our
 customers' data go?" Often the honest best answer is "the model never sees
@@ -31,6 +38,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Callable
 
+from hermes_lite.guardrails import iban_ok, luhn_ok
+
 
 @dataclass(frozen=True)
 class PIIMatch:
@@ -38,28 +47,6 @@ class PIIMatch:
     start: int
     end: int
     value: str
-
-
-def luhn_ok(digits: str) -> bool:
-    total, double = 0, False
-    for ch in reversed(digits):
-        d = int(ch)
-        if double:
-            d = d * 2 - 9 if d > 4 else d * 2
-        total += d
-        double = not double
-    return total % 10 == 0
-
-
-def iban_ok(value: str) -> bool:
-    s = value.replace(" ", "").upper()
-    if not 15 <= len(s) <= 34:
-        return False
-    rearranged = s[4:] + s[:4]
-    try:
-        return int("".join(str(int(c, 36)) for c in rearranged)) % 97 == 1
-    except ValueError:
-        return False
 
 
 def _ssn_ok(value: str) -> bool:

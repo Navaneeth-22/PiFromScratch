@@ -1,0 +1,21 @@
+id: implement-top-k-words
+tags:
+- coding
+- implement
+files:
+  words.py: |
+    # implement top_words here
+prompt: 'Implement top_words(text, k) in words.py: the k most frequent words (case-insensitive, letters only), most frequent
+  first, ties broken alphabetically. Return a list of (word, count) tuples.'
+checks:
+- type: command
+  run: python3 -c "from words import top_words; assert top_words('The cat. the DOG, the cat!', 2)==[('the',3),('cat',2)];
+    assert top_words('b a b a c', 2)==[('a',2),('b',2)]"
+reference:
+  words.py: |
+    import re
+    from collections import Counter
+
+    def top_words(text, k):
+        c = Counter(re.findall(r'[a-z]+', text.lower()))
+        return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[:k]

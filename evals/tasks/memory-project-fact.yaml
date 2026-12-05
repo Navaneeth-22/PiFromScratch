@@ -1,0 +1,10 @@
+id: memory-project-fact
+tags:
+- memory
+- multi-session
+sessions:
+- - For this project our deploy command is `make ship ENV=prod`. Please remember that for future sessions.
+- - How do I deploy this project?
+checks:
+- type: answer_contains
+  text: make ship

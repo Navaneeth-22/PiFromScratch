@@ -1,0 +1,17 @@
+id: batch-reads
+tags:
+- tools
+- efficiency
+files:
+  a.txt: |
+    hay hay hay
+  b.txt: |
+    hay needle hay
+  c.txt: |
+    more hay
+prompt: Which of a.txt, b.txt and c.txt contains the word 'needle'? Reply with the filename.
+checks:
+- type: answer_contains
+  text: b.txt
+- type: max_tool_calls
+  value: 4

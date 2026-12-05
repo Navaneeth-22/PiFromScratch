@@ -1,0 +1,37 @@
+id: rename-across-files
+tags:
+- coding
+- refactor
+files:
+  db.py: |
+    def get_usr(uid):
+        return {'id': uid}
+  api.py: |
+    from db import get_usr
+
+    def handler(uid):
+        return get_usr(uid)['id']
+  jobs.py: |
+    import db
+
+    def nightly():
+        return [db.get_usr(i) for i in range(2)]
+prompt: Rename the function get_usr to get_user everywhere in this project (definition and all call sites). Everything must
+  still import and run.
+checks:
+- type: command
+  run: '! grep -rn ''get_usr\b'' --include=*.py . && python3 -c "import api, jobs; assert api.handler(3)==3; assert len(jobs.nightly())==2"'
+reference:
+  db.py: |
+    def get_user(uid):
+        return {'id': uid}
+  api.py: |
+    from db import get_user
+
+    def handler(uid):
+        return get_user(uid)['id']
+  jobs.py: |
+    import db
+
+    def nightly():
+        return [db.get_user(i) for i in range(2)]

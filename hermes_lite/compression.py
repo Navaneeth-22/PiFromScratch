@@ -68,17 +68,25 @@ class ContextCompressor:
         return used > self.context_limit * self.threshold
 
     def split_point(self, messages: list[dict]) -> int | None:
-        """Index where the verbatim tail starts: a user message, at least keep_recent from the end."""
+        """Index where the verbatim tail starts, at least keep_recent messages from the end.
+
+        Prefer a user message (a clean turn boundary). An autonomous task is ONE user message
+        followed by dozens of tool rounds, so there may be no later user message at all: then
+        cut at an assistant message instead. Never cut at a tool message, which would separate
+        a result from the call it answers.
+        """
         start = len(messages) - self.keep_recent
-        for i in range(start, 1, -1):
-            if messages[i]["role"] == "user":
-                return i if i > 2 else None
+        lowest = {"user": 3, "assistant": 2}  # a user cut at 2 would leave nothing to summarise
+        for role in ("user", "assistant"):
+            for i in range(start, lowest[role] - 1, -1):
+                if messages[i]["role"] == role:
+                    return i
         return None
 
     def compress(self, messages: list[dict]) -> list[dict]:
         cut = self.split_point(messages)
         if cut is None:
-            return messages  # nothing safe to compress yet
+            return self.shrink_tool_results(messages)  # nothing safe to summarise yet
         system, middle, tail = messages[0], messages[1:cut], messages[cut:]
         first_request = next((m["content"] for m in middle if m["role"] == "user" and m.get("content")), "")
 
@@ -94,9 +102,28 @@ class ContextCompressor:
             f"[CONTEXT SUMMARY - {len(middle)} earlier messages were compressed to save space]\n"
             f"Original request: {json.dumps(first_request)[:2000]}\n\n{summary}"
         )
-        return [
-            system,
-            {"role": "user", "content": note},
-            {"role": "assistant", "content": "Understood. I have the summary and will continue from there."},
-            *tail,
-        ]
+        if tail[0]["role"] == "user":
+            compressed = [
+                system,
+                {"role": "user", "content": note},
+                {"role": "assistant", "content": "Understood. I have the summary and will continue from there."},
+                *tail,
+            ]
+        else:
+            # Mid-task cut: the tail starts with the assistant's next step. Keep roles alternating.
+            compressed = [system, {"role": "user", "content": note + "\n\nContinue the task from where you left off."}, *tail]
+        return self.shrink_tool_results(compressed)
+
+    def shrink_tool_results(self, messages: list[dict], keep_last: int = 2, max_chars: int = 2000) -> list[dict]:
+        """Tool-result clearing: if the conversation is STILL over budget (the verbatim tail holds
+        huge tool outputs), truncate older tool results. The newest ``keep_last`` results stay whole
+        because the model is acting on them. The session database keeps the full text."""
+        if not self.should_compress(messages):
+            return messages
+        tool_idx = [i for i, m in enumerate(messages) if m["role"] == "tool"]
+        out = list(messages)
+        for i in tool_idx[: max(0, len(tool_idx) - keep_last)]:
+            content = str(out[i].get("content") or "")
+            if len(content) > max_chars:
+                out[i] = {**out[i], "content": content[: max_chars // 2] + f"\n…[{len(content) - max_chars} chars cleared to save context]…\n" + content[-max_chars // 2 :]}
+        return out

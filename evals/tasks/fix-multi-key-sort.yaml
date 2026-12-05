@@ -1,0 +1,18 @@
+id: fix-multi-key-sort
+tags:
+- coding
+- debugging
+files:
+  leaderboard.py: |
+    def rank(players):
+        return sorted(players, key=lambda p: (p['score'], p['name']), reverse=True)
+prompt: rank in leaderboard.py must sort by score (highest first), then by name alphabetically for ties. Ties come out in
+  the wrong order. Fix it.
+checks:
+- type: command
+  run: python3 -c "from leaderboard import rank; ps=[{'name':'bo','score':5},{'name':'al','score':5},{'name':'cy','score':9}];
+    assert [p['name'] for p in rank(ps)]==['cy','al','bo']"
+reference:
+  leaderboard.py: |
+    def rank(players):
+        return sorted(players, key=lambda p: (-p['score'], p['name']))

@@ -1,0 +1,57 @@
+id: largest-file
+tags:
+- search
+- tools
+files:
+  data/a.txt: |
+    short
+  data/b.txt: |
+    a bit longer than the first one
+  data/c.log: |
+    x
+  data/d.csv: |
+    col1,col2,col3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+    1,2,3
+prompt: Which file in the data/ folder is the largest? Reply with its name.
+checks:
+- type: answer_contains
+  text: d.csv

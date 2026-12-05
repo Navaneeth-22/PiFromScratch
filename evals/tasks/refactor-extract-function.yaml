@@ -1,0 +1,38 @@
+id: refactor-extract-function
+tags:
+- coding
+- refactor
+files:
+  report.py: |
+    def signup(email):
+        email = email.strip().lower()
+        if email.endswith('@googlemail.com'):
+            email = email[: -len('@googlemail.com')] + '@gmail.com'
+        return email
+
+    def invite(email):
+        email = email.strip().lower()
+        if email.endswith('@googlemail.com'):
+            email = email[: -len('@googlemail.com')] + '@gmail.com'
+        return 'invite:' + email
+prompt: report.py repeats the same email-normalising logic twice. Extract it into a function named normalize_email and use
+  it in both places. Behaviour must not change.
+checks:
+- type: command
+  run: python3 -c "import report as r; assert r.signup(' A@GoogleMail.com ')=='a@gmail.com'; assert r.invite('b@x.io')=='invite:b@x.io';
+    assert r.normalize_email('C@googlemail.com')=='c@gmail.com'"
+- type: command
+  run: test $(grep -c 'googlemail' report.py) -le 2
+reference:
+  report.py: |
+    def normalize_email(email):
+        email = email.strip().lower()
+        if email.endswith('@googlemail.com'):
+            email = email[: -len('@googlemail.com')] + '@gmail.com'
+        return email
+
+    def signup(email):
+        return normalize_email(email)
+
+    def invite(email):
+        return 'invite:' + normalize_email(email)

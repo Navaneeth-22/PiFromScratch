@@ -1,4 +1,4 @@
-"""Profile and clean messy customer data (lesson 48).
+"""Profile and clean messy customer data (lesson 77).
 
 The first file a customer sends you is an export from a system nobody fully
 understands: mixed date formats, "N/A" and "-" for missing, the same category
@@ -199,7 +199,7 @@ class ColumnProfile:
         if self.date_order in ("mixed", "ambiguous"):
             out.append(f"slashed dates are {self.date_order} (day-first vs month-first): confirm with the customer")
         if self.kind in ("email", "phone"):
-            out.append("personal data (PII): see lesson 49")
+            out.append("personal data (PII): see lesson 78")
         return out
 
 

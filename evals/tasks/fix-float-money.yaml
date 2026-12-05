@@ -1,0 +1,20 @@
+id: fix-float-money
+tags:
+- coding
+- debugging
+files:
+  billing.py: |
+    def total_price(prices):
+        return str(sum(float(p) for p in prices))
+prompt: total_price in billing.py returns 0.30000000000000004 for prices ['0.10', '0.20']. Prices are decimal strings. Make
+  it exact and return a string with two decimals.
+checks:
+- type: command
+  run: python3 -c "from billing import total_price; assert total_price(['0.10','0.20']) == '0.30'; assert total_price(['19.99','0.01'])
+    == '20.00'"
+reference:
+  billing.py: |
+    from decimal import Decimal
+
+    def total_price(prices):
+        return str(sum((Decimal(p) for p in prices), Decimal('0')).quantize(Decimal('0.01')))

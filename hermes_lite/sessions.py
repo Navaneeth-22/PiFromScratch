@@ -137,6 +137,10 @@ class SessionDB:
         query += " ORDER BY s.updated_at DESC LIMIT ?"
         return [dict(r) for r in self._conn.execute(query, params + (limit,)).fetchall()]
 
+    def count_messages(self, session_id: str) -> int:
+        """How many messages the session holds. Cheap freshness check for cached agents (lesson 24)."""
+        return self._conn.execute("SELECT COUNT(*) FROM messages WHERE session_id = ?", (session_id,)).fetchone()[0]
+
     def exists(self, session_id: str) -> bool:
         return self._conn.execute("SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone() is not None
 

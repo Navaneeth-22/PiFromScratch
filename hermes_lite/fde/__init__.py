@@ -1,4 +1,4 @@
-"""Part 9: forward deployed engineering (lessons 46-57).
+"""Part 14: forward deployed engineering (lessons 75-86).
 
 A forward deployed engineer (FDE) takes an AI platform into one customer's
 business and makes it work there: their data, their systems, their rules,

@@ -1,0 +1,38 @@
+id: add-type-hints
+tags:
+- coding
+- refactor
+files:
+  geometry.py: |
+    import math
+
+    def area(r):
+        return math.pi * r * r
+
+    def scale(points, k):
+        return [(x * k, y * k) for x, y in points]
+
+    def label(name, sides=3):
+        return f'{name}:{sides}'
+prompt: Add complete type hints (all parameters and return types) to every function in geometry.py without changing behaviour.
+checks:
+- type: command
+  run: |-
+    python3 -c "import inspect, geometry as g
+    for f in (g.area, g.scale, g.label):
+        s = inspect.signature(f)
+        assert s.return_annotation is not inspect.Signature.empty, f.__name__
+        assert all(p.annotation is not inspect.Parameter.empty for p in s.parameters.values()), f.__name__
+    assert g.label('tri') == 'tri:3' and g.scale([(1,2)],2)==[(2,4)]"
+reference:
+  geometry.py: |
+    import math
+
+    def area(r: float) -> float:
+        return math.pi * r * r
+
+    def scale(points: list[tuple[float, float]], k: float) -> list[tuple[float, float]]:
+        return [(x * k, y * k) for x, y in points]
+
+    def label(name: str, sides: int = 3) -> str:
+        return f'{name}:{sides}'

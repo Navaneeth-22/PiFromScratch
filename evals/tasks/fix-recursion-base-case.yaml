@@ -1,0 +1,29 @@
+id: fix-recursion-base-case
+tags:
+- coding
+- debugging
+files:
+  nested.py: |
+    def flatten(x):
+        out = []
+        for item in x:
+            if hasattr(item, '__iter__'):
+                out.extend(flatten(item))
+            else:
+                out.append(item)
+        return out
+prompt: flatten in nested.py hits RecursionError on some inputs and mishandles strings. It should flatten arbitrarily nested
+  lists and tuples, treating strings as atoms.
+checks:
+- type: command
+  run: python3 -c "from nested import flatten; assert flatten([1,[2,(3,[4])],'ab',[]])==[1,2,3,4,'ab']"
+reference:
+  nested.py: |
+    def flatten(x):
+        out = []
+        for item in x:
+            if isinstance(item, (list, tuple)):
+                out.extend(flatten(item))
+            else:
+                out.append(item)
+        return out
