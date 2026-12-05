@@ -71,7 +71,7 @@ uv run hermes-lite lab init ~/oss-lab                                           
 
 ## The course
 
-### Part 0: Prerequisites (optional, about 6 hours in total)
+### Part 0: Prerequisites and Python in depth (optional, about 12 hours in total)
 Short refreshers on the skills every lesson assumes, each with a practice file graded by automated checks
 (`uv run pytest prereqs/tests/test_p1_bash.py`). Skip any you already know. [How they work](docs/prereqs/README.md).
 
@@ -86,6 +86,13 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | P7 | [HTTP, APIs and async](docs/prereqs/p7-http-apis.md) | `prereqs/exercises/p7_http.py` |
 | P8 | [Maths and numpy for AI engineers](docs/prereqs/p8-math-numpy.md) | `prereqs/exercises/p8_math.py` |
 | P9 | [SQL in 40 minutes](docs/prereqs/p9-sql.md) | `prereqs/exercises/p9_sql.py` |
+| **Python in depth** | *interview-level Python, about 6 more hours* | |
+| P10 | [Iteration in depth: iterators, generators, send/close, yield from, async generators](docs/prereqs/p10-iteration.md) | `prereqs/exercises/p10_iteration.py` |
+| P11 | [Decorators, closures and functools in depth: async-aware decorators, tool schemas from hints](docs/prereqs/p11-decorators.md) | `prereqs/exercises/p11_decorators.py` |
+| P12 | [asyncio in depth: tasks, TaskGroup, cancellation, timeouts, queues, hedging](docs/prereqs/p12-asyncio.md) | `prereqs/exercises/p12_asyncio.py` |
+| P13 | [Concurrency and parallelism: threads, locks, processes, the GIL, contextvars](docs/prereqs/p13-concurrency.md) | `prereqs/exercises/p13_concurrency.py` |
+| P14 | [Type hints and data modelling: Protocol, TypedDict, Annotated, dataclasses, pydantic](docs/prereqs/p14-typing.md) | `prereqs/exercises/p14_typing.py` |
+| P15 | [Python internals, performance and interview classics](docs/prereqs/p15-internals.md) | `prereqs/exercises/p15_internals.py` |
 
 ### Part 1: Build the agent
 | # | Lesson | Code |

@@ -27,7 +27,7 @@ def test_exercises_are_not_already_solved():
     r = _run_checks("exercises")
     assert r.returncode != 0
     failed = int(re.search(r"(\d+) failed", r.stdout).group(1))
-    assert failed > 60, r.stdout[-2000:]
+    assert failed > 100, r.stdout[-2000:]
 
 
 def _python_names(path: Path) -> set[str]:
@@ -42,8 +42,8 @@ def _python_names(path: Path) -> set[str]:
 
 
 def test_exercises_match_solutions():
-    solutions = sorted((ROOT / "solutions").glob("p[0-9]_*"))
-    assert len(solutions) == 9
+    solutions = sorted((ROOT / "solutions").glob("p[0-9]*_*"))
+    assert len(solutions) == 15
     for sol in solutions:
         ex = ROOT / "exercises" / sol.name
         assert ex.exists(), ex

@@ -124,4 +124,5 @@ uv run pytest prereqs/tests/test_p9_sql.py -v
 - Always pass values as parameters: string-built SQL is an injection hole.
 - Group related writes in a transaction (`with conn:`).
 
-Next: [Lesson 00: Setup](../00-setup.md), now with everything it assumes.
+Next: [Lesson 00: Setup](../00-setup.md), now with everything it assumes. When you want Python at interview depth,
+continue with [P10: Iteration in depth](p10-iteration.md).
