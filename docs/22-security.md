@@ -505,4 +505,11 @@ environment this course runs in is itself an example: an isolated container with
 5. Run the attack test with `HERMES_SPOTLIGHT=0` against a real model a few times, then with it on.
    Do you see a difference? How many trials would you need to be confident (lesson 20)?
 
+## Capstone for Part 5
+
+You've finished Part 5. Now build it yourself: **[an eval and red-team harness that gates CI](capstones/05-eval-redteam-harness.md)**.
+Honest statistics, a calibrated judge, a prompt-injection attack suite, and CI that blocks only significant regressions.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Lesson 23: MCP](23-mcp.md)

@@ -165,4 +165,12 @@ Try to answer each question out loud before reading the answer.
 3. Pick any open-source agent framework, find its equivalent of `run_conversation`, and list which
    of the decisions in section 3 it makes the same way and which differently.
 
+## Capstone for Part 1
+
+You've finished Part 1. Now build it yourself: **[a PR review agent that learns your team's conventions](capstones/01-pr-review-agent.md)**.
+An agent written without frameworks, with tools that read beyond the diff, parallel subagents, and a
+learning loop that adapts to maintainer feedback, measured on a seeded-bug benchmark. Build it
+without opening the course code, using everything from lessons 3-11. Read
+[how the capstones work](capstones/README.md) and [how reviews and help work](capstones/REVIEWING.md) first.
+
 Next: [Lesson 13: LLM internals](13-llm-internals.md)

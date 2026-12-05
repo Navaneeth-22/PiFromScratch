@@ -98,6 +98,9 @@ body.nav-open .scrim, body.tutor-open .scrim { display: block; position: fixed; 
 .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-block; transform: translateY(1px); }
 .dot.done { background: var(--ok); border-color: var(--ok); }
 .nav-link.extra { grid-template-columns: 18px minmax(0, 1fr); }
+.nav-link.capstone .num { color: var(--gold); font-weight: 700; }
+.part-card .capstone-link { border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; }
+.part-card .capstone-link a { text-decoration: none; }
 
 /* page furniture */
 .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -421,6 +424,8 @@ function routeForPath(path) {
   if (m && COURSE.lessons[m[1]]) return "lesson-" + m[1];
   m = path.match(/^docs\/prereqs\/(p\d)-[a-z0-9-]+\.md$/);
   if (m && COURSE.lessons[m[1].toUpperCase()]) return "lesson-" + m[1].toUpperCase();
+  m = path.match(/^docs\/(capstones\/[A-Za-z0-9-]+\.md)$/);
+  if (m) { const extra = COURSE.extras.find(x => x.file === m[1]); if (extra) return extra.id; }
   m = path.match(/^docs\/(interview\/[a-z-]+\.md|interview\/README\.md|prereqs\/README\.md|claude-project\.md)$/i);
   if (m) {
     const file = m[1] === "claude-project.md" ? "guides/claude-project.md" : m[1];
@@ -489,6 +494,7 @@ const allLessonIds = () => COURSE.parts.flatMap(p => p.lessons);
 const coreLessonIds = () => COURSE.parts.filter(p => !p.optional).flatMap(p => p.lessons);
 const isPrereq = id => /^P\d$/.test(id);
 function partOf(id) { return COURSE.parts.find(p => p.lessons.includes(id)); }
+const capstoneOf = part => part && part.capstone ? COURSE.extras.find(x => x.id === part.capstone) : null;
 
 function renderNav() {
   const nav = $("#nav"); nav.innerHTML = "";
@@ -506,11 +512,15 @@ function renderNav() {
         h("span", {class: "dot" + (progress.data.done[id] ? " done" : ""), title: progress.data.done[id] ? "Completed" : "Not completed"}),
         h("span", {class: "num", text: id}), h("span", {text: L.title})));
     }
+    const cap = capstoneOf(part);
+    if (cap) nav.append(h("a", {class: "nav-link capstone", href: "#" + cap.id, "data-route": cap.id},
+      h("span", {class: "dot" + (progress.data.done[cap.id] ? " done" : ""), title: progress.data.done[cap.id] ? "Passed" : "Not passed yet"}),
+      h("span", {class: "num", text: "C" + part.id}), h("span", {text: "Capstone: " + cap.title})));
   }
   const groups = [...new Set(COURSE.extras.map(x => x.group))];
   for (const g of groups) {
     nav.append(h("div", {class: "nav-group"}, h("span", {text: g})));
-    for (const x of COURSE.extras.filter(e => e.group === g))
+    for (const x of COURSE.extras.filter(e => e.group === g && !e.part))
       nav.append(h("a", {class: "nav-link extra", href: "#" + x.id, "data-route": x.id}, h("span", {class: "dot"}), h("span", {text: x.title})));
   }
   markCurrent();
@@ -582,7 +592,9 @@ function renderHome() {
       h("p", {class: "small muted", style: "margin:0", text: part.why}),
       h("div", {class: "bar"}, h("span", {style: `width:${(pd / part.lessons.length) * 100}%`})),
       h("ol", {}, part.lessons.map(id => h("li", {}, h("a", {href: "#lesson-" + id},
-        h("span", {class: "dot" + (progress.data.done[id] ? " done" : "")}), h("span", {class: "num small muted", text: id}), h("span", {text: COURSE.lessons[id].title})))))));
+        h("span", {class: "dot" + (progress.data.done[id] ? " done" : "")}), h("span", {class: "num small muted", text: id}), h("span", {text: COURSE.lessons[id].title}))))),
+      capstoneOf(part) ? h("div", {class: "capstone-link"}, h("a", {href: "#" + part.capstone},
+        h("strong", {text: `Capstone ${part.id}${progress.data.done[part.capstone] ? " ✓" : ""}: `}), h("span", {text: capstoneOf(part).title}))) : null));
   }
   page.append(h("div", {}, h("h2", {class: "section-title", text: "The course"}), parts));
 
@@ -604,10 +616,28 @@ async function renderExtra(extra) {
   window.scrollTo(0, 0);
   try {
     const text = await fetchDoc(extra.file);
-    const base = extra.file.startsWith("interview/") ? "docs/interview/" : extra.file.startsWith("prereqs/") ? "docs/prereqs/" : "docs/";
+    const base = extra.file.startsWith("interview/") ? "docs/interview/" : extra.file.startsWith("prereqs/") ? "docs/prereqs/" : extra.file.startsWith("capstones/") ? "docs/capstones/" : "docs/";
     const body = h("article", {class: "prose", html: md(text, docLinker(base))});
     enhanceCode(body);
-    page.replaceChildren(h("div", {class: "lesson-head"}, h("span", {class: "eyebrow", text: extra.group})), body);
+    if (!extra.part) { page.replaceChildren(h("div", {class: "lesson-head"}, h("span", {class: "eyebrow", text: extra.group})), body); return; }
+    const part = COURSE.parts.find(p => p.id === extra.part), nextPart = COURSE.parts.find(p => p.id === extra.part + 1);
+    const doneBtn = h("button", {type: "button"});
+    const syncDone = () => { doneBtn.textContent = progress.data.done[extra.id] ? "✓ Passed" : "Mark capstone passed"; doneBtn.className = "btn" + (progress.data.done[extra.id] ? " done" : ""); };
+    syncDone();
+    doneBtn.addEventListener("click", () => { progress.data.done[extra.id] = !progress.data.done[extra.id]; progress.save(); syncDone(); });
+    page.replaceChildren(
+      h("div", {class: "lesson-head"},
+        h("span", {class: "eyebrow", text: `Part ${part.id} · ${part.name} · Capstone`}),
+        h("div", {class: "row"},
+          h("button", {class: "btn primary", type: "button", onclick: () => openTutor(), text: "Ask the tutor about this capstone"}),
+          h("a", {class: "btn", href: "#capstones-reviews", text: "How reviews and help work"}),
+          doneBtn)),
+      body,
+      h("nav", {class: "row", style: "justify-content:space-between", "aria-label": "Capstone navigation"},
+        h("a", {class: "btn", href: "#lesson-" + part.lessons[part.lessons.length - 1], text: `← Part ${part.id} lessons`}),
+        nextPart ? h("a", {class: "btn primary", href: "#lesson-" + nextPart.lessons[0], text: `Part ${nextPart.id}: ${nextPart.name} →`})
+          : h("a", {class: "btn primary", href: "#interview-plan", text: "Interview prep →"})));
+    enhanceCode(page);
   } catch {
     page.replaceChildren(h("p", {text: "This page couldn't be loaded. Check your connection and reload."}));
   }
@@ -639,7 +669,8 @@ async function renderLesson(id) {
   page.append(renderQuiz(id));
   page.append(h("nav", {class: "row", style: "justify-content:space-between", "aria-label": "Lesson navigation"},
     prev ? h("a", {class: "btn", href: "#lesson-" + prev, text: `← ${prev} ${COURSE.lessons[prev].title}`}) : h("span"),
-    next ? h("a", {class: "btn primary", href: "#lesson-" + next, text: `${next} ${COURSE.lessons[next].title} →`}) : h("a", {class: "btn primary", href: "#interview-plan", text: "Interview prep →"})));
+    (!next || partOf(next) !== part) && capstoneOf(part) ? h("a", {class: "btn primary", href: "#" + part.capstone, text: `Capstone ${part.id}: ${capstoneOf(part).title} →`})
+      : next ? h("a", {class: "btn primary", href: "#lesson-" + next, text: `${next} ${COURSE.lessons[next].title} →`}) : h("a", {class: "btn primary", href: "#interview-plan", text: "Interview prep →"})));
   $("#main").replaceChildren(page);
   window.scrollTo(0, 0);
   try {
@@ -1209,6 +1240,11 @@ const QUICK = {
     ["Walk through the code", "Walk me through the code this lesson builds, step by step, naming the files and functions."], ["Quiz me", "Quiz me on this lesson. Ask one question at a time, wait for my answer, then grade it."],
     ["Interview angle", "How would an interviewer ask about this lesson's topic? Give me 3 questions and what a strong answer covers."], ["Review my exercise", "Here's my answer to exercise N of this lesson:\n\n"]],
   extra: [["Summarise", "Summarise the key points of this page."], ["Quiz me", "Quiz me using this page. Ask one question at a time, wait for my answer, then grade it."], ["Mock interview", "Run a short mock interview based on this page. One question at a time; push back on vague answers."]],
+  capstone: [["Explain the spec", "Explain what this capstone asks me to build, milestone by milestone, and what the hardest parts will be. Don't design it for me."],
+    ["Plan my build", "Help me plan this capstone: an order for the milestones and what to prototype first. Ask me about my available time first."],
+    ["I'm stuck", "I'm stuck on this capstone.\nMilestone: \nWhat I'm trying to do: \nWhat I expected / what happened (paste the error or output): \nWhat I've tried: \nRelevant code:\n\n"],
+    ["Check my design", "Here's my DESIGN.md draft for this capstone. Give me a design check-in (at most five points):\n\n"],
+    ["Mock interview", "Run a mock interview about this capstone as if I'd built it: one question at a time from the spec's review questions, push back on vague answers, then grade me."]],
   home: [["Plan my study", "I can study about 10 hours a week. Make me a study plan for this course with weekly goals."], ["Where should I start?", "I know Python but I'm new to LLMs. Where should I start, and what can I skim?"], ["What will I learn?", "Give me an overview of what this course teaches and why each part matters for AI engineering jobs."]],
 };
 
@@ -1218,7 +1254,7 @@ function setTutorContext(ctx) {
   $("#tutorCtx").textContent = ctx.kind === "lesson" ? `Reading: lesson ${ctx.id} · ${COURSE.lessons[ctx.id].title}` : ctx.kind === "extra" ? `Reading: ${ctx.extra.title}` : "Reading: course overview";
   $("#ask").placeholder = ctx.kind === "home" ? "Ask about the course or your study plan…" : "Ask anything about this page…";
   const q = $("#quick"); q.replaceChildren();
-  for (const [label, prompt] of QUICK[ctx.kind]) q.append(h("button", {type: "button", text: label, onclick: () => {
+  for (const [label, prompt] of QUICK[ctx.kind === "extra" && ctx.extra.part ? "capstone" : ctx.kind]) q.append(h("button", {type: "button", text: label, onclick: () => {
     if (prompt.endsWith("\n\n")) { const a = $("#ask"); a.value = prompt; a.focus(); a.setSelectionRange(a.value.length, a.value.length); } else ask(prompt);
   }}));
   renderChat();
@@ -1280,7 +1316,13 @@ How to teach:
 - When explaining a concept, end with one short question that checks understanding.
 - When asked to quiz: ask exactly one question, then stop and wait. When they answer, grade honestly (what's right, what's missing, the precise answer), then offer the next question.
 - When reviewing an exercise answer: say what's correct, what's wrong or missing, and one concrete next step. Give hints before full solutions unless asked.
-- Use Markdown: short paragraphs, bullet lists, short code blocks. No tables wider than 4 columns.`;
+- Use Markdown: short paragraphs, bullet lists, short code blocks. No tables wider than 4 columns.${tutorCtx.kind === "extra" && tutorCtx.extra.group === "Capstones" ? `
+
+This is a capstone: the student builds it themselves, in their own repository, with no starter code, to prove they can. The page text is the spec or the review process. Rules:
+- Never write their project code. When they're stuck, diagnose first (ask for the error, output or code if they didn't give it), then give the smallest hint that unblocks them, climbing this ladder only as needed: (1) a question that points at the right place, (2) the concept they're missing and which lesson covers it, (3) the approach in prose or pseudocode, (4) a worked example on a different, smaller problem. Write code for their project only if they explicitly say "show me", or for environment, tooling and library-setup problems.
+- Design check-ins: at most five points, ordered by how costly they'd be to discover later. Don't redesign it for them.
+- Reviewing pasted code: correctness first, then failure handling, tests, design. Cite the line. Point the direction of a fix, don't write it.
+- A full review (running their code, reproducing their numbers, scoring the rubric) needs a Claude Code session on the course repository, which can clone their capstone repository. Say so when they ask for a full review here, and tell them to say, for example: "Review my capstone N submission: <repo link>, commit <sha>".` : ""}`;
   const history = turns.slice(-14);
   if (history[0]?.role !== "user") history.shift();
   controller = new AbortController();

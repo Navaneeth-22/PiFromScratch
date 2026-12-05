@@ -248,4 +248,11 @@ whether they clicked a citation. They're noisy but come from real usage.
 5. Write a faithfulness judge for one answer: split it into claims and ask an LLM whether each is
    supported by the passages (preview of lesson 21).
 
+## Capstone for Part 4
+
+You've finished Part 4. Now build it yourself: **[a financial filings analyst, measured on FinanceBench](capstones/04-filings-rag.md)**.
+RAG over SEC filings with tables, metadata filters, reranking and cited answers, scored on a public benchmark with ablations.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Lesson 20: Evaluating agents](20-agent-evals.md)

@@ -285,4 +285,11 @@ keep moving; know the problem it solves rather than the details of any one versi
    responses. Test it against a small FastAPI server that implements `initialize`, `tools/list` and
    `tools/call`.
 
+## Capstone for Part 10
+
+You've finished Part 10. Now build it yourself: **[a sandboxed browser agent, or GRPO from scratch](capstones/10-frontier-agent-or-rl.md)**.
+Choose a track: a browser agent that is sandboxed, benchmarked, attacked and served over remote MCP; or your own GRPO implementation post-training a small model.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Interview preparation](interview/README.md)

@@ -295,4 +295,11 @@ stateless servers, queued tasks, graceful shutdown; a cost spike → budgets and
 5. **Present this design in 15 minutes** to a friend, or to the tutor on the course website, and have them
    interrupt with "what happens when ... fails?".
 
+## Capstone for Part 8
+
+You've finished Part 8. Now build it yourself: **[a durable, fair, load-tested agent job platform](capstones/08-agent-job-platform.md)**.
+Durable jobs with checkpoints, fair scheduling between tenants, backpressure, a capacity model written before the load test, and chaos tests that kill workers.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Lesson 46: Workflow patterns](46-workflow-patterns.md)

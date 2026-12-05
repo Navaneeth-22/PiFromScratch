@@ -1,20 +1,33 @@
 {
   "repo": "https://github.com/Navaneeth-22/PiFromScratch",
-  "branch": "claude/nifty-lovelace-m0bb1a",
+  "branch": "ccr-ded3ce80-l7xszi",
   "parts": [
     {"id": 0, "name": "Prerequisites", "optional": true, "why": "Quick refreshers on the terminal, git, Python, HTTP, numpy and SQL, each with auto-graded practice. Skip what you know.", "lessons": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"]},
-    {"id": 1, "name": "Build the agent", "why": "The core of every agent: a model in a loop with tools, memory and skills.", "lessons": ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]},
-    {"id": 2, "name": "How LLMs work", "why": "Tokens, attention, KV cache and sampling explain cost, latency and failure modes.", "lessons": ["13"]},
-    {"id": 3, "name": "Production engineering", "why": "What it takes to run an LLM feature for real users.", "lessons": ["14", "15", "16"]},
-    {"id": 4, "name": "Retrieval (RAG)", "why": "The most common AI engineering system and system-design question.", "lessons": ["17", "18", "19"]},
-    {"id": 5, "name": "Quality and safety", "why": "Evals and security separate senior candidates from the rest.", "lessons": ["20", "21", "22"]},
-    {"id": 6, "name": "Platform", "why": "MCP, serving, fine-tuning and cost: breadth across the stack.", "lessons": ["23", "24", "25", "26", "27"]},
-    {"id": 7, "name": "Open source", "why": "Work inside other people's codebases, to their standards.", "lessons": ["28", "29", "30", "31", "32", "33", "34", "35"]},
-    {"id": 8, "name": "Scaling", "why": "From one user to millions: capacity, concurrency, fairness, queues, inference and load.", "lessons": ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"]},
-    {"id": 9, "name": "AI engineering on the job", "why": "What job descriptions ask for beyond the agent: workflows, multi-agent, prompts, guardrails, SQL, multimodal, LLMOps and ML basics.", "lessons": ["46", "47", "48", "49", "50", "51", "52", "53", "54"]},
-    {"id": 10, "name": "Frontier engineering", "why": "Context engineering, reasoning models, computer use, sandboxing, RL post-training, red-teaming and provider APIs: what 2026 roles ask about.", "lessons": ["55", "56", "57", "58", "59", "60", "61"]}
+    {"id": 1, "name": "Build the agent", "why": "The core of every agent: a model in a loop with tools, memory and skills.", "lessons": ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"], "capstone": "capstone-1"},
+    {"id": 2, "name": "How LLMs work", "why": "Tokens, attention, KV cache and sampling explain cost, latency and failure modes.", "lessons": ["13"], "capstone": "capstone-2"},
+    {"id": 3, "name": "Production engineering", "why": "What it takes to run an LLM feature for real users.", "lessons": ["14", "15", "16"], "capstone": "capstone-3"},
+    {"id": 4, "name": "Retrieval (RAG)", "why": "The most common AI engineering system and system-design question.", "lessons": ["17", "18", "19"], "capstone": "capstone-4"},
+    {"id": 5, "name": "Quality and safety", "why": "Evals and security separate senior candidates from the rest.", "lessons": ["20", "21", "22"], "capstone": "capstone-5"},
+    {"id": 6, "name": "Platform", "why": "MCP, serving, fine-tuning and cost: breadth across the stack.", "lessons": ["23", "24", "25", "26", "27"], "capstone": "capstone-6"},
+    {"id": 7, "name": "Open source", "why": "Work inside other people's codebases, to their standards.", "lessons": ["28", "29", "30", "31", "32", "33", "34", "35"], "capstone": "capstone-7"},
+    {"id": 8, "name": "Scaling", "why": "From one user to millions: capacity, concurrency, fairness, queues, inference and load.", "lessons": ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"], "capstone": "capstone-8"},
+    {"id": 9, "name": "AI engineering on the job", "why": "What job descriptions ask for beyond the agent: workflows, multi-agent, prompts, guardrails, SQL, multimodal, LLMOps and ML basics.", "lessons": ["46", "47", "48", "49", "50", "51", "52", "53", "54"], "capstone": "capstone-9"},
+    {"id": 10, "name": "Frontier engineering", "why": "Context engineering, reasoning models, computer use, sandboxing, RL post-training, red-teaming and provider APIs: what 2026 roles ask about.", "lessons": ["55", "56", "57", "58", "59", "60", "61"], "capstone": "capstone-10"}
   ],
   "extras": [
+    {"id": "capstones", "file": "capstones/README.md", "title": "How capstones work", "group": "Capstones"},
+    {"id": "capstones-reviews", "file": "capstones/REVIEWING.md", "title": "Reviews and help when stuck", "group": "Capstones"},
+    {"id": "capstones-submission", "file": "capstones/SUBMISSION.md", "title": "Submission template", "group": "Capstones"},
+    {"id": "capstone-1", "file": "capstones/01-pr-review-agent.md", "title": "PR review agent that learns your conventions", "group": "Capstones", "part": 1},
+    {"id": "capstone-2", "file": "capstones/02-inference-engine.md", "title": "GPT-2 inference engine from scratch", "group": "Capstones", "part": 2},
+    {"id": "capstone-3", "file": "capstones/03-llm-gateway.md", "title": "LLM gateway: reliable, observable", "group": "Capstones", "part": 3},
+    {"id": "capstone-4", "file": "capstones/04-filings-rag.md", "title": "Financial filings analyst (FinanceBench)", "group": "Capstones", "part": 4},
+    {"id": "capstone-5", "file": "capstones/05-eval-redteam-harness.md", "title": "Eval and red-team harness for CI", "group": "Capstones", "part": 5},
+    {"id": "capstone-6", "file": "capstones/06-distill-serve-route.md", "title": "Distil, serve and route a small model", "group": "Capstones", "part": 6},
+    {"id": "capstone-7", "file": "capstones/07-open-source-prs.md", "title": "Three merged PRs in real projects", "group": "Capstones", "part": 7},
+    {"id": "capstone-8", "file": "capstones/08-agent-job-platform.md", "title": "Durable, fair agent job platform", "group": "Capstones", "part": 8},
+    {"id": "capstone-9", "file": "capstones/09-document-intake.md", "title": "Document intake with a data flywheel", "group": "Capstones", "part": 9},
+    {"id": "capstone-10", "file": "capstones/10-frontier-agent-or-rl.md", "title": "Browser agent or GRPO from scratch", "group": "Capstones", "part": 10},
     {"id": "interview-plan", "file": "interview/README.md", "title": "Interview prep: plan", "group": "Interview prep"},
     {"id": "interview-questions", "file": "interview/questions.md", "title": "Question bank (~168 Q&A)", "group": "Interview prep"},
     {"id": "interview-design", "file": "interview/system-design.md", "title": "System design", "group": "Interview prep"},
@@ -169,9 +182,9 @@
         {"q": "Main risk of a semantic cache?", "o": ["Too slow", "Returning one question's answer for a different but similar question, or across tenants", "It needs an embedding call on every request, which costs more than the LLM calls it saves", "Breaks streaming"], "a": 1, "why": "Scope by tenant, model and prompt version; tune the threshold."},
         {"q": "A cascade's quality depends mostly on:", "o": ["How cheap the first model is, since most traffic never reaches the expensive one", "Latency", "The cache", "The acceptance check that decides whether to escalate"], "a": 3, "why": "A weak check returns cheap, wrong answers."}
       ]},
-    "27": {"slug": "27-capstone", "title": "Capstone projects", "summary": "Extend the system yourself, measure it, and write it up: that's the portfolio.", "labs": [], "quiz": [
+    "27": {"slug": "27-capstone", "title": "Extension projects", "summary": "Smaller projects that extend the course's own codebase, for practice between the capstones.", "labs": [], "quiz": [
         {"q": "What turns this course into a portfolio?", "o": ["Finishing all lessons", "Finishing every lesson and exercise, since the completion record shows breadth", "Your own extensions, with tests, measurements and a write-up of what didn't work", "Certificates"], "a": 2, "why": "Interviewers ask about your decisions and results."},
-        {"q": "Which capstone gives you real retrieval numbers to quote?", "o": ["Real-embedding retrieval study", "Messaging gateway, which logs every retrieval it performs", "Voice UI", "Cron scheduler"], "a": 0, "why": "Swap in a real embedding model and measure."}
+        {"q": "Which extension project gives you real retrieval numbers to quote?", "o": ["Real-embedding retrieval study", "Messaging gateway, which logs every retrieval it performs", "Voice UI", "Cron scheduler"], "a": 0, "why": "Swap in a real embedding model and measure."}
       ]},
     "28": {"slug": "28-how-open-source-works", "title": "How open source works", "summary": "Roles, governance, licences, CLA/DCO, the files that state the rules, and AI-assistance policies.", "labs": [], "quiz": [
         {"q": "The scarcest resource in most open-source projects is:", "o": ["Maintainer time", "CI minutes", "Contributors", "Contributors with time to fix issues"], "a": 0, "why": "Every practice is about making 'yes' cheap to say."},

@@ -1,4 +1,11 @@
-# Lesson 27: Capstone projects
+# Lesson 27: Extension projects for the course codebase
+
+> **Looking for the capstones?** Parts 1-10 each end with a capstone you build *from an empty
+> repository*, with no starter code, and submit for review: see [the capstones guide](capstones/README.md).
+> This part's is [distil a frontier model into a small one, serve it, route between them](capstones/06-distill-serve-route.md),
+> at the end of this lesson. The projects below are different: smaller extensions of the *course's
+> own* codebase, good practice between capstones. You can ask for a review of these too, the same way
+> ([how reviews and help work](capstones/REVIEWING.md)).
 
 Following lessons is learning. Extending the system on your own, measuring what you built, and
 explaining the trade-offs is what you'll talk about in interviews. An interviewer who hears "I
@@ -295,5 +302,12 @@ would you monitor?" (lesson 16), "how do you know it's better?" (lesson 20).
 1. Pick a project and write its design note before writing any code. Include how you'll measure it.
 2. Write down the baseline numbers for your chosen project using the existing tools.
 3. After finishing, practise the five-step interview story out loud in under three minutes.
+
+## Capstone for Part 6
+
+You've finished Part 6. Now build it yourself: **[distil a frontier model into a small one, serve it, route between them](capstones/06-distill-serve-route.md)**.
+Fine-tune a small model for text-to-SQL, serve it behind an MCP server, and build a cascade that keeps most of the frontier accuracy at a fraction of the cost.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
 
 Next: [Part 7: How open source works](28-how-open-source-works.md)

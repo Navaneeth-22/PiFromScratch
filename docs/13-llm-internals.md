@@ -411,4 +411,11 @@ number.
 5. Change the latency model's `decode_tps` from 80 to 300 (a fast provider) and re-run the single
    request. Which term dominates now?
 
+## Capstone for Part 2
+
+You've finished Part 2. Now build it yourself: **[a GPT-2 inference engine from scratch](capstones/02-inference-engine.md)**.
+Load OpenAI's real GPT-2 weights into your own implementation, match Hugging Face's logits, then make it fast with a KV cache, batching and speculative decoding.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Lesson 14: Structured outputs](14-structured-outputs.md)

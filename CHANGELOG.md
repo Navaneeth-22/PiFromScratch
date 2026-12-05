@@ -5,7 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Added
+- Capstones: one per part (1-10), built by the student from an empty repository and reviewed. Specs in
+  `docs/capstones/` (PR review agent, GPT-2 inference engine, LLM gateway, FinanceBench RAG, eval and red-team
+  harness, distil-serve-route, merged open-source PRs, agent job platform, document intake with a data flywheel,
+  and a browser-agent or GRPO track), each with milestones and "done when" checks, a required measurement,
+  stretch goals, review questions and a resume bullet. `REVIEWING.md` defines design check-ins, the hint ladder
+  for getting unstuck, full reviews with a scored rubric and interview drill, and the report format;
+  `SUBMISSION.md` is the template. `progress/` records reviews; `CLAUDE.md` tells Claude sessions to follow the
+  process. The website shows each capstone at the end of its part, with a tutor that gives hints, not solutions.
+
 ### Changed
+- Lesson 27 is now "Extension projects": smaller projects on the course codebase, distinct from the capstones.
 - Every result quoted from lesson 13 on is labelled with where it came from (measured, synthetic, simulated, toy
   model, analytical, illustrative, worked, reference), and simulated figures repeated in prose, key takeaways,
   interview answers and quiz explanations say so. `devtools/lesson_check.py` enforces it, and checks the numbers in

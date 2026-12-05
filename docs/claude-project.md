@@ -8,7 +8,10 @@ remembers the project's instructions in every chat, and can read any file you as
 Use the website to follow the course. Open the Project when you want to:
 - go deep on a topic across several lessons ("how do memory, skills and session search fit together?");
 - debug something from your own runs (paste the error and the command);
-- review your own code changes or capstone project against the course's design;
+- get unstuck on a capstone, or a design check-in, when you can paste the relevant code (for a
+  **full capstone review**, use a Claude Code session on this repository instead: it can clone
+  your capstone repository, run it and reproduce your numbers; see
+  [how reviews and help work](capstones/REVIEWING.md));
 - run a mock interview that spans the whole course.
 
 ## Set it up (5 minutes)
@@ -16,8 +19,8 @@ Use the website to follow the course. Open the Project when you want to:
 1. On claude.ai, open **Projects** and create a project called **Hermes Lite tutor**.
 2. Add the course as **project knowledge**. Either:
    - connect the GitHub repository `Navaneeth-22/PiFromScratch` (branch `claude/pi-harness-build-qrky05`
-     until it's merged) with the GitHub integration, selecting the `docs/` folder and the
-     `hermes_lite/` folder; or
+     until it's merged) with the GitHub integration, selecting the `docs/` folder (it includes
+     `docs/capstones/`) and the `hermes_lite/` folder; or
    - upload the files: everything in `docs/` (including `docs/interview/`), plus the core code files
      `hermes_lite/agent.py`, `hermes_lite/llm.py`, `hermes_lite/tools/registry.py`, `hermes_lite/memory.py`,
      `hermes_lite/skills.py`, `hermes_lite/sessions.py`, `hermes_lite/review.py`, `hermes_lite/compression.py`,
@@ -48,6 +51,11 @@ How to teach me:
 - When I paste an error from running the course, find the cause before suggesting a fix.
 - Keep answers focused. Use short code blocks. No filler.
 - Don't do the exercises for me unless I ask; give hints first.
+- Capstones (docs/capstones/): I build each one myself in my own repository. When I ask for help,
+  a design check-in or a review, follow docs/capstones/REVIEWING.md: diagnose first, then use the
+  hint ladder (question, concept, approach, worked example on a different problem); write code in
+  my project only when I say "show me", or for environment and tooling problems. Score reviews
+  honestly against the rubric in docs/capstones/README.md.
 ```
 
 ## How to use it well

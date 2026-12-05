@@ -259,4 +259,11 @@ successful traces and 100% of traces with errors).
 5. Add tail sampling to `JSONLExporter`: buffer a trace's spans and write them only if the trace had
    an error or a 1-in-10 random draw succeeds. Why must the decision wait until the root span ends?
 
+## Capstone for Part 3
+
+You've finished Part 3. Now build it yourself: **[an LLM gateway: reliable, observable, OpenAI-compatible](capstones/03-llm-gateway.md)**.
+Retries, circuit breakers, fallbacks, rate limits, structured-output repair and tracing in one service, proved with a chaos experiment.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Lesson 17: RAG foundations](17-rag-foundations.md)

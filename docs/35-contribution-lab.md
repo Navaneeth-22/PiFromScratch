@@ -288,4 +288,11 @@ worked in an unfamiliar codebase") and your reflection tool.
 5. Reproduce the weak-test mistake from the worked session on issue #1: write a `slugify` test that passes on
    main, watch the bot reject it, then fix the test.
 
+## Capstone for Part 7
+
+You've finished Part 7. Now do it for real: **[three merged pull requests in real projects](capstones/07-open-source-prs.md)**.
+A warm-up, a bug fix with a regression test, and a substantial change. Ask for a pre-review before
+you open each one ([how reviews and help work](capstones/REVIEWING.md)), then the maintainers
+have the final say.
+
 Next: [Lesson 36: Capacity planning: the arithmetic of scale](36-capacity-planning.md)

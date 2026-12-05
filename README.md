@@ -2,7 +2,8 @@
 
 **Build a self-improving AI agent from scratch in Python, take it to production depth, then learn
 to contribute to real open-source projects like Hermes Agent, and to scale AI systems to millions
-of users. 9 quick prerequisite modules, 62 lessons and interview prep.**
+of users. 9 quick prerequisite modules, 62 lessons, 10 capstone projects you build yourself, and
+interview prep.**
 
 Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
@@ -102,11 +103,13 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 10 | [Context compression](docs/10-compression.md) | `compression.py` |
 | 11 | [Subagents](docs/11-subagents.md) | `tools/delegate_tool.py` |
 | 12 | [Recap and roadmap](docs/12-next-steps.md) | |
+| C1 | [**Capstone:** a PR review agent that learns your team's conventions](docs/capstones/01-pr-review-agent.md) | your repo |
 
 ### Part 2: How LLMs work
 | # | Lesson | Code |
 |---|---|---|
 | 13 | [LLM internals: BPE, attention, KV cache, sampling, cost math](docs/13-llm-internals.md) | `internals/` |
+| C2 | [**Capstone:** a GPT-2 inference engine from scratch](docs/capstones/02-inference-engine.md) | your repo |
 
 ### Part 3: Production engineering
 | # | Lesson | Code |
@@ -114,6 +117,7 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 14 | [Structured outputs: validate and repair](docs/14-structured-outputs.md) | `structured.py` |
 | 15 | [Resilience: backoff, circuit breakers, rate limits, fallbacks](docs/15-resilience.md) | `resilience.py` |
 | 16 | [Observability: tracing an agent](docs/16-observability.md) | `tracing.py` |
+| C3 | [**Capstone:** an LLM gateway: reliable, observable, OpenAI-compatible](docs/capstones/03-llm-gateway.md) | your repo |
 
 ### Part 4: Retrieval
 | # | Lesson | Code |
@@ -121,6 +125,7 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 17 | [RAG foundations: chunking, embeddings, vector search](docs/17-rag-foundations.md) | `rag/chunking.py`, `rag/embeddings.py`, `rag/knowledge.py` |
 | 18 | [Hybrid search, HNSW from scratch, reranking, query rewriting](docs/18-advanced-retrieval.md) | `rag/hnsw.py`, `rag/rerank.py` |
 | 19 | [Evaluating RAG](docs/19-rag-evaluation.md) | `rag/metrics.py`, `rag/bench.py` |
+| C4 | [**Capstone:** a financial filings analyst, measured on FinanceBench](docs/capstones/04-filings-rag.md) | your repo |
 
 ### Part 5: Quality and safety
 | # | Lesson | Code |
@@ -128,6 +133,7 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 20 | [Agent evals: pass@k, pass^k, bootstrap, graders](docs/20-agent-evals.md) | `evals/runner.py`, `evals/stats.py`, `evals/tasks/` |
 | 21 | [LLM-as-judge and calibration](docs/21-llm-as-judge.md) | `evals/judge.py` |
 | 22 | [Security: prompt injection, permissions, secrets](docs/22-security.md) | `security.py` |
+| C5 | [**Capstone:** an eval and red-team harness that gates CI](docs/capstones/05-eval-redteam-harness.md) | your repo |
 
 ### Part 6: Platform
 | # | Lesson | Code |
@@ -136,7 +142,8 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 24 | [Serving: HTTP, SSE, concurrency](docs/24-serving.md) | `server.py` |
 | 25 | [Fine-tuning: when, LoRA, training data](docs/25-fine-tuning.md) | `trajectories.py`, `internals/lora.py` |
 | 26 | [Cost and latency: caching, routing, cascades](docs/26-cost-routing-caching.md) | `routing.py` |
-| 27 | [Capstone projects](docs/27-capstone.md) | yours |
+| 27 | [Extension projects for the course codebase](docs/27-capstone.md) | yours |
+| C6 | [**Capstone:** distil a frontier model into a small one, serve it, route between them](docs/capstones/06-distill-serve-route.md) | your repo |
 
 ### Part 7: Open source contribution
 | # | Lesson | Code |
@@ -149,6 +156,7 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 33 | [The pull request lifecycle](docs/33-pull-request-lifecycle.md) | |
 | 34 | [Contributing to Hermes Agent](docs/34-contributing-to-hermes.md) | |
 | 35 | [The contribution lab + 30 days to your first merged PRs](docs/35-contribution-lab.md) | `devtools/oss_lab.py` |
+| C7 | [**Capstone:** three merged pull requests in real projects](docs/capstones/07-open-source-prs.md) | upstream |
 
 ### Part 8: Scaling AI systems
 | # | Lesson | Code |
@@ -163,6 +171,7 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 43 | [SLOs, load testing and finding the limit](docs/43-slos-load-testing.md) | `scaling/loadtest.py`, `hermes-lite loadtest` |
 | 44 | [Scaling laws and test-time compute](docs/44-scaling-laws-test-time-compute.md) | `internals/scaling_laws.py` |
 | 45 | [Case study: Hermes Lite for a million users](docs/45-case-study-scaling.md) | all of the above |
+| C8 | [**Capstone:** a durable, fair, load-tested agent job platform](docs/capstones/08-agent-job-platform.md) | your repo |
 
 ### Part 9: AI engineering on the job
 | # | Lesson | Code |
@@ -176,6 +185,7 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 52 | [LLMOps: experiments, feedback, data flywheel, drift](docs/52-llmops.md) | `experiments.py` |
 | 53 | [ML fundamentals for AI engineers](docs/53-ml-fundamentals.md) | `internals/ml_basics.py` |
 | 54 | [The AI engineering landscape and job-skills map](docs/54-ai-engineering-landscape.md) | none |
+| C9 | [**Capstone:** document intake with human review and a data flywheel](docs/capstones/09-document-intake.md) | your repo |
 
 ### Part 10: Frontier engineering
 | # | Lesson | Code |
@@ -187,9 +197,19 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 59 | [RL post-training and GRPO](docs/59-rl-post-training.md) | `internals/grpo.py` |
 | 60 | [Red-teaming and the failure-to-regression loop](docs/60-red-teaming.md) | `evals/redteam.py`, `evals/from_traces.py` |
 | 61 | [Provider APIs, agent SDKs and remote MCP](docs/61-provider-apis-and-sdks.md) | `providers.py` |
+| C10 | [**Capstone:** a sandboxed browser agent, or GRPO from scratch (choose a track)](docs/capstones/10-frontier-agent-or-rl.md) | your repo |
 
 Lesson 41 also gained prefix caching, chunked prefill and speculative decoding (`scaling/inference_opt.py`) and
 MoE, MLA and FP8 serving maths (`scaling/gpu_math.py`).
+
+### Capstones: build it yourself
+Parts 1-10 each end with a capstone that you build on your own, from an empty repository, with no
+starter code: a real project with a measured result, designed to stand out on a resume. You submit
+it, and a Claude session reviews it: it runs your code, reproduces your numbers, scores it against
+a rubric, and drills you with interview questions about your own code. When you're stuck you get
+graded hints rather than answers. Start with [the capstones guide](docs/capstones/README.md) and
+[how reviews and help work](docs/capstones/REVIEWING.md); your reviews are tracked in
+[`progress/`](progress/README.md).
 
 ### Interview prep
 [Study plan](docs/interview/README.md) · [Question bank (~168 Q&A)](docs/interview/questions.md) ·
@@ -276,7 +296,8 @@ prereqs/       Part 0 practice: exercises/ to fill in, tests/ that grade them, s
 evals/         eval tasks (YAML, 50 with validated reference solutions for 22), red-team suite, retrieval set
 examples/      MCP demo server
 tests/         pytest suite + fake OpenAI-compatible server
-docs/          the 62 lessons, prereqs/ (Part 0) and interview prep
+docs/          the 62 lessons, prereqs/ (Part 0), capstones/ (specs and review process) and interview prep
+progress/      your capstone reviews and progress table
 scripts/       check.sh: ruff + mypy + pytest, exactly what CI runs
 ```
 

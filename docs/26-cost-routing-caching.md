@@ -386,4 +386,4 @@ They combine: route the obviously hard requests straight to the large model, cas
 5. Change `agent_run_cost` so compression happens every 10 steps (shrinking context but breaking the
    cache once). Is the 50-step run cheaper?
 
-Next: [Lesson 27: Capstone projects](27-capstone.md)
+Next: [Lesson 27: Extension projects](27-capstone.md)

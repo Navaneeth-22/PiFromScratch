@@ -301,4 +301,11 @@ The field moves weekly. A sustainable routine:
    [system-design.md](interview/system-design.md) and a 30-minute project deep dive. Write down every question you
    answered weakly and which lesson covers it.
 
+## Capstone for Part 9
+
+You've finished Part 9. Now build it yourself: **[document intake with human review and a data flywheel](capstones/09-document-intake.md)**.
+Vision extraction, validation, calibrated confidence, a review UI, versioned prompts and a flywheel that learns from corrections, measured on the CORD receipts benchmark.
+No starter code: design it, build it in your own repository, and submit it for review
+([how reviews and help work](capstones/REVIEWING.md)).
+
 Next: [Part 10, Lesson 55: Context engineering](55-context-engineering.md)
