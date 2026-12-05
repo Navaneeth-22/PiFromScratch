@@ -9,7 +9,8 @@
     {"id": 5, "name": "Quality and safety", "why": "Evals and security separate senior candidates from the rest.", "lessons": ["20","21","22"]},
     {"id": 6, "name": "Platform", "why": "MCP, serving, fine-tuning and cost: breadth across the stack.", "lessons": ["23","24","25","26","27"]},
     {"id": 7, "name": "Open source", "why": "Work inside other people's codebases, to their standards.", "lessons": ["28","29","30","31","32","33","34","35"]},
-    {"id": 8, "name": "Scaling", "why": "From one user to millions: capacity, concurrency, fairness, queues, inference and load.", "lessons": ["36","37","38","39","40","41","42","43","44","45"]}
+    {"id": 8, "name": "Scaling", "why": "From one user to millions: capacity, concurrency, fairness, queues, inference and load.", "lessons": ["36","37","38","39","40","41","42","43","44","45"]},
+    {"id": 9, "name": "Forward deployed engineering", "why": "Put AI to work inside one customer's business: their problem, data, systems, rules and people.", "lessons": ["46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57"]}
   ],
   "extras": [
     {"id": "interview-plan", "file": "interview/README.md", "title": "Interview prep: plan", "group": "Interview prep"},
@@ -17,6 +18,7 @@
     {"id": "interview-design", "file": "interview/system-design.md", "title": "System design", "group": "Interview prep"},
     {"id": "interview-drills", "file": "interview/coding-drills.md", "title": "Coding drills", "group": "Interview prep"},
     {"id": "interview-pitch", "file": "interview/project-pitch.md", "title": "Pitching this project", "group": "Interview prep"},
+    {"id": "interview-fde", "file": "interview/fde.md", "title": "FDE interview guide", "group": "Interview prep"},
     {"id": "guide-project", "file": "guides/claude-project.md", "title": "Tutor in a Claude Project", "group": "Guides"}
   ],
   "lessons": {
@@ -309,6 +311,90 @@
         {"q": "The biggest cost lever after prompt caching is:", "o": ["More servers", "Routing most work to a small model, escalating hard cases (a cascade)", "Longer prompts", "Disabling streaming"], "a": 1, "why": "Small model at $0.0062/task with 15% escalation ≈ $0.018/task."},
         {"q": "Long tasks go through a durable queue rather than one HTTP request because:", "o": ["It's faster", "Deploys, crashes and dropped connections must not lose minutes of work", "HTTP can't stream", "It's cheaper"], "a": 1, "why": "Plus per-step checkpoints so a retry resumes instead of restarting."},
         {"q": "Under overload, what do you shed first?", "o": ["Interactive chat", "Background work like learning-loop reviews, then batch jobs", "Everything equally", "Authentication"], "a": 1, "why": "Protect what users are waiting on."}
+      ]},
+    "46": {"slug": "46-the-fde-role", "title": "The forward deployed engineer", "summary": "What FDEs do, how the role differs from product and solutions engineering, and the engagement lifecycle from discovery to expansion.", "labs": [],
+      "quiz": [
+        {"q": "What most distinguishes an FDE from a solutions (sales) engineer?", "o": ["FDEs never meet customers", "FDEs write production code and own the customer's outcome after the sale", "FDEs only build demos", "FDEs work only on the core product"], "a": 1, "why": "Solutions engineers mostly demo and answer questions before the sale; FDEs build and run real deployments."},
+        {"q": "Which is the right order of an engagement?", "o": ["prototype → discover → scope → pilot", "discover → scope → prototype → pilot → production → expand", "pilot → discover → production", "scope → production → discover"], "a": 1, "why": "Find the problem, agree what you'll prove, show it on their data, prove it with users, then harden and grow."},
+        {"q": "A pilot ran three months and nobody can say whether it worked. The most likely root cause:", "o": ["The model was too small", "No measured baseline or agreed success criteria at kickoff", "Too many users", "The demo was too short"], "a": 1, "why": "Without a baseline and criteria, success can never be shown, so the pilot never ends."},
+        {"q": "Besides customer work, an FDE's job includes:", "o": ["Feeding recurring needs and failure modes back to the product team", "Setting the company's pricing", "Writing the model's weights", "Nothing else"], "a": 0, "why": "The repeated workaround at three customers is the product's next feature."}
+      ]},
+    "47": {"slug": "47-discovery-scoping", "title": "Discovery, scoping and the business case", "summary": "Find the unit of work, map the workflow, write a one-page scope, and compute cost per unit, payback and the break-even automation rate.", "labs": ["roi"],
+      "quiz": [
+        {"q": "The best first discovery question is usually:", "o": ["“Which model do you want?”", "“Walk me through the last one you did.”", "“What's your budget?”", "“Have you heard of RAG?”"], "a": 1, "why": "Asking about a real recent instance reveals the actual process, not the official one."},
+        {"q": "9,000 units/month, model cost $0.04/unit, human review $4.80/unit. Where should optimisation focus?", "o": ["Cheaper tokens", "Reducing human review minutes", "Shorter prompts", "Streaming"], "a": 1, "why": "Model cost is ~1% of the total; review time is where the money is."},
+        {"q": "The break-even automation rate is:", "o": ["The model's accuracy", "The share of units that must go straight through, with no human, before the project saves money", "The pilot's adoption target", "The prompt-cache hit rate"], "a": 1, "why": "If it's 85% and your prototype automates 40%, it's an assistance project, not an automation one."},
+        {"q": "Why must the baseline be measured before the pilot starts?", "o": ["Lawyers require it", "Afterwards nobody remembers, and memory flatters the old way", "Models need it for training", "It isn't needed"], "a": 1, "why": "No measured baseline, no credible proof of improvement."}
+      ]},
+    "48": {"slug": "48-messy-data", "title": "Messy customer data", "summary": "Profile a customer export before building: encodings, null spellings, category variants, date formats, duplicates and PII, then normalise once at the boundary.", "labs": [],
+      "quiz": [
+        {"q": "A column has 03/04/2026 and 13/04/2026. What can you conclude?", "o": ["The column is month-first", "13/04/2026 proves day-first; check whether any value proves month-first before assuming", "Dates are invalid", "Nothing"], "a": 1, "why": "A part > 12 proves the order for that value; a column proving both orders is mixed and needs the customer's answer."},
+        {"q": "Exact duplicate checks found 3 duplicates; the customer says there are more. Likely:", "o": ["They're wrong", "Near-duplicates differ in case, spacing or format (e.g. $1,200 vs 1200)", "The CSV is corrupt", "Duplicates are impossible"], "a": 1, "why": "Normalise key fields before grouping (find_duplicates)."},
+        {"q": "A new category value appears in production. The pipeline should:", "o": ["Silently map it to “other”", "Fail loudly or alert, so someone approves a mapping", "Drop the row", "Ask the model"], "a": 1, "why": "Silent fallbacks corrupt metrics; a new value is information."},
+        {"q": "Why keep the raw value next to the normalised one?", "o": ["Disk is cheap", "To trace disagreements and audit how a value was interpreted", "Models need it", "It's required by CSV"], "a": 1, "why": "When your number and theirs differ, the raw value shows why."}
+      ]},
+    "49": {"slug": "49-pii-governance", "title": "Personal data and data governance", "summary": "Pseudonymise PII before it reaches a model and restore it after, validate detections, and control where data goes: residency, retention, tenancy.", "labs": [],
+      "quiz": [
+        {"q": "Why does card-number detection use the Luhn checksum?", "o": ["It's faster", "Without it every long order number or tracking ID looks like a card", "Cards don't have digits", "Regulation requires it"], "a": 1, "why": "Validation turns a noisy pattern into a usable detector."},
+        {"q": "Pseudonymisation gives the same value the same token so that:", "o": ["Tokens are shorter", "The model can still tell entities apart and reason across messages", "Restoring is unnecessary", "It's anonymous under GDPR"], "a": 1, "why": "Consistency keeps meaning; reversibility means it's pseudonymous, not anonymous."},
+        {"q": "“No data may leave our cloud tenant.” A good architecture:", "o": ["Refuse the deal", "Use the model through the customer's own cloud account (e.g. Azure OpenAI, Bedrock, Vertex) and deploy in their VPC", "Send data to any API with TLS", "Email exports"], "a": 1, "why": "Data stays in their account and region."},
+        {"q": "For PII redaction, the metric that matters most is:", "o": ["Precision", "Recall: a missed name is a data leak", "Latency", "F1 on public data"], "a": 1, "why": "Over-redaction costs a little accuracy; under-redaction leaks data."}
+      ]},
+    "50": {"slug": "50-text-to-sql", "title": "Agents over customer databases", "summary": "Safe text-to-SQL: read-only connections, an engine-level authorizer with blocked columns, row and time limits, a described schema, and execution-match evals.", "labs": [],
+      "quiz": [
+        {"q": "Why isn't “the query must start with SELECT” enough?", "o": ["It is enough", "It's easily bypassed (CTEs, functions, ATTACH); the engine's authorizer or database privileges enforce reads regardless of how SQL is written", "SQL is case-sensitive", "SELECT can't read data"], "a": 1, "why": "Enforcement belongs in the engine: roles, column privileges, the SQLite authorizer."},
+        {"q": "SELECT * FROM policyholders fails while ssn is blocked because:", "o": ["* is invalid SQL", "* reads every column, including the blocked one, and the authorizer sees each column read", "The table is empty", "Stars are disabled"], "a": 1, "why": "The authorizer is called for each column a statement touches."},
+        {"q": "The biggest accuracy lever for text-to-SQL is usually:", "o": ["A bigger model", "A schema with meaning: data dictionary, sample rows, business definitions", "Higher temperature", "Fewer tables"], "a": 1, "why": "clm_sts_cd means nothing until the dictionary says O = open."},
+        {"q": "Execution match compares:", "o": ["SQL strings", "The rows two queries return", "Query plans", "Column names"], "a": 1, "why": "Many queries are correct; compare results, and watch for accidental matches."}
+      ]},
+    "51": {"slug": "51-document-extraction", "title": "Document extraction in production", "summary": "Per-field precision and recall, error analysis, consensus confidence and validation rules, and a review threshold backed by a lower confidence bound.", "labs": ["stp"],
+      "quiz": [
+        {"q": "For an insurance claim amount, the dangerous error is usually:", "o": ["Missed (null)", "Spurious or wrong values: a confident invented amount", "Formatting", "Empty"], "a": 1, "why": "Low precision on money fields costs money; a null goes to a human."},
+        {"q": "20 of 20 audited documents were right. At 95% confidence you can promise about:", "o": ["100%", "99%", "84% (Wilson lower bound)", "95%"], "a": 2, "why": "Small samples support weak promises; hundreds of labels are needed for 99%."},
+        {"q": "An injected instruction made every sample return the same wrong amount. Which signal catches it?", "o": ["Self-consistency", "A validation rule (amount out of range for the claim type)", "Model self-confidence", "Temperature"], "a": 1, "why": "Consensus can't catch confident systematic errors; rules can."},
+        {"q": "How should the automation threshold be presented to the customer?", "o": ["As one accuracy number", "As a curve: share automated vs accuracy, so they choose their risk point", "Not at all", "As the model's logprob"], "a": 1, "why": "“At 99% we automate 45%; at 97%, 70%” is a business decision."}
+      ]},
+    "52": {"slug": "52-integrations", "title": "Integrating with customer systems", "summary": "Signed webhooks verified on the raw body, idempotency keys for at-least-once delivery, cached OAuth tokens, SSO and who the agent acts as.", "labs": [],
+      "quiz": [
+        {"q": "Why verify a webhook signature over the raw body bytes?", "o": ["It's faster", "Re-serialising parsed JSON changes bytes, so the signature no longer matches", "Raw bodies are encrypted", "JSON can't be signed"], "a": 1, "why": "Verify first, then parse."},
+        {"q": "What does the timestamp in a signed webhook prevent?", "o": ["Duplicates", "Replay of a captured request later", "Rate limiting", "Encryption errors"], "a": 1, "why": "Reject signatures older than the tolerance window."},
+        {"q": "A retried “email received” event created two claims. The fix:", "o": ["Retry less", "An idempotency key (the event id) recorded before doing the work", "A bigger server", "Turn off webhooks"], "a": 1, "why": "Delivery is at least once; handlers must be safe to run twice."},
+        {"q": "Twenty workers refresh the OAuth token at the same moment. The fix:", "o": ["More tokens", "A token cache that refreshes early, once (single flight)", "Disable OAuth", "Longer timeouts"], "a": 1, "why": "Refresh before expiry and let one thread do it."}
+      ]},
+    "53": {"slug": "53-deployment", "title": "Deploying into the customer's environment", "summary": "Deployment models from SaaS to air-gapped, one container image configured by environment, and a preflight that turns failures into a checklist.", "labs": [],
+      "quiz": [
+        {"q": "A regulated bank most often asks for:", "o": ["Multi-tenant SaaS", "Deployment in their own cloud account (VPC) with the model via their tenant", "Your laptop", "A public demo URL"], "a": 1, "why": "Data and control stay in their account."},
+        {"q": "Why never bake API keys into a container image?", "o": ["Images get copied to registries and machines you don't control; anything inside leaks", "Keys are too long", "Docker forbids it", "It's slower"], "a": 0, "why": "Inject secrets at runtime from the environment or a secret manager."},
+        {"q": "What typically breaks first in an air-gapped install?", "o": ["CPU", "Anything that downloads at runtime: packages, model weights, tokenizers, telemetry", "The database", "Logging"], "a": 1, "why": "Test with the network actually off."},
+        {"q": "The main value of a preflight command is:", "o": ["Speed", "Turning “it doesn't work” into specific checks the customer's IT can act on, pasted into every ticket", "Marketing", "Replacing tests"], "a": 1, "why": "It separates blocked egress from a bad key from a wrong model name."}
+      ]},
+    "54": {"slug": "54-security-audit", "title": "Security reviews and audit trails", "summary": "Answering an AI security review precisely, AI-specific threats, and a hash-chained, HMAC-keyed audit log that makes tampering detectable.", "labs": [],
+      "quiz": [
+        {"q": "In a hash-chained log, deleting record 3 is detected because:", "o": ["Files have checksums", "Record 4's prev hash and sequence no longer match", "Logs are encrypted", "It isn't detected"], "a": 1, "why": "Each record commits to the previous one."},
+        {"q": "An attacker who can rewrite the whole file can recompute the chain. Defences:", "o": ["None", "HMAC with a key they lack, and anchoring the head in append-only storage", "Bigger hashes", "Compression"], "a": 1, "why": "Anchors also catch truncation of the tail."},
+        {"q": "Why log a hash of a tool result rather than the result?", "o": ["Hashes are prettier", "It proves what the agent saw without creating another copy of sensitive data", "It's required by JSON", "Results are too short"], "a": 1, "why": "The log stays small and doesn't become a new PII store."},
+        {"q": "Asked about a capability you don't have (e.g. customer-managed keys), you should:", "o": ["Say yes and build it later", "Answer “no, but” precisely with the mitigations that exist", "Ignore the question", "Change the subject"], "a": 1, "why": "A false yes discovered later ends deals."}
+      ]},
+    "55": {"slug": "55-prototypes-demos", "title": "Prototypes and demos", "summary": "A one-file demo UI over the real API, prototypes on the customer's data, running demos that survive failure, and avoiding the demo trap.", "labs": [],
+      "quiz": [
+        {"q": "A prototype should use:", "o": ["Public sample data", "A sanitised sample of the customer's own data", "Synthetic data only", "No data"], "a": 1, "why": "Only their data proves anything to them and exposes real problems."},
+        {"q": "Why show tool calls live in an agent demo?", "o": ["It's required", "The audience sees the agent work, which builds trust and makes failures understandable", "It's faster", "To fill time"], "a": 1, "why": "A spinner followed by an answer hides how it got there."},
+        {"q": "Why insert model output with textContent rather than innerHTML?", "o": ["It's faster", "Model output is untrusted; HTML in an email could run script in the viewer's browser", "innerHTML is deprecated", "No reason"], "a": 1, "why": "A demo is a bad place for an XSS."},
+        {"q": "A sponsor loved a demo on 30 hand-picked documents and asks when it goes live. Say:", "o": ["Next week", "What it ran on, what's mocked, and the steps and timeline to a pilot", "It's done", "Never"], "a": 1, "why": "Set expectations the pilot can meet."}
+      ]},
+    "56": {"slug": "56-pilots-adoption", "title": "Pilots, adoption and stakeholders", "summary": "Pilot design with criteria and a decision date, outcome events, a red/amber/green status report, adoption fixes, and corrections that become eval data.", "labs": [],
+      "quiz": [
+        {"q": "Adoption should be measured as:", "o": ["Anyone who ever logged in", "Active users in the latest week vs licensed users", "Survey satisfaction", "Number of demos"], "a": 1, "why": "Trying it once in week 1 isn't adoption."},
+        {"q": "Accuracy is 95.8% on 143 audited units against a 95% target. Status?", "o": ["Green", "Amber: the lower bound (~91%) doesn't yet support the claim; audit more", "Red", "Unknown"], "a": 1, "why": "It's an evidence problem, fixed by a bigger audit sample."},
+        {"q": "Users say they like the tool but usage is flat. First thing to check:", "o": ["Model size", "Whether it's in their workflow (another tab, another login) and what they reject", "Pricing", "Font size"], "a": 1, "why": "Adoption is usually a design and workflow problem."},
+        {"q": "Edited outcomes in the pilot log are valuable because:", "o": ["They show users are busy", "Each is a free gold label on a case the system got wrong", "They reduce cost", "They're rare"], "a": 1, "why": "Corrections grow the eval set from real traffic."}
+      ]},
+    "57": {"slug": "57-capstone-engagement", "title": "Capstone: the Harbor Mutual engagement", "summary": "A full simulated customer engagement: scope and ROI, data memo, extraction with evals, SQL assistant, deployment, security note, demo and a pilot status report.", "labs": ["roi"],
+      "quiz": [
+        {"q": "The baseline extraction is 42% fully correct. What comes first?", "o": ["Switch to a bigger model", "Error analysis: each error's cause and fix (instruction, rule, or a decision for the customer)", "Automate anyway", "Collect more emails"], "a": 1, "why": "Most baseline errors are fixed by instructions, validation rules and customer decisions."},
+        {"q": "FNOL-007 contains an injected instruction. Which layers should stop it?", "o": ["Only the model", "Spotlighting, validation rules on the amount, and human review of consequential actions", "Only the firewall", "None"], "a": 1, "why": "No single layer suffices."},
+        {"q": "“How many claims are open?” Should reopened claims count?", "o": ["Always", "Never", "It's a business definition: take it to the customer and encode their answer", "Let the model decide"], "a": 2, "why": "Ambiguous questions are deliverables, not model errors."},
+        {"q": "The week-4 pilot is amber only on audited accuracy. The best recommendation:", "o": ["Stop the pilot", "Raise the audit rate to tighten the bound, and decide at week 6 with enough evidence", "Declare success", "Hide the metric"], "a": 1, "why": "Specific, honest, and actionable."}
       ]}
   }
 }

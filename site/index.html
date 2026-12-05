@@ -545,9 +545,9 @@ function renderHome() {
   const next = allLessonIds().find(id => !progress.data.done[id]) || allLessonIds().slice(-1)[0];
   const resume = progress.data.last && COURSE.lessons[progress.data.last] ? progress.data.last : next;
   page.append(h("section", {class: "hero"},
-    h("span", {class: "eyebrow", text: "46 lessons · 8 parts · interview prep"}),
+    h("span", {class: "eyebrow", text: "58 lessons · 9 parts · interview prep"}),
     h("h1", {}, h("span", {class: "sigil", text: "☤ "}), "Learn AI engineering by building an agent from scratch"),
-    h("p", {text: "Build a self-improving agent modelled on Nous Research's Hermes Agent, take it to production depth, learn to contribute to real open-source projects, then scale it to millions of users. Read here, run the code in your terminal, and ask the tutor whenever you want to go deeper."}),
+    h("p", {text: "Build a self-improving agent modelled on Nous Research's Hermes Agent, take it to production depth, learn to contribute to real open-source projects, scale it to millions of users, then deploy AI inside a customer's business as a forward deployed engineer. Read here, run the code in your terminal, and ask the tutor whenever you want to go deeper."}),
     h("div", {class: "row"},
       h("a", {class: "btn primary", href: "#lesson-" + resume, text: done ? `Continue: ${resume} ${COURSE.lessons[resume].title}` : "Start with lesson 00"}),
       h("a", {class: "btn", href: "#interview-plan", text: "Interview prep plan"})),
@@ -1185,6 +1185,62 @@ const LABS = {
     return labCard("Lab", "Buying accuracy with more samples", "Sample n answers, then pick one: any that a verifier accepts, or the most common one. Lesson 44 derives each curve; the majority vote is simulated.",
       h("div", {class: "controls"}, P.wrap, D.wrap, TPR.wrap, FPR.wrap), chart, stats, note);
   },
+
+  /* ---------------- Part 9 labs ---------------- */
+  roi() { /* same formulas as fde/roi.py */
+    const U = slider("Units of work per month", 500, 50000, 500, 9000, v => v.toLocaleString()), M = slider("Human minutes per unit today", 1, 60, 1, 14, v => v + " min"),
+      RATE = slider("Loaded cost per hour", 15, 150, 1, 48, v => "$" + v), A = slider("Automated (no human touch)", 0, 0.95, 0.05, 0.3, v => Math.round(v * 100) + "%"),
+      RM = slider("Human minutes on the rest", 0, 60, 0.5, 6, v => v + " min"), LLM = slider("Model cost per unit", 0, 1, 0.01, 0.04, v => "$" + v.toFixed(2)),
+      PLAT = slider("Platform cost per month", 0, 50000, 500, 6000, v => "$" + v.toLocaleString()), BUILD = slider("One-off build cost", 0, 500000, 10000, 150000, v => "$" + v.toLocaleString());
+    const stats = h("div", {class: "stat-row"}), stats2 = h("div", {class: "stat-row"}), note = h("div", {class: "note"});
+    const stat = (v, label) => h("div", {class: "stat"}, h("b", {text: v}), h("span", {text: label}));
+    const money = x => (x < 0 ? "−$" : "$") + fmtNum(Math.abs(x));
+    const draw = () => {
+      const u = U.value, rate = RATE.value, before = u * M.value / 60 * rate;
+      const reviewCost = a => u * (1 - a) * RM.value / 60 * rate;
+      const after = reviewCost(A.value) + u * LLM.value + PLAT.value, save = before - after;
+      const atZero = before - (reviewCost(0) + u * LLM.value + PLAT.value), slope = u * RM.value / 60 * rate;
+      const be = atZero >= 0 ? 0 : (slope > 0 && -atZero / slope <= 1 ? -atZero / slope : null);
+      stats.replaceChildren(stat("$" + (before / u).toFixed(2), "per unit today"), stat("$" + (after / u).toFixed(2), "per unit with AI"),
+        stat(money(save), "saved per month"), stat(fmtNum(u * M.value / 60 - u * (1 - A.value) * RM.value / 60), "staff hours saved / month"));
+      stats2.replaceChildren(stat(save > 0 ? (BUILD.value / save).toFixed(1) + " mo" : "never", "payback"),
+        stat(be === null ? "none" : Math.round(be * 100) + "%", "break-even automation rate"), stat(Math.round(100 * u * LLM.value / Math.max(after, 1)) + "%", "of the new cost is the model"));
+      note.textContent = (be === null ? "No automation rate breaks even: review takes too long or the platform costs too much. " :
+        be === 0 ? "Assisted review alone pays for itself: automation is upside, not a requirement. " :
+        `At least ${Math.round(be * 100)}% of units must go straight through before this saves anything. If your prototype automates less, pitch it as assistance or rethink the review step. `) +
+        (u * LLM.value < 0.1 * after ? "Model cost is a small slice: shaving review minutes is worth far more than a cheaper model." : "Model cost is a real share here: routing and caching (lesson 26) matter.");
+    };
+    [U, M, RATE, A, RM, LLM, PLAT, BUILD].forEach(x => x.input.addEventListener("input", draw));
+    draw();
+    return labCard("Lab", "The business case", "What one unit of work costs today and with the AI system, the payback, and the break-even automation rate. Defaults are Harbor Mutual's numbers. Same formulas as hermes-lite fde roi.",
+      h("div", {class: "controls"}, U.wrap, M.wrap, RATE.wrap, A.wrap, RM.wrap, LLM.wrap, PLAT.wrap, BUILD.wrap), stats, stats2, note);
+  },
+
+  stp() { /* straight-through processing vs accuracy, with the Wilson lower bound from fde/extraction.py */
+    const N = slider("Labelled documents", 20, 2000, 10, 500), Q = slider("Model quality", 0.5, 3, 0.1, 1.5, v => v.toFixed(1)),
+      BASE = slider("Share extracted fully right", 0.5, 0.99, 0.01, 0.85, v => Math.round(v * 100) + "%"), TGT = slider("Required accuracy", 0.9, 0.995, 0.005, 0.97, v => (v * 100).toFixed(1) + "%");
+    const chart = h("div"), stats = h("div", {class: "stat-row"}), note = h("div", {class: "note"});
+    const stat = (v, label) => h("div", {class: "stat"}, h("b", {text: v}), h("span", {text: label}));
+    const wilson = (k, n) => { if (!n) return 0; const z = 1.96, p = k / n, d = 1 + z * z / n; return (p + z * z / (2 * n) - z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / d; };
+    const draw = () => {
+      const r = seeded(11), n = N.value, norm = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+      const docs = Array.from({length: n}, () => { const ok = r() < BASE.value; return {ok, c: 1 / (1 + Math.exp(-(norm() + (ok ? Q.value : -Q.value))))}; }).sort((a, b) => b.c - a.c);
+      const xs = [], acc = [], low = [];
+      let k = 0, best = null;
+      docs.forEach((d, i) => { k += d.ok; const m = i + 1; if (m % Math.max(1, Math.floor(n / 60)) === 0 || m === n) { xs.push(m / n); acc.push(k / m); low.push(wilson(k, m)); } if (wilson(k, m) >= TGT.value) best = {stp: m / n, acc: k / m, low: wilson(k, m)}; });
+      chart.innerHTML = lineSvg(xs, [{name: "accuracy of automated docs", color: "var(--accent)", ys: acc}, {name: "95% lower bound", color: "var(--gold)", ys: low},
+        {name: "target", color: "var(--bad)", ys: xs.map(() => TGT.value)}], {yMax: 1, yLabel: v => Math.round(v * 100) + "%", xLabel: v => Math.round(v * 100) + "% automated", legend: true,
+        aria: "Accuracy of automatically processed documents against the share automated"});
+      stats.replaceChildren(stat(best ? Math.round(best.stp * 100) + "%" : "0%", "can skip review"), stat(best ? (best.acc * 100).toFixed(1) + "%" : "–", "observed accuracy there"),
+        stat(best ? (best.low * 100).toFixed(1) + "%" : "–", "what you can promise (lower bound)"));
+      note.textContent = best ? `Sort documents by confidence and automate from the top until the lower bound would drop below ${(TGT.value * 100).toFixed(1)}%. More labelled documents tighten the bound and unlock more automation; a better model separates right from wrong and flattens the curve.` :
+        `No share of documents can be promised at ${(TGT.value * 100).toFixed(1)}% with ${n} labelled examples. Send everything to review, improve the model, or label more: with few examples even perfect results only support a modest bound.`;
+    };
+    [N, Q, BASE, TGT].forEach(x => x.input.addEventListener("input", draw));
+    draw();
+    return labCard("Lab", "How much can skip the human?", "Simulated extraction results with a confidence score each. Automating the most confident documents first trades coverage for accuracy; the promise you can make depends on how many labelled documents back it. Model quality is how well confidence separates right answers from wrong ones.",
+      h("div", {class: "controls"}, N.wrap, Q.wrap, BASE.wrap, TGT.wrap), chart, stats, note);
+  },
 };
 
 /* ---------------- tutor ---------------- */
@@ -1261,7 +1317,7 @@ async function ask(question) {
   renderChat();
   const box = $("#chat"), out = h("div", {class: "bubble ai"}, h("div", {class: "prose thinking", text: "Thinking…"}));
   box.append(out); box.scrollTop = box.scrollHeight;
-  const rules = `You are a patient, rigorous tutor for "Hermes Lite Academy", a course that teaches AI engineering by building a self-improving AI agent in Python (modelled on Nous Research's Hermes Agent), then production topics (LLM internals, structured outputs, resilience, tracing, RAG, evals, security, MCP, serving, fine-tuning, cost) and open-source contribution. The course's code lives in the repository ${COURSE.repo} (package hermes_lite/).
+  const rules = `You are a patient, rigorous tutor for "Hermes Lite Academy", a course that teaches AI engineering by building a self-improving AI agent in Python (modelled on Nous Research's Hermes Agent), then production topics (LLM internals, structured outputs, resilience, tracing, RAG, evals, security, MCP, serving, fine-tuning, cost), open-source contribution, scaling, and forward deployed engineering (discovery and business cases, messy customer data, PII, safe text-to-SQL, document extraction, integrations, customer deployments, security reviews, demos, pilots). The course's code lives in the repository ${COURSE.repo} (package hermes_lite/).
 
 ${await contextText()}
 
