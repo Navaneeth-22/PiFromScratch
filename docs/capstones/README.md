@@ -22,6 +22,7 @@ for an AI engineering role recognises at a glance. A tutorial clone doesn't qual
 | 9. AI engineering on the job | [**Document intake with human review and a data flywheel**](09-document-intake.md) | You can ship an AI feature a business relies on, and make it improve every week | 2-3 weeks |
 | 10. Frontier engineering | [**A sandboxed browser agent, or GRPO from scratch**](10-frontier-agent-or-rl.md) (choose a track) | You can work at the frontier: safe agents that act in the world, or RL post-training | 3 weeks |
 | 11. Graph engineering | [**A durable research agent on your own graph engine**](11-graph-agent.md) | You understand what agent frameworks do underneath: supersteps, checkpoints, interrupts, and the cost of each architecture | 2-3 weeks |
+| 12. Data engineering | [**A permission-aware company knowledge pipeline**](12-knowledge-pipeline.md) | You can run the data side of an AI product: sync with deletions, PII, dedup, filtered vector search and an eval set you trust | 2-3 weeks |
 
 Part 0 (prerequisites) has no capstone. Several projects build on each other: capstone 5's harness
 tests your capstone 3 gateway and capstone 4 RAG app, capstone 8 can run capstone 1's agent as its

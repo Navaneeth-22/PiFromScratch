@@ -324,4 +324,4 @@ that survives crashes, pauses for approval, and is measured against a plain loop
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Interview preparation](interview/README.md)
+Next: [Part 12, Lesson 68: Ingestion pipelines](68-ingestion-pipelines.md)

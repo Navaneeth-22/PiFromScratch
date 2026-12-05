@@ -13,6 +13,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   Mermaid output. `graph/patterns.py` builds ReAct (with step budgets, loop detection and a wrap-up node),
   plan-and-execute, reflection, routing, map-reduce, supervisor, handoffs and a deep-research agent on it.
   `python -m hermes_lite.graph` measures what the lessons quote; `tests/test_graph.py` has 29 tests.
+- Part 12, data engineering and vector databases (lessons 68-71, capstone 12): `hermes_lite/data/` has an
+  ingestion pipeline of pure, versioned stages with lineage and drop reasons, boilerplate learned by frequency,
+  layered PII redaction (regexes plus known names), ACL metadata and incremental sync that propagates deletions;
+  exact and MinHash/LSH near-duplicate detection, quality heuristics and data contracts; and dataset engineering
+  (synthetic QA with filters and round-trip checks, Cohen's kappa, group, time and near-duplicate-aware splits,
+  n-gram contamination). `rag/vectordb.py` is a small vector database with payload indexes, upserts, tombstones and
+  compaction, pre-, post- and filtered search with a selectivity planner, tenant views, aliases and re-embedding
+  migrations. `python -m hermes_lite.data` measures what the lessons quote; `tests/test_data.py` has 24 tests.
 - Python in depth (P10-P15): iterators and generators, decorators and metaprogramming, asyncio, threads and
   processes, typing and pydantic, and internals with interview classics, each with exercises and tests.
 - Capstones: one per part (1-10), built by the student from an empty repository and reviewed. Specs in

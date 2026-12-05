@@ -23,7 +23,9 @@ market. Part 10 covers the frontier topics 2026 interviews probe: context engine
 agents, sandboxing, RL post-training (GRPO, built and measured), red-teaming, and provider APIs and remote MCP.
 Part 11 covers graph engineering: a LangGraph-style engine built from scratch (supersteps, reducers, joins, map-reduce,
 checkpoints with resume and time travel, human-in-the-loop interrupts), loop engineering, and agent architectures as
-graphs, measured.
+graphs, measured. Part 12 covers data engineering for AI: ingestion pipelines with lineage, PII redaction and
+permissions, incremental sync with deletions, MinHash dedup and quality filters, vector databases (filtered search,
+tombstones, multi-tenancy, re-embedding migrations), and leak-free eval datasets.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
@@ -219,6 +221,15 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 66 | [Agent architectures as graphs, measured](docs/66-architectures-as-graphs.md) | `graph/patterns.py` |
 | 67 | [Graphs in production, frameworks, and a deep-research agent](docs/67-production-graphs.md) | `graph/patterns.py` |
 | C11 | [**Capstone:** a durable research agent on your own graph engine](docs/capstones/11-graph-agent.md) | your repo |
+
+### Part 12: Data engineering and vector databases
+| # | Lesson | Code |
+|---|---|---|
+| 68 | [Ingestion pipelines: stages, lineage, PII, permissions, incremental sync](docs/68-ingestion-pipelines.md) | `data/ingest.py` |
+| 69 | [Deduplication and quality filtering: MinHash, LSH, heuristics, data contracts](docs/69-dedup-and-quality.md) | `data/dedup.py`, `data/quality.py` |
+| 70 | [Vector databases: filtered search, updates, tenancy, migrations](docs/70-vector-databases.md) | `rag/vectordb.py` |
+| 71 | [Building datasets: synthetic QA, labels, leak-free splits, contamination](docs/71-datasets.md) | `data/datasets_eng.py` |
+| C12 | [**Capstone:** a permission-aware company knowledge pipeline](docs/capstones/12-knowledge-pipeline.md) | your repo |
 
 Lesson 41 also gained prefix caching, chunked prefill and speculative decoding (`scaling/inference_opt.py`) and
 MoE, MLA and FP8 serving maths (`scaling/gpu_math.py`).
