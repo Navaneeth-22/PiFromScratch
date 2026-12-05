@@ -7,7 +7,9 @@ statements you can defend.
 pass@k   P(at least one of k attempts succeeds). Unbiased estimator from the
          Codex paper (Chen et al. 2021), computed from n >= k samples with c
          successes: 1 - C(n-c, k) / C(n, k). Measures *capability*.
-pass^k   P(all k attempts succeed) = (c/n)^k, estimated per task. Measures
+pass^k   P(all k attempts succeed). If the true success rate is p, that's p^k; from n
+         samples with c successes the UNBIASED estimate is C(c, k) / C(n, k), which is
+         a little lower than (c/n)^k (7/10 at k=3: 0.29 vs 0.34). Measures
          *reliability*: an agent that works 70% of the time fails a 5-step
          workflow 83% of the time. From tau-bench (Yao et al. 2024).
 bootstrap CI   resample tasks with replacement many times; the spread of the

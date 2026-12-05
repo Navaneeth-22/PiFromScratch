@@ -74,6 +74,30 @@ class RunBudget:
         return None
 
 
+class BudgetMeter:
+    """Usage counted against a RunBudget. One meter per user turn, SHARED with every subagent the
+    turn spawns, so delegating work can't escape the parent's budget (lesson 42). Thread-safe,
+    because subagents run in parallel."""
+
+    def __init__(self) -> None:
+        self.tokens = 0
+        self.tool_calls = 0
+        self.started = time.monotonic()
+        self._lock = threading.Lock()
+
+    def add(self, tokens: int = 0, tool_calls: int = 0) -> None:
+        with self._lock:
+            self.tokens += tokens
+            self.tool_calls += tool_calls
+
+    def elapsed(self) -> float:
+        return time.monotonic() - self.started
+
+    def check(self, budget: RunBudget) -> str | None:
+        with self._lock:
+            return budget.exceeded(self.tokens, self.tool_calls, self.elapsed())
+
+
 def _noop(*_args, **_kwargs) -> None:
     return None
 
@@ -114,10 +138,13 @@ class AIAgent:
         background_review: bool = True,
         stream: bool | None = None,
         budget: RunBudget | None = None,
+        shared_meter: BudgetMeter | None = None,
         parallel_tools: bool = True,
     ) -> None:
         self.cfg = cfg
         self.budget = budget or RunBudget()
+        self._shared_meter = shared_meter  # set for subagents: usage counts against the parent's turn
+        self.meter = shared_meter or BudgetMeter()
         self.parallel_tools = parallel_tools
         self.client = client or make_client(cfg, max_retries=0)
         # All model calls go through ResilientLLM: retries, fallback providers, tracing (lessons 15-16).
@@ -162,18 +189,22 @@ class AIAgent:
         self.last_trace_id: str | None = None
         self.tokens_this_turn = 0
         self.stop_reason: str | None = None  # why the last turn ended early, if it did
+        self.db_message_count = 0  # messages this agent has stored for its session (or loaded on resume)
 
     # ---- conversation state -------------------------------------------------
     def _append(self, message: dict) -> None:
         self.messages.append(message)
         if self.sessions and self.session_id:
             self.sessions.append_message(self.session_id, message)
+            self.db_message_count += 1  # lets a server notice when its cached copy of a session is stale
 
     def resume(self, session_id: str) -> int:
         """Continue a stored session: fresh system prompt (new memory snapshot) + the old messages."""
         if not self.sessions:
             raise RuntimeError("No session database")
-        history = [m for m in self.sessions.load_messages(session_id) if m["role"] != "system"]
+        stored = self.sessions.load_messages(session_id)
+        self.db_message_count = len(stored)
+        history = [m for m in stored if m["role"] != "system"]
         self.session_id = self.ctx.session_id = session_id
         self.messages = [{"role": "system", "content": self.system_prompt}, *history]
         self.repair_history()
@@ -226,8 +257,8 @@ class AIAgent:
     def _run_turn(self, user_message: str) -> str:
         self._append({"role": "user", "content": user_message})
         self._iterations = self._tool_calls_this_turn = self.tokens_this_turn = 0
+        self.meter = self._shared_meter or BudgetMeter()  # a top-level agent starts a fresh meter per turn
         self.stop_reason = None
-        started = time.monotonic()
         final = ""
 
         tracer = get_tracer()
@@ -243,7 +274,9 @@ class AIAgent:
 
             completion = self._call_model()
             self.last_prompt_tokens = completion.prompt_tokens
-            self.tokens_this_turn += (completion.prompt_tokens or 0) + (completion.completion_tokens or 0)
+            used = (completion.prompt_tokens or 0) + (completion.completion_tokens or 0)
+            self.tokens_this_turn += used
+            self.meter.add(tokens=used)
             self._append(completion.to_message())
 
             if not completion.tool_calls:
@@ -252,7 +285,7 @@ class AIAgent:
 
             self._run_tools(completion.tool_calls)
 
-            over = self.budget.exceeded(self.tokens_this_turn, self._tool_calls_this_turn, time.monotonic() - started)
+            over = self.meter.check(self.budget)
             if over:
                 self.stop_reason = over
                 self.callbacks.on_notice(f"⏹  Stopped: {over}")
@@ -293,6 +326,7 @@ class AIAgent:
         for (call_id, _, _), result in zip(calls, results, strict=True):
             self._append({"role": "tool", "tool_call_id": call_id, "content": result})
             self._tool_calls_this_turn += 1
+            self.meter.add(tool_calls=1)
 
     def _one_tool(self, name: str, args: str) -> str:
         self.callbacks.on_tool_start(name, args)
@@ -348,4 +382,6 @@ class AIAgent:
             parent_session_id=self.session_id,
             enable_review=False,
             stream=False,
+            budget=self.budget,  # same limits...
+            shared_meter=self.meter,  # ...and the same counter: children spend the parent's budget
         )

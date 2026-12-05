@@ -126,7 +126,7 @@ class SkillStore:
         skills = self.list()
         if not skills:
             return "(no skills installed yet)"
-        return "\n".join(f"- {s.name}: {s.description}" for s in skills)
+        return "\n".join(f"- {s.name}{' (agent-written, unreviewed)' if s.author == 'agent' else ''}: {s.description}" for s in skills)
 
     def view(self, name: str, path: str | None = None) -> str:
         skill = self.get(name)

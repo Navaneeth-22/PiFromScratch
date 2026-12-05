@@ -164,7 +164,8 @@ def record_success(self):
 ```
 
 - After `failure_threshold` (5) consecutive retryable failures, the circuit opens.
-- After `reset_timeout` (30 s), it becomes **half-open**: requests are allowed again as trials.
+- After `reset_timeout` (30 s), it becomes **half-open**: exactly **one** request is let through as
+  a trial; everyone else keeps failing fast until that trial reports back.
 - A success closes it and resets the count. A failure while half-open re-opens it immediately,
   for another 30 s.
 
@@ -175,10 +176,44 @@ Two design choices to notice:
 - **State is derived from the clock**, not updated by a timer thread. "Open" becomes "half-open"
   simply because enough time has passed when someone asks. No background threads to manage.
 
-An honest limitation: this half-open state lets *every* request through as a trial, not exactly
-one. Under heavy concurrency, a still-broken provider can receive a burst of trial requests.
-Production breakers often admit a single probe (or a small percentage) while half-open
-(exercise 4).
+### One trial, not a stampede
+
+A naive half-open state lets *every* request through. With 200 requests queued behind an open
+circuit, the moment it turns half-open all 200 hit a provider that may still be down: the breaker
+turns its own recovery into a load spike (the "thundering herd"). So `allow()` admits a single
+probe:
+
+```python
+def allow(self):
+    with self._lock:
+        state = self.state
+        if state == "closed":
+            return True
+        if state == "open":
+            return False
+        now = self.clock()                      # half-open: one trial at a time
+        if self._trial_started is None or now - self._trial_started >= self.reset_timeout:
+            self._trial_started = now
+            return True
+        return False
+```
+
+Three details make it robust:
+
+- **The trial can be lost.** If the caller holding the trial crashes or is cancelled, nobody ever
+  calls `record_success`/`record_failure`. Without an expiry the breaker would refuse every request
+  forever. The trial expires after `reset_timeout`, and the next caller becomes the new probe.
+- **A trial can end without telling you anything.** If the trial request fails with a 400 (your
+  bug, not the provider's), the provider's health is still unknown. `ResilientLLM` calls
+  `release_trial()` so the next request can probe, instead of re-opening a circuit on a healthy
+  provider.
+- **A failed stream counts as a failure.** If a streaming trial dies after text was already shown
+  (so it can't be retried, §3), `ResilientLLM` still records the failure before raising.
+
+Production breakers sometimes admit a small *percentage* instead of one probe, which recovers
+faster on high-traffic services. `test_half_open_breaker_lets_exactly_one_trial_through` (in
+`tests/test_regressions.py`) checks that a second caller is refused while the trial is out, and
+that an abandoned trial expires.
 
 `test_circuit_breaker_opens_and_half_opens` drives the state machine with a fake clock.
 
@@ -283,8 +318,8 @@ question 6.
    request to the fallback and take whichever answers first. What does it cost?
 3. Count tokens instead of requests in the token bucket (many providers limit TPM, not just RPM).
    How do you know a request's token count before sending it?
-4. Make the half-open state admit exactly one trial request at a time and reject the rest until it
-   completes. Write a test with two threads.
+4. Half-open admits one trial. Change it to admit a percentage (say 10% of requests) and compare
+   recovery time against the single probe with a fake clock and a simulated 1,000 req/s.
 5. Use `tests/fake_llm.py` to script `[503, 503, {"content": "ok"}]` and assert the result and the
    number of requests the fake server received.
 

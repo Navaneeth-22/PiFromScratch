@@ -267,15 +267,20 @@ can never leave a session locked.
 ## 5. Stateless servers, stateful sessions
 
 ```python
-def get_agent(self, session_id: str) -> AIAgent:
+def get_agent(self, session_id, user="default"):
+    t = self.tenant(user)
+    key = (user, session_id)                    # cache keys include the user
     with self.guard:
-        if session_id in self.agents:
-            self.agents.move_to_end(session_id)
-            return self.agents[session_id]
-    if not self.sessions.exists(session_id):
-        raise HTTPException(404, "Unknown session")
-    agent = self.new_agent(AgentCallbacks(), resume=session_id)  # cache miss: rebuild from the database
-    self.remember(agent)
+        cached = self.agents.get(key)
+        if cached is not None:
+            self.agents.move_to_end(key)
+    # A cached agent is only valid if nobody else extended the session meanwhile.
+    if cached is not None and t.sessions.count_messages(session_id) == cached.db_message_count:
+        return cached
+    if not t.sessions.exists(session_id):
+        raise HTTPException(404, "Unknown session")   # also what another user's session looks like
+    agent = self.new_agent(AgentCallbacks(), resume=session_id, user=user)  # miss or stale: rebuild
+    self.remember(agent, user)
     return agent
 ```
 
@@ -288,6 +293,21 @@ capped at 64 agents, so memory stays bounded however many sessions exist.
 `state.agents.clear()` (simulating eviction, a restart, or a request landing on a different
 replica), then a second turn. The request sent to the model contains both user messages, "one" and
 "two", so the history came from the database.
+
+### A stale cache is a correctness bug, not a performance one
+
+The first version returned any cached agent without checking it. Picture two replicas: replica 1 serves
+turn 1 and caches the agent; the next request lands on replica 2, which rebuilds from the database and runs
+turn 2; turn 3 goes back to replica 1, whose cached copy has never seen turn 2. It sends the model a history
+missing a whole turn, then *appends* turn 3 to the database after it. The conversation forks silently.
+
+The fix is cheap: the agent counts the messages it has written (`db_message_count`, incremented in `_append`
+and set from the database on `resume`), and `get_agent` compares it with `count_messages(session_id)`, one
+indexed `COUNT(*)`. Equal means nobody else touched the session; different means rebuild. This is optimistic
+concurrency with a version number, the same idea as an ETag or a row version column.
+`test_server_rebuilds_a_cached_agent_when_the_session_moved_on` appends a message behind the cache's back and
+checks the next turn sees it. It doesn't remove the need for a per-session lock across replicas (two turns can
+still run at once, below); it makes sure a replica never acts on an out-of-date view.
 
 That property is what lets you scale horizontally:
 
@@ -314,6 +334,26 @@ supplied = (authorization or "").removeprefix("Bearer ").strip()
 if not hmac.compare_digest(supplied, state.token):  # constant-time: no timing side channel
     raise HTTPException(401, "Invalid or missing bearer token")
 ```
+
+**Users, not just a password.** With one shared token, everyone who has it shares one workspace, one memory
+and one session list: user A can list, read and resume user B's sessions, and whatever A tells the agent to
+"remember" is injected into B's system prompt. That's a data leak and a cross-user prompt-injection channel.
+So the server also takes per-user tokens:
+
+```bash
+HERMES_SERVER_TOKENS="tok-a:alice,tok-b:bob" uv run hermes-lite serve
+```
+
+`auth` maps the token to a user (comparing every candidate with `compare_digest`), and every endpoint takes
+`user: str = Depends(auth)`. `tenant(user)` gives each user their own home (`home/users/<user>`: sessions
+database, memory, skills) and workspace (`workspace/<user>`), and the agent cache and session locks are keyed
+by `(user, session_id)`. Asking for another user's session returns **404, not 403**: a 403 would confirm the
+id exists. User names are validated against a strict pattern because they become directory names (a user
+called `../alice` must not be possible). With only `HERMES_SERVER_TOKEN` set, the server runs in single-user
+mode with the original layout. `test_server_users_cannot_see_each_others_sessions_or_memory` covers it.
+
+This is *data* isolation. The agent's terminal still runs as the same OS user for everyone, so a determined
+user can `cat ../bob/...` through the shell. Real multi-tenancy needs a sandbox per user (lesson 58).
 
 A normal `==` on strings returns as soon as a character differs, so a wrong token with the right
 first character takes slightly longer to reject than one with a wrong first character. With enough
@@ -347,10 +387,10 @@ This server is honest about its limits. Each gap is a standard interview follow-
 | per-process session locks | distributed lock (Redis, Postgres advisory lock) or sticky routing |
 | turns tied to an HTTP request | a durable job queue (lesson 39): the request enqueues the turn and subscribes to its events; survives restarts and disconnects |
 | reconnecting loses missed events | number events (`id:` field), store them, replay from `Last-Event-ID` |
-| one shared workspace and memory | per-user workspaces, memory and skills (multi-tenancy), ideally in per-user sandboxes |
+| per-user data, one shared OS user | per-user sandboxes (lesson 58) so the terminal can't reach another tenant's files |
 | approvals denied | approval events + an approve endpoint |
 | one global concurrency cap | per-key rate limits and token budgets (lesson 38) so one customer can't starve the rest |
-| the bearer token is one shared secret | per-user API keys or OAuth, with scopes |
+| static per-user tokens in an env var | hashed API keys in a database, rotation, OAuth with scopes |
 
 ## Common mistakes
 

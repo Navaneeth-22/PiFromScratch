@@ -77,9 +77,30 @@ if mode == "json_object":
 elif mode == "json_schema":
     kwargs["response_format"] = {
         "type": "json_schema",
-        "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema(), "strict": True},
+        "json_schema": {"name": schema.__name__, "schema": strict_json_schema(schema), "strict": True},
     }
 ```
+
+Note `strict_json_schema(schema)`, not `schema.model_json_schema()`. Strict mode rejects a schema unless
+every object sets `additionalProperties: false` and lists *all* its properties in `required`, and it
+doesn't accept `default`. Pydantic emits none of that, so sending its schema as-is gets a 400 on every
+call. The original version of this code did exactly that, and because the client degrades on 400 (§5),
+nothing ever failed: strict mode was silently never used. `strict_json_schema` deep-copies the pydantic
+schema and fixes every object node:
+
+```python
+def fix(node):
+    if isinstance(node, dict):
+        node.pop("default", None)
+        if node.get("type") == "object" and "properties" in node:
+            node["additionalProperties"] = False
+            node["required"] = list(node["properties"])     # optional fields become required...
+        ...
+```
+
+...which raises a modelling question: how do you express an optional field when everything is required?
+Make it nullable (`str | None`, emitted as `anyOf: [{type: string}, {type: null}]`) and let the model
+write `null`. This is the convention OpenAI documents for strict mode.
 
 In every mode, the schema also goes into the system prompt (`schema_instructions`), because even
 with enforcement the model writes better values when it knows what the fields mean.
@@ -161,20 +182,35 @@ early warning that a model or prompt change hurt.
 ## 5. Degrade gracefully
 
 ```python
-try:
-    response = client.chat.completions.create(**kwargs)
-except openai.BadRequestError:
-    if mode == "prompt":
-        raise
-    mode = "prompt"     # provider doesn't support response_format: degrade, keep validating
-    continue
+FALLBACK = {"json_schema": "json_object", "json_object": "prompt"}
+
+attempt = 0
+while attempt < max_attempts:
+    ...
+    try:
+        response = client.chat.completions.create(**kwargs)
+    except openai.BadRequestError:
+        if mode == "prompt":
+            raise
+        mode = FALLBACK[mode]   # step down ONE level and keep validating
+        continue                # doesn't use up a repair attempt
+    attempt += 1
 ```
 
-Not every OpenAI-compatible server accepts `response_format`. Instead of failing, a 400 switches to
-`prompt` mode, where validation and repair still guarantee the result. Note the trade-off: the
-degraded request uses one of the `max_attempts`, and a 400 caused by something else (a too-long
-prompt) is retried once in prompt mode before it surfaces. The test
-`test_structured_output_degrades_when_json_mode_unsupported` covers this path.
+Not every OpenAI-compatible server accepts `response_format`. Instead of failing, a 400 steps down
+**one** level: `json_schema` → `json_object` → `prompt`. Validation and repair still guarantee the
+result in every mode. Two details matter:
+
+- **One level, not straight to prompt.** A server that rejects strict schemas often still supports
+  JSON mode, which is far more reliable than prompting alone. Jumping to `prompt` throws that away.
+- **Degrading isn't a repair attempt.** The counter only increments after a response arrives, so a
+  provider that needs two step-downs still gets all `max_attempts` repairs. A 400 that has nothing to
+  do with `response_format` (a too-long prompt) still surfaces, from `prompt` mode, after at most two
+  extra requests.
+
+In production, log every step-down: a silent degrade is how the strict-schema bug above stayed
+invisible. `test_structured_output_degrades_when_json_mode_unsupported` and
+`test_structured_output_steps_down_one_mode_at_a_time` cover both paths.
 
 ## 6. Extracting JSON correctly
 

@@ -119,7 +119,7 @@ async def closed_loop(call, users, duration_s):
 async def open_loop(call, rps, duration_s, seed=0):
     while next_at < duration_s:
         await asyncio.sleep(...)                      # wait until the next scheduled arrival
-        tasks.append(asyncio.create_task(_timed(call)))   # send it, whether or not earlier ones finished
+        tasks.append(asyncio.create_task(_timed(call, scheduled)))  # send it, whether or not earlier ones finished
         next_at += rng.expovariate(rps)               # Poisson arrivals
 ```
 
@@ -158,6 +158,29 @@ The closed loop reduced its request rate exactly when the system was struggling,
 measurements. Gil Tene named this **coordinated omission**: the load generator coordinates with the system under
 test and omits the samples that matter. Use closed loops to answer "what's the maximum throughput?". Use **open
 loops for anything about latency**.
+
+### Coordinated omission can sneak back in through the client
+
+An open loop only fixes the problem if latency is timed from the **scheduled** arrival. The first version of
+`_timed` started its clock when the request was actually sent. If the load generator itself falls behind (its
+event loop is busy, its connection pool is full, a GC pause in the client), a request scheduled for t = 1.000 s
+might leave at t = 1.300 s, and those 300 ms vanish from the measurement. That's the same omission, now hidden
+inside the client. The fix is one argument:
+
+```python
+async def _timed(call, scheduled=None):
+    sent = time.monotonic()
+    origin = scheduled if scheduled is not None else sent   # open loop passes the schedule
+    lag = max(0.0, sent - origin)
+    ttft, tokens = await call()
+    return Sample(origin, ttft + lag, time.monotonic() - origin, tokens, send_lag_s=lag)
+```
+
+Each sample also records `send_lag_s`, and `summary()` prints a warning when the client was more than 50 ms
+late: the numbers are still honest, but a faster client would give cleaner ones. Similarly, a request the
+client *couldn't* send (it hit its `max_outstanding` safety valve) is recorded as an error sample, not silently
+skipped: a user who never got served is the worst latency of all. This is exactly how wrk2 and HdrHistogram's
+"expected interval" correction work. `test_open_loop_latency_includes_client_send_lag` checks it.
 
 ## 5. Finding the knee
 

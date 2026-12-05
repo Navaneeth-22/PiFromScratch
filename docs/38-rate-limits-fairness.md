@@ -91,20 +91,32 @@ bucket goes from 1,000 to 2,800. A new 3,000-token request is still 200 short: `
   however long it waits. `check` returns `retry_after_s=inf` with the reason "request needs 20000 tokens; the
   tenant limit is 10000/min", instead of a `Retry-After` the client would wait on forever.
 
-### A limitation worth knowing
+### Overruns become debt
 
-When the actual usage exceeds the reservation, `settle` tries to take the difference:
+Sometimes actual usage exceeds the reservation (the input estimate was low, or a provider counts tokens
+differently). The first version of `settle` used `take` for the difference, but `take` *refuses* when the
+bucket is short, so the overrun was silently dropped: reserving 9,000 and using 12,000 left the bucket at
+1,000 instead of −2,000. A tenant that always underestimates gets free tokens.
+
+The tokens were already spent, so `settle` now **charges** them unconditionally:
 
 ```python
 elif actual > reserved:
-    self.store.take(f"tpm:{tenant}", actual - reserved, lim.tpm / 60, lim.tpm, self.clock())
+    self.store.charge(f"tpm:{tenant}", actual - reserved, lim.tpm / 60, lim.tpm, self.clock())
+
+def charge(self, key, amount, rate, capacity, now):          # InMemoryStore
+    with self._lock:
+        tokens, last = self._b.get(key, (capacity, now))
+        tokens = min(capacity, tokens + max(0.0, now - last) * rate)
+        self._b[key] = (tokens - amount, now)                 # may go negative: that's the debt
 ```
 
-But `take` only deducts if enough tokens are available. If the bucket is short, the overrun is silently
-dropped: reserving 9,000 and using 12,000 leaves the bucket at 1,000 instead of −2,000. With a correct
-`max_tokens` the output is capped, so overruns come only from underestimated input, and they're rare. A
-stricter implementation lets the balance go negative (debt that future refills pay off). Exercise 4 asks you
-to add it.
+The balance can go negative, and refills pay the debt off before the tenant can spend again. In the example,
+the bucket ends at −2,000; at 166.7 tokens/s the next 3,000-token request waits (2,000 + 3,000) / 166.7 ≈ 30 s
+instead of being admitted at once. `take` stays strict (it decides whether *new* work may start) while
+`charge` records work that *already happened*: two different questions, two operations. Both stores
+implement `charge` atomically (`SQLiteStore` inside `BEGIN IMMEDIATE`), and
+`test_tenant_overrun_is_charged_even_when_the_bucket_is_low` checks the longer wait.
 
 ### Where the counters live
 
@@ -311,8 +323,8 @@ Each stage has one job:
 2. Reproduce the table above: copy `SQLiteStore.take` into a subclass without the transaction, then with a plain
    `BEGIN`, and run the multi-process test against each. Explain both results.
 3. Add a daily spend cap per tenant (dollars, not tokens) to `TenantLimiter`.
-4. Fix the overrun limitation: let the TPM balance go negative in `settle`, and write a test where a tenant that
-   overran must wait longer for its next request.
+4. Debt is unbounded: one huge overrun can lock a tenant out for minutes. Cap the debt at one minute's quota
+   and log the excess as a billing event instead. Write a test for both paths.
 5. Put `FairQueue` in front of `server.py`'s semaphore so each API key gets fair access, and measure a small
    tenant's wait while another floods the server.
 

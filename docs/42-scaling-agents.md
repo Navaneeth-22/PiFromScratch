@@ -155,10 +155,35 @@ tool batch and the wrap-up. To make them hard:
 - set `max_tokens` on each model call to the budget remaining;
 - leave headroom: set the budget a little below the real limit.
 
-**Subagents aren't covered.** `spawn_child` builds the child with no `budget=` argument, so a child gets the
-default `RunBudget()`, which is *unlimited*. Its only cap is `max_iterations`, set to at most 30.
-`delegate_task` can run up to 3 children in parallel, so one parent step can start up to 90 more model
-iterations that no budget counts. Exercise 1 closes this gap with one shared counter.
+**Subagents share the parent's meter.** The first version of `spawn_child` built the child with no `budget=`
+argument, so a child got the default `RunBudget()`, which is *unlimited*. `delegate_task` runs up to 3
+children in parallel with up to 30 iterations each, so one parent step could start 90 model calls that no
+budget counted: a "$2 per task" limit that a single delegation could blow through. Now usage is counted in a
+`BudgetMeter`, and children get the parent's budget *and* its meter:
+
+```python
+class BudgetMeter:
+    """Usage counted against a RunBudget. Shared by a parent and its subagents."""
+    def __init__(self):
+        self.tokens = self.tool_calls = 0
+        self.started = time.monotonic()
+        self._lock = threading.Lock()           # children run in parallel threads
+
+    def add(self, tokens=0, tool_calls=0):
+        with self._lock:
+            self.tokens += tokens
+            self.tool_calls += tool_calls
+
+# in spawn_child:
+AIAgent(..., budget=self.budget, shared_meter=self.meter)
+```
+
+A child stops itself when the shared meter crosses the line, and the parent sees the same totals at its next
+check and stops with `token budget`. The lock matters: three children incrementing an int from three threads
+is a lost-update race, the same bug as the rate limiter's (lesson 38). The meter is reset at the start of each
+parent turn, but never by a child. `test_subagents_count_against_the_parent_budget` gives the parent a 250-token budget and a child
+that would loop forever: the child stops after two tool rounds (360 tokens on the shared meter), and the parent
+then stops with `token budget`.
 
 In production, budgets come from the tenant's plan (lesson 38), and a price table (lesson 26,
 `internals/costs.py`) turns tokens into dollars, so "max $2 per task" can be the limit users actually see.
@@ -333,8 +358,8 @@ tool calls and tool errors, `stop_reason`, latency, and the model. Then:
 
 ## Exercises
 
-1. Make the budget shared with subagents: one counter object passed down by `spawn_child`, so a child's tokens
-   and tool calls count against the parent's limits. Write a test where a child's usage stops the parent.
+1. The shared meter lets one greedy child use the whole budget, starving its siblings. Give each child a slice
+   (say, remaining / number of children) while still counting against the shared meter. When is a slice worse?
 2. Make `max_tool_calls` hard: in `_run_tools`, run only as many calls as the budget allows and answer the rest
    with a "budget exhausted" tool result.
 3. Add `max_cost_usd` to `RunBudget` using `internals/costs.py` pricing, counting cached input tokens at their

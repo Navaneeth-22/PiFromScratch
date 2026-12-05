@@ -49,6 +49,7 @@ class Sample:
     e2e_s: float
     output_tokens: int
     error: str | None = None
+    send_lag_s: float = 0.0  # how late the client actually sent it vs its schedule (open loop only)
 
     @property
     def tpot_s(self) -> float | None:
@@ -122,35 +123,49 @@ class LoadReport:
         ]
         for m in ("ttft_s", "tpot_s", "e2e_s"):
             lines.append(f"{m[:-2].upper():<6} {f(m, 50)}  {f(m, 95)}  {f(m, 99)}")
+        worst_lag = max((s.send_lag_s for s in self.samples), default=0.0)
+        if worst_lag > 0.05:
+            lines.append(f"warning: the load generator sent requests up to {worst_lag:.2f}s late; "
+                         "that lag is included in latency, but a faster client would give cleaner numbers")
         return "\n".join(lines)
 
 
 Call = Callable[[], Awaitable[tuple[float | None, int]]]  # returns (ttft seconds or None, output tokens)
 
 
-async def _timed(call: Call) -> Sample:
-    start = time.monotonic()
+async def _timed(call: Call, scheduled: float | None = None) -> Sample:
+    """Time one request. In an open loop, latency is measured from the SCHEDULED arrival time,
+    not from when the client got round to sending it. If the client itself falls behind (event
+    loop busy, connection pool full), that delay is real waiting a user would feel; timing from
+    the actual send would quietly drop it: coordinated omission sneaking back in through the client."""
+    sent = time.monotonic()
+    origin = scheduled if scheduled is not None else sent
+    lag = max(0.0, sent - origin)
     try:
         ttft, tokens = await call()
-        return Sample(start, ttft, time.monotonic() - start, tokens)
+        return Sample(origin, None if ttft is None else ttft + lag, time.monotonic() - origin, tokens, send_lag_s=lag)
     except Exception as exc:  # noqa: BLE001 - every failure is a data point
-        return Sample(start, None, time.monotonic() - start, 0, f"{type(exc).__name__}: {exc}"[:200])
+        return Sample(origin, None, time.monotonic() - origin, 0, f"{type(exc).__name__}: {exc}"[:200], send_lag_s=lag)
 
 
 async def open_loop(call: Call, rps: float, duration_s: float, seed: int = 0, max_outstanding: int = 10_000) -> LoadReport:
     """Poisson arrivals at `rps`, independent of how fast responses come back."""
     rng = random.Random(seed)
     tasks: list[asyncio.Task[Sample]] = []
+    dropped: list[Sample] = []
     t0 = time.monotonic()
     next_at = 0.0
     while next_at < duration_s:
-        delay = t0 + next_at - time.monotonic()
+        scheduled = t0 + next_at
+        delay = scheduled - time.monotonic()
         if delay > 0:
             await asyncio.sleep(delay)
         if sum(not t.done() for t in tasks) < max_outstanding:  # a safety valve, not a concurrency limit
-            tasks.append(asyncio.create_task(_timed(call)))
+            tasks.append(asyncio.create_task(_timed(call, scheduled)))
+        else:  # a request the client couldn't send is a failure, not a request that never existed
+            dropped.append(Sample(scheduled, None, 0.0, 0, "dropped: client hit max_outstanding"))
         next_at += rng.expovariate(rps)
-    samples = list(await asyncio.gather(*tasks))
+    samples = list(await asyncio.gather(*tasks)) + dropped
     return LoadReport("open-loop", rps, time.monotonic() - t0, samples)
 
 

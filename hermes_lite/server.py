@@ -25,9 +25,15 @@ Engineering points (the interview part):
   can take minutes; without a cap, a traffic spike means unbounded threads,
   memory, and a provider rate-limit storm.
 * **State lives in the database, not the process.** Agents are an in-memory
-  LRU cache; a session missing from the cache is resumed from SessionDB. With
-  a shared database (Postgres in real deployments) any replica can serve any
-  session, so the service scales horizontally.
+  LRU cache; a session missing from the cache is resumed from SessionDB. A
+  cached agent is checked against the database before use (message count),
+  so a session extended elsewhere is rebuilt instead of continuing from a
+  stale copy. With a shared database (Postgres in real deployments) any
+  replica can serve any session; per-session locks must then be distributed
+  too (lesson 42).
+* **Users are isolated.** With ``HERMES_SERVER_TOKENS`` each token maps to a
+  user with its own memory, skills, sessions and workspace. Another user's
+  session id is simply "unknown" (404), and session_search can't cross users.
 * **No interactive approvals over HTTP**: risky tool calls are denied. A
   real product would park the turn and expose an approve/deny endpoint.
 * **Client disconnects**: if the client goes away we stop streaming; the turn
@@ -40,6 +46,7 @@ import asyncio
 import hmac
 import json
 import os
+import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -61,6 +68,22 @@ class MessageIn(BaseModel):
     content: str
 
 
+USER_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+@dataclass
+class Tenant:
+    """Everything one user owns. Users never share memory, skills, sessions or files: one user's
+    agent must not read another's memories or find their conversations through session_search."""
+
+    user: str
+    home: Path
+    workspace: Path
+    sessions: SessionDB
+    memory: MemoryStore
+    skills: SkillStore
+
+
 @dataclass
 class ServerState:
     cfg: Config
@@ -68,51 +91,89 @@ class ServerState:
     token: str | None
     max_concurrent: int = 4
     cache_size: int = 64
-    sessions: SessionDB = field(init=False)
-    memory: MemoryStore = field(init=False)
-    skills: SkillStore = field(init=False)
-    agents: OrderedDict = field(default_factory=OrderedDict)  # session_id -> AIAgent (LRU)
-    locks: dict = field(default_factory=dict)  # session_id -> threading.Lock
+    users: dict[str, str] | None = None  # token -> user id. Set it to serve several users, each isolated.
+    tenants: dict[str, Tenant] = field(default_factory=dict)
+    agents: OrderedDict = field(default_factory=OrderedDict)  # (user, session_id) -> AIAgent (LRU)
+    locks: dict = field(default_factory=dict)  # (user, session_id) -> threading.Lock
     slots: threading.BoundedSemaphore = field(init=False)
     guard: threading.Lock = field(default_factory=threading.Lock)
     agent_kwargs: dict = field(default_factory=dict)  # extra AIAgent kwargs (tests inject a fake LLM)
 
     def __post_init__(self) -> None:
-        self.sessions = SessionDB(self.cfg.home / "state.db")
-        self.memory = MemoryStore(self.cfg.home)
-        self.skills = SkillStore(self.cfg.home)
         self.slots = threading.BoundedSemaphore(self.max_concurrent)
+        if not self.users:  # single-user mode: the classic layout, straight under HERMES_HOME
+            default = self.tenant("default")
+            self.sessions, self.memory, self.skills = default.sessions, default.memory, default.skills
 
-    def new_agent(self, callbacks: AgentCallbacks, resume: str | None = None) -> AIAgent:
+    # ---- users -------------------------------------------------------------------------
+    def user_for(self, supplied: str | None) -> str | None:
+        """Map a bearer token to a user id (constant-time comparisons). None means unauthorised."""
+        supplied = (supplied or "").removeprefix("Bearer ").strip()
+        if self.users:
+            match = None
+            for token, user in self.users.items():  # check every token, so timing doesn't reveal which matched
+                if hmac.compare_digest(supplied, token):
+                    match = user
+            return match
+        if self.token is None or hmac.compare_digest(supplied, self.token):
+            return "default"
+        return None
+
+    def tenant(self, user: str) -> Tenant:
+        if not USER_ID.match(user):
+            raise HTTPException(400, "Invalid user id")  # also blocks path traversal via the id
+        with self.guard:
+            if user in self.tenants:
+                return self.tenants[user]
+            if self.users:  # multi-user: one home and one workspace per user
+                home, workspace = self.cfg.home / "users" / user, self.workspace / user
+            else:
+                home, workspace = self.cfg.home, self.workspace
+            workspace.mkdir(parents=True, exist_ok=True)
+            t = Tenant(user, home, workspace, SessionDB(home / "state.db"), MemoryStore(home), SkillStore(home))
+            self.tenants[user] = t
+            return t
+
+    # ---- agents --------------------------------------------------------------------------
+    def new_agent(self, callbacks: AgentCallbacks, resume: str | None = None, user: str = "default") -> AIAgent:
+        t = self.tenant(user)
         agent = AIAgent(
-            self.cfg, memory=self.memory, skills=self.skills, sessions=self.sessions, cwd=self.workspace,
+            self.cfg, memory=t.memory, skills=t.skills, sessions=t.sessions, cwd=t.workspace,
             callbacks=callbacks, session_source="api", **self.agent_kwargs,
         )
         if resume:
             agent.resume(resume)
         return agent
 
-    def get_agent(self, session_id: str) -> AIAgent:
+    def get_agent(self, session_id: str, user: str = "default") -> AIAgent:
+        t = self.tenant(user)
+        key = (user, session_id)
         with self.guard:
-            if session_id in self.agents:
-                self.agents.move_to_end(session_id)
-                return self.agents[session_id]
-        if not self.sessions.exists(session_id):
-            raise HTTPException(404, "Unknown session")
-        agent = self.new_agent(AgentCallbacks(), resume=session_id)  # cache miss: rebuild from the database
-        self.remember(agent)
+            cached = self.agents.get(key)
+            if cached is not None:
+                self.agents.move_to_end(key)
+        # A cached agent is only valid if nobody else extended the session meanwhile (another
+        # replica, or a concurrent cache miss that built a second copy). The database is the
+        # source of truth: if it holds more messages than this agent wrote, rebuild from it.
+        if cached is not None and t.sessions.count_messages(session_id) == cached.db_message_count:
+            return cached
+        if not t.sessions.exists(session_id):
+            raise HTTPException(404, "Unknown session")  # also what another user's session id looks like
+        agent = self.new_agent(AgentCallbacks(), resume=session_id, user=user)  # miss or stale: rebuild
+        self.remember(agent, user)
         return agent
 
-    def remember(self, agent: AIAgent) -> None:
+    def remember(self, agent: AIAgent, user: str = "default") -> None:
         with self.guard:
-            self.agents[agent.session_id] = agent
-            self.agents.move_to_end(agent.session_id)
+            key = (user, agent.session_id)
+            self.agents[key] = agent
+            self.agents.move_to_end(key)
             while len(self.agents) > self.cache_size:
                 self.agents.popitem(last=False)  # evict least recently used; it can be resumed later
 
-    def session_lock(self, session_id: str) -> threading.Lock:
+    def session_lock(self, session_id: str, user: str = "default") -> threading.Lock:
         with self.guard:
-            return self.locks.setdefault(session_id, threading.Lock())
+            return self.locks.setdefault((user, session_id), threading.Lock())
 
 
 def sse(event: str, data: dict) -> str:
@@ -122,34 +183,33 @@ def sse(event: str, data: dict) -> str:
 def create_app(state: ServerState) -> FastAPI:
     app = FastAPI(title="Hermes Lite API", version="0.1.0")
 
-    def auth(authorization: str | None = Header(default=None)) -> None:
-        if state.token is None:
-            return
-        supplied = (authorization or "").removeprefix("Bearer ").strip()
-        if not hmac.compare_digest(supplied, state.token):  # constant-time: no timing side channel
+    def auth(authorization: str | None = Header(default=None)) -> str:
+        user = state.user_for(authorization)
+        if user is None:
             raise HTTPException(401, "Invalid or missing bearer token")
+        return user
 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "model": state.cfg.model, "active_sessions": len(state.agents)}
 
-    @app.post("/v1/sessions", dependencies=[Depends(auth)])
-    def create_session() -> dict:
-        agent = state.new_agent(AgentCallbacks())
-        state.remember(agent)
+    @app.post("/v1/sessions")
+    def create_session(user: str = Depends(auth)) -> dict:
+        agent = state.new_agent(AgentCallbacks(), user=user)
+        state.remember(agent, user)
         return {"session_id": agent.session_id}
 
-    @app.get("/v1/sessions/{session_id}/messages", dependencies=[Depends(auth)])
-    def history(session_id: str) -> dict:
-        messages = state.sessions.load_messages(session_id)
+    @app.get("/v1/sessions/{session_id}/messages")
+    def history(session_id: str, user: str = Depends(auth)) -> dict:
+        messages = state.tenant(user).sessions.load_messages(session_id)
         if not messages:
             raise HTTPException(404, "Unknown or empty session")
         return {"session_id": session_id, "messages": [m for m in messages if m["role"] in ("user", "assistant")]}
 
-    @app.post("/v1/sessions/{session_id}/messages", dependencies=[Depends(auth)])
-    async def send_message(session_id: str, body: MessageIn) -> StreamingResponse:
-        agent = state.get_agent(session_id)
-        lock = state.session_lock(session_id)
+    @app.post("/v1/sessions/{session_id}/messages")
+    async def send_message(session_id: str, body: MessageIn, user: str = Depends(auth)) -> StreamingResponse:
+        agent = state.get_agent(session_id, user)
+        lock = state.session_lock(session_id, user)
         if not lock.acquire(blocking=False):
             raise HTTPException(409, "This session is already processing a message")
         if not state.slots.acquire(blocking=False):
@@ -201,12 +261,17 @@ def create_app(state: ServerState) -> FastAPI:
 def serve(cfg: Config, host: str = "127.0.0.1", port: int = 8000) -> None:
     import uvicorn
 
+    # Several users: HERMES_SERVER_TOKENS="token1:alice,token2:bob". Each gets an isolated home and workspace.
+    users = dict(
+        pair.rsplit(":", 1) for pair in filter(None, (p.strip() for p in os.environ.get("HERMES_SERVER_TOKENS", "").split(",")))
+    ) or None
     state = ServerState(
         cfg,
         workspace=Path(os.environ.get("HERMES_WORKSPACE", ".")).resolve(),
         token=os.environ.get("HERMES_SERVER_TOKEN"),
         max_concurrent=int(os.environ.get("HERMES_MAX_CONCURRENT", "4")),
+        users=users,
     )
-    if state.token is None and host not in ("127.0.0.1", "localhost"):
+    if state.token is None and not users and host not in ("127.0.0.1", "localhost"):
         raise SystemExit("Refusing to listen on a public interface without HERMES_SERVER_TOKEN.")
     uvicorn.run(create_app(state), host=host, port=port)

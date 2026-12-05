@@ -68,7 +68,7 @@ after:   [system] [u: SUMMARY + original request] [a: "Understood."] [u7] [a+too
 def compress(self, messages):
     cut = self.split_point(messages)
     if cut is None:
-        return messages                               # nothing safe to compress yet
+        return self.shrink_tool_results(messages)     # nothing safe to summarise: clear old tool output
     system, middle, tail = messages[0], messages[1:cut], messages[cut:]
     first_request = next((m["content"] for m in middle if m["role"] == "user" and m.get("content")), "")
     summary = self.llm.complete([
@@ -77,10 +77,14 @@ def compress(self, messages):
     ]).content.strip()
     note = (f"[CONTEXT SUMMARY - {len(middle)} earlier messages were compressed to save space]\n"
             f"Original request: {json.dumps(first_request)[:2000]}\n\n{summary}")
-    return [system,
-            {"role": "user", "content": note},
-            {"role": "assistant", "content": "Understood. I have the summary and will continue from there."},
-            *tail]
+    if tail[0]["role"] == "user":                      # cut at a turn boundary
+        compressed = [system,
+                      {"role": "user", "content": note},
+                      {"role": "assistant", "content": "Understood. I have the summary and will continue from there."},
+                      *tail]
+    else:                                              # cut mid-task, at an assistant step
+        compressed = [system, {"role": "user", "content": note + "\n\nContinue the task from where you left off."}, *tail]
+    return self.shrink_tool_results(compressed)        # still too big? clear old tool output too
 ```
 
 Why each piece is there:
@@ -93,8 +97,10 @@ Why each piece is there:
   the whole task ("refactor the auth module, keep the public API, don't touch tests"). A summary
   might paraphrase away a constraint; the exact words can't be lost.
 - **A short assistant acknowledgement** keeps the roles alternating naturally (user, assistant,
-  user...) before the verbatim tail, which starts with a user message. Some providers and chat
-  templates misbehave with two user messages in a row.
+  user...) before the verbatim tail, when the tail starts with a user message. Some providers and
+  chat templates misbehave with two user messages in a row. When the cut falls mid-task (§3) the
+  tail starts with an assistant message, so the acknowledgement is dropped and the note ends with
+  "Continue the task from where you left off." instead.
 - **The recent tail is kept word for word.** It's what the model is working on right now: the
   file it just read, the error it's fixing. Summarising it would force the agent to re-read
   everything.
@@ -115,34 +121,70 @@ simplest always-safe boundary is a **user message**: tool pairs never span a use
 
 ```python
 def split_point(self, messages):
-    """Index where the verbatim tail starts: a user message, at least keep_recent from the end."""
-    start = len(messages) - self.keep_recent           # keep at least 10 messages
-    for i in range(start, 1, -1):                       # walk backwards to a user message
-        if messages[i]["role"] == "user":
-            return i if i > 2 else None
+    """Index where the verbatim tail starts, at least keep_recent messages from the end."""
+    start = len(messages) - self.keep_recent
+    lowest = {"user": 3, "assistant": 2}        # a user cut at 2 would leave nothing to summarise
+    for role in ("user", "assistant"):           # prefer a clean turn boundary
+        for i in range(start, lowest[role] - 1, -1):
+            if messages[i]["role"] == role:
+                return i
     return None
 ```
 
-It starts `keep_recent` (10) messages from the end and walks *backwards* until it finds a user
-message, so the tail is at least 10 messages and starts cleanly. If the only user message is at
-the very start, there's nothing safe to compress and the conversation is returned unchanged.
+It starts `keep_recent` (10) messages from the end and walks *backwards*, first looking for a user
+message, so the tail is at least 10 messages and starts at a clean turn boundary.
+
+### Why a user boundary alone is not enough
+
+The first version of this code accepted *only* user messages. Look at what that means for a single,
+very long turn: the user asks once, and the agent makes 60 tool calls. All 120 messages after that
+user message belong to the current turn, so the cut can only fall *before* it. Compression could
+summarise previous turns but never the inside of the turn in progress, and for a first turn it
+could not compress at all. That is exactly the shape of an autonomous coding task, the workload
+that most needs compression. The agent would hit the provider's context limit and fail with a 400.
+
+The fix is the second pass: an **assistant message** is also a safe place to start the tail. An
+assistant message is never in the middle of a tool pair, because pairs are
+`[assistant with tool_calls] [tool] [tool] ...`: cutting just *before* the assistant message keeps
+its calls and all their results together in the tail. Only a `tool` message is unsafe as the first
+message of the tail.
+
+```
+[sys] [u: task] [a+call] [tool] [a+call] [tool] … [a+call] [tool] [a+call] [tool]
+                 └───────── summarised ─────────┘ ✂ └──── verbatim tail ──────┘
+```
+
+### Tool-result clearing: the cheap first resort
+
+Even a correct cut can leave the tail too big: ten recent messages can hold three 40 KB file reads.
+So after summarising (and when there's nothing safe to summarise), `shrink_tool_results` truncates
+older tool results while the conversation is still over the threshold:
+
+```python
+def shrink_tool_results(self, messages, keep_last=2, max_chars=2000):
+    if not self.should_compress(messages):
+        return messages
+    tool_idx = [i for i, m in enumerate(messages) if m["role"] == "tool"]
+    out = list(messages)
+    for i in tool_idx[: max(0, len(tool_idx) - keep_last)]:      # the newest two stay whole
+        content = str(out[i].get("content") or "")
+        if len(content) > max_chars:
+            out[i] = {**out[i], "content": content[:1000] + f"\n…[{len(content) - 2000} chars cleared]…\n" + content[-1000:]}
+    return out
+```
+
+It keeps the head and tail of each result (where errors and summaries usually are), keeps the
+message itself so the tool pair stays valid, and never touches the two newest results because the
+model is acting on them. This is the same idea as the "clear old tool results" context-editing
+feature that providers now offer server-side (lesson 55): tool output is most of the bulk and the
+least valuable thing to keep verbatim once the model has acted on it.
 
 `test_compression_keeps_tool_pairs_and_recent_turns` builds a conversation of six tool rounds with
 2,000-character results, compresses it with a 1,000-token limit, and checks that the summary note
-mentions the task, that the kept tail starts at a user message, and that no tool result in the
-tail lost its call.
-
-### A real limitation
-
-Look again at what "walk back to a user message" means for a single, very long turn: the user
-asks once, and the agent makes 60 tool calls. All 120 messages after that user message belong to
-the current turn, so the cut can only fall *before* the current turn. Compression can summarise
-previous turns but never the inside of the turn in progress, however large it grows. For a first
-turn it can't compress at all.
-
-Production harnesses handle this with finer-grained cut points: any position just after a
-complete tool-result batch (an assistant message whose calls have all been answered) is also
-safe. Exercise 4 asks you to implement that.
+mentions the task, that the kept tail starts at a safe boundary, and that no tool result in the
+tail lost its call. `tests/test_regressions.py` adds the cases that broke the old version: a
+single-turn task with 30 tool rounds (must compress, roles must still alternate), a user boundary
+being preferred when one exists, and clearing kicking in when the tail alone is over budget.
 
 ## 4. The summary prompt
 
@@ -235,7 +277,9 @@ be swapped and compared.
   estimate otherwise. Compress at ~80% of a working budget.
 - Keep the system prompt, the original request (verbatim) and the recent turns; summarise the
   middle.
-- Cut only at boundaries that can't split a tool call from its result.
+- Cut only at boundaries that can't split a tool call from its result: prefer a user message, fall
+  back to an assistant message so a single long turn can still be compressed.
+- Clear old tool output before (or alongside) summarising: it's most of the bulk.
 - Summaries for agents must be specific: paths, commands, errors, current state.
 - Compression rewrites the copy sent to the model; the database keeps everything.
 - Each compression costs a model call and a cache miss, so do it rarely and in big steps.
@@ -244,12 +288,14 @@ be swapped and compared.
 
 1. Set `HERMES_CONTEXT_LIMIT=4000` and have a long conversation. Watch for the 🗜 notice, then ask
    about something from the start. What survived?
-2. Before summarising, replace old tool *outputs* with `[output elided]` and only summarise if
-   that isn't enough. Measure how often elision alone suffices.
+2. `shrink_tool_results` runs *after* summarising. Reverse the order: clear tool results first and
+   only summarise if that isn't enough. Measure how often clearing alone suffices, and what it does
+   to the prompt-cache hit rate (lesson 13).
 3. Hermes makes the compressor pluggable (`ContextEngine`). Define a small interface and add a
    "drop oldest turns" engine to compare against.
-4. Make `split_point` also accept the position right after a fully answered tool batch, so a
-   single long turn can be compressed. Write a test with one user message and 30 tool rounds.
+4. The assistant-boundary fallback can cut between two tool rounds whose results the next step
+   depends on. Add a rule that keeps at least the last *two* complete rounds, and check it with the
+   30-round regression test.
 5. Print the summary each time compression runs. Is it specific enough to continue from? Improve
    the prompt and compare.
 

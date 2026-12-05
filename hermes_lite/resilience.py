@@ -85,6 +85,7 @@ class CircuitBreaker:
     clock: Callable[[], float] = time.monotonic
     failures: int = 0
     opened_at: float | None = None
+    _trial_started: float | None = field(default=None, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     @property
@@ -94,15 +95,35 @@ class CircuitBreaker:
         return "half_open" if self.clock() - self.opened_at >= self.reset_timeout else "open"
 
     def allow(self) -> bool:
-        return self.state != "open"
+        """Closed: yes. Open: no. Half-open: yes for exactly ONE caller (the trial request); every
+        other caller is refused until the trial succeeds or fails. Letting all waiting callers
+        through at once would hammer a service that may still be down. A trial that never reports
+        back (its caller crashed) expires after reset_timeout, so the breaker can't get stuck."""
+        with self._lock:
+            state = self.state
+            if state == "closed":
+                return True
+            if state == "open":
+                return False
+            now = self.clock()
+            if self._trial_started is None or now - self._trial_started >= self.reset_timeout:
+                self._trial_started = now
+                return True
+            return False
+
+    def release_trial(self) -> None:
+        """The trial ended without telling us anything about health (e.g. our request was invalid)."""
+        with self._lock:
+            self._trial_started = None
 
     def record_success(self) -> None:
         with self._lock:
-            self.failures, self.opened_at = 0, None
+            self.failures, self.opened_at, self._trial_started = 0, None, None
 
     def record_failure(self) -> None:
         with self._lock:
             self.failures += 1
+            self._trial_started = None
             if self.failures >= self.failure_threshold or self.opened_at is not None:
                 self.opened_at = self.clock()  # (re)open; a failed half-open trial re-opens it
 
@@ -215,7 +236,11 @@ class ResilientLLM:
                         # Not retryable (400, 401, bad schema...): the request is wrong, not the
                         # service, so don't count it against the endpoint's health. And a stream
                         # that already showed text can't be retried without duplicating it.
-                        if not is_retryable(exc) or emitted[0]:
+                        if not is_retryable(exc):
+                            endpoint.breaker.release_trial()  # says nothing about the service's health
+                            raise
+                        if emitted[0]:
+                            endpoint.breaker.record_failure()  # the service did fail, mid-stream
                             raise
                         endpoint.breaker.record_failure()
                         status = getattr(exc, "status_code", type(exc).__name__)

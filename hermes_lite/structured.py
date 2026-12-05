@@ -82,6 +82,35 @@ def _format_errors(exc: Exception) -> str:
     return f"- {exc}"
 
 
+def strict_json_schema(schema: type[BaseModel]) -> dict:
+    """Make a pydantic schema acceptable to strict structured outputs.
+
+    Strict mode (OpenAI ``"strict": true`` and similar) rejects a schema unless EVERY object has
+    ``additionalProperties: false`` and lists ALL its properties as required, and it doesn't take
+    ``default``. Pydantic emits none of that, so sending ``model_json_schema()`` as-is gets a 400,
+    and a client that "degrades gracefully" on 400 silently never uses strict mode at all.
+    """
+    import copy
+
+    def fix(node):
+        if isinstance(node, dict):
+            node.pop("default", None)
+            if node.get("type") == "object" and "properties" in node:
+                node["additionalProperties"] = False
+                node["required"] = list(node["properties"])
+            for value in node.values():
+                fix(value)
+        elif isinstance(node, list):
+            for value in node:
+                fix(value)
+        return node
+
+    return fix(copy.deepcopy(schema.model_json_schema()))
+
+
+FALLBACK: dict[str, Mode] = {"json_schema": "json_object", "json_object": "prompt"}
+
+
 def generate_structured(
     client: openai.OpenAI,
     model: str,
@@ -95,7 +124,8 @@ def generate_structured(
     convo = [{"role": "system", "content": schema_instructions(schema)}, *messages]
     attempts: list[str] = []
 
-    for _ in range(max_attempts):
+    attempt = 0
+    while attempt < max_attempts:
         kwargs: dict = {"model": model, "messages": convo}
         if temperature is not None:
             kwargs["temperature"] = temperature
@@ -104,15 +134,18 @@ def generate_structured(
         elif mode == "json_schema":
             kwargs["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema(), "strict": True},
+                "json_schema": {"name": schema.__name__, "schema": strict_json_schema(schema), "strict": True},
             }
         try:
             response = client.chat.completions.create(**kwargs)
         except openai.BadRequestError:
             if mode == "prompt":
                 raise
-            mode = "prompt"  # provider doesn't support response_format: degrade gracefully, keep validating
+            # The provider rejected this response_format: step down ONE level (json_schema ->
+            # json_object -> prompt) and keep validating. Doesn't use up a repair attempt.
+            mode = FALLBACK[mode]
             continue
+        attempt += 1
 
         raw = response.choices[0].message.content or ""
         attempts.append(raw)
