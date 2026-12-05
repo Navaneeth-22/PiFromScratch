@@ -327,7 +327,8 @@ function inline(src, link) {
 }
 const BLOCK_START = /^(#{1,6}\s|```|\s*\||>|\s*(---|\*\*\*)\s*$)/;
 function md(src, link = defaultLink) {
-  const lines = src.replace(/\r/g, "").split("\n");
+  // Whole-line HTML comments are notes for tooling (lesson_check's result blocks): never shown.
+  const lines = src.replace(/\r/g, "").replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*$\n?/gm, "").split("\n");
   const out = [];
   let i = 0;
   while (i < lines.length) {

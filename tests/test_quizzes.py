@@ -55,3 +55,10 @@ def test_the_site_shuffles_options_uniformly():
     html = (ROOT / "site" / "index.html").read_text()
     assert not re.search(r"\.sort\(\(\)\s*=>\s*rnd\(\)", html), "sort() with a random comparator is a biased shuffle"
     assert "Fisher-Yates" in html
+
+
+def test_site_hides_lesson_check_comments():
+    # Lessons carry <!-- result: ... --> markers for tests/test_lesson_numbers.py; the site's renderer escapes
+    # HTML, so it must drop whole-line comments or readers see the markers as text.
+    html = (ROOT / "site" / "index.html").read_text()
+    assert '.replace(/^[ \\t]*<!--[\\s\\S]*?-->[ \\t]*$\\n?/gm, "")' in html
