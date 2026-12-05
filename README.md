@@ -32,7 +32,7 @@ remote MCP.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **418 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **497 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
 - **Honest numbers.** Every result a lesson quotes says where it came from: *measured*, *synthetic data*,
   *simulated* (rates set in code), *toy model*, *analytical*, *illustrative*, *worked* arithmetic or a named
   *reference*. Most of these lessons run on fake models and generated data, so treat their numbers as showing how a
