@@ -263,4 +263,4 @@ permission-aware retrieval in a vector database, plus a synthetic eval set you'v
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Part 13, Lesson 72: From company data to a fine-tuning set](72-private-finetuning-data.md)
+Next: [Interview preparation](interview/README.md)
