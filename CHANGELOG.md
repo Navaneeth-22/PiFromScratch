@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Part 9: forward deployed engineering (lessons 46-57) and an FDE interview guide. New `fde/` package:
+  ROI and break-even model, CSV data profiling and normalisers, PII detection with validation and
+  reversible pseudonymisation, read-only SQL with an engine-level authorizer (plus `sql_schema` /
+  `sql_query` agent tools), field-level extraction evals with consensus confidence and Wilson-bounded
+  review thresholds, signed webhooks / idempotency / OAuth token cache, environment preflight checks,
+  a hash-chained audit log with agent callbacks, pilot scorecards and status reports, and the
+  Harbor Mutual practice engagement. CLI: `hermes-lite fde case|roi|profile|redact|sql|sql-eval|extract|score|preflight|audit|pilot`.
+- `Dockerfile` (non-root, health check, config by environment) and an air-gapped `docker-compose.yml` with Ollama.
+- `hermes-lite serve` serves a one-file demo UI at `/demo`.
 - Part 8: scaling AI systems (lessons 36-45). New `scaling/` package (capacity planning and Erlang C,
   async batch runner, per-tenant limiter with shared stores, Deficit Round Robin fair queue, durable
   SQLite job queue with leases and fencing, GPU math, batching simulator, open/closed-loop load

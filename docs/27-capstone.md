@@ -48,3 +48,7 @@ cards, the trace link per turn. *Lesson 24.*
 For each project: a short design note (problem, approach, alternatives), tests, a measurement, and
 one paragraph on what didn't work. Put the links in your README. That's what turns a course into a
 portfolio.
+
+Aiming for a forward deployed engineer role? Lesson 57's [Harbor Mutual engagement](57-capstone-engagement.md)
+is a capstone shaped like a real customer deployment: scope, data memo, measured extraction, SQL
+assistant, deployment, security note and a pilot report.

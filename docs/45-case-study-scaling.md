@@ -143,3 +143,5 @@ Walk through the decisions:
    time, index memory) with lessons 37 and 40.
 4. Present this design in 15 minutes to a friend, or to the website tutor (Part 8 on the site), and
    have them interrupt you with "what happens when ... fails?"
+
+Next: [Lesson 46: The forward deployed engineer](46-the-fde-role.md) (Part 9: putting AI to work inside a customer's business)

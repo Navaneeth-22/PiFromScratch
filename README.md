@@ -1,8 +1,9 @@
 # ☤ Hermes Lite
 
 **Build a self-improving AI agent from scratch in Python, take it to production depth, then learn
-to contribute to real open-source projects like Hermes Agent, and to scale AI systems to millions
-of users. 46 lessons plus interview prep.**
+to contribute to real open-source projects like Hermes Agent, to scale AI systems to millions
+of users, and to deploy them inside a customer's business as a forward deployed engineer.
+58 lessons plus interview prep.**
 
 Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
@@ -15,11 +16,14 @@ git for contributors, debugging and testing other people's code, the PR lifecycl
 Hermes Agent codebase, and a local practice lab with a strict maintainer bot. Part 8 covers scaling:
 capacity planning and queueing, async concurrency, multi-tenant rate limits and fair scheduling,
 durable job queues, vector compression and IVF, GPU serving and continuous batching, agent budgets,
-load testing against SLOs, and scaling laws.
+load testing against SLOs, and scaling laws. Part 9 is a forward deployed engineering (FDE) track:
+discovery and business cases, messy customer data, PII, safe text-to-SQL, document extraction you can
+trust, integrations, deploying into a customer's VPC, security reviews and audit logs, demos, pilots,
+and a full simulated customer engagement to practise on.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **148 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **176 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
 - Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
 > Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
@@ -56,6 +60,8 @@ uv run hermes-lite traces                                                       
 uv run hermes-lite export sft.jsonl                                              # fine-tuning data
 uv run hermes-lite repomap ~/code/some-big-repo                                  # orient in any codebase
 uv run hermes-lite lab init ~/oss-lab                                            # contribution practice lab
+uv run hermes-lite fde case ~/harbor                                             # FDE practice engagement (Part 9)
+uv run hermes-lite fde profile ~/harbor/claims_export.csv                        # profile a customer's data export
 ./scripts/check.sh                                                               # everything CI runs
 ```
 
@@ -139,8 +145,24 @@ uv run hermes-lite lab init ~/oss-lab                                           
 | 44 | [Scaling laws and test-time compute](docs/44-scaling-laws-test-time-compute.md) | `internals/scaling_laws.py` |
 | 45 | [Case study: Hermes Lite for a million users](docs/45-case-study-scaling.md) | all of the above |
 
+### Part 9: Forward deployed engineering
+| # | Lesson | Code |
+|---|---|---|
+| 46 | [The forward deployed engineer: the role, the engagement lifecycle](docs/46-the-fde-role.md) | |
+| 47 | [Discovery, scoping and the business case](docs/47-discovery-scoping.md) | `fde/roi.py`, `hermes-lite fde roi` |
+| 48 | [Messy customer data: profiling and normalising](docs/48-messy-data.md) | `fde/profiling.py`, `hermes-lite fde profile` |
+| 49 | [Personal data and data governance](docs/49-pii-governance.md) | `fde/pii.py`, `hermes-lite fde redact` |
+| 50 | [Agents over customer databases: safe text-to-SQL](docs/50-text-to-sql.md) | `fde/sql.py`, `tools/sql_tool.py` |
+| 51 | [Document extraction in production: field evals, confidence, routing](docs/51-document-extraction.md) | `fde/extraction.py`, `hermes-lite fde extract\|score` |
+| 52 | [Integrating with customer systems: webhooks, idempotency, OAuth](docs/52-integrations.md) | `fde/integrations.py` |
+| 53 | [Deploying into the customer's environment](docs/53-deployment.md) | `Dockerfile`, `docker-compose.yml`, `fde/preflight.py` |
+| 54 | [Security reviews and audit trails](docs/54-security-audit.md) | `fde/audit.py` |
+| 55 | [Prototypes and demos](docs/55-prototypes-demos.md) | `fde/demo.html` (served at `/demo`) |
+| 56 | [Pilots, adoption and stakeholders](docs/56-pilots-adoption.md) | `fde/pilot.py`, `hermes-lite fde pilot` |
+| 57 | [Capstone: the Harbor Mutual engagement](docs/57-capstone-engagement.md) | `fde/case.py`, `hermes-lite fde case` |
+
 ### Interview prep
-[Question bank (~120 Q&A)](docs/interview/questions.md) · [System design (7 worked designs)](docs/interview/system-design.md) ·
+[FDE interview guide](docs/interview/fde.md) · [Question bank (~120 Q&A)](docs/interview/questions.md) · [System design (7 worked designs)](docs/interview/system-design.md) ·
 [20 coding drills](docs/interview/coding-drills.md) · [Pitching this project](docs/interview/project-pitch.md) ·
 [6-week plan](docs/interview/README.md)
 
@@ -212,13 +234,15 @@ hermes_lite/
 ├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
 ├── devtools/           # repo_map (codebase orientation), oss_lab (contribution practice)
 ├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, loadtest
+├── fde/                # roi, profiling, pii, sql, extraction, integrations, preflight, audit, pilot, case, demo.html
 └── bundled_skills/
 lessons/       standalone scripts for lessons 1-3
 evals/         eval tasks (YAML) and the labelled retrieval set
 examples/      MCP demo server
 tests/         pytest suite + fake OpenAI-compatible server
-docs/          the 46 lessons + interview prep
+docs/          the 58 lessons + interview prep
 scripts/       check.sh: ruff + mypy + pytest, exactly what CI runs
+Dockerfile     one image for SaaS, customer VPC or on-prem; docker-compose.yml runs it air-gapped with Ollama (lesson 53)
 ```
 
 Contributor files, as a well-run open-source project has them: [CONTRIBUTING.md](CONTRIBUTING.md),
