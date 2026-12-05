@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Interview prep for Parts 10-12: question bank §15 (questions 169-196: graph engineering, data engineering and
+  vector databases, fine-tuning on private data), and weeks 15-20 of the study plan for those parts.
+- P8 sections 7 and 8: gradients and gradient descent (logistic regression's gradient, mini-batches, per-example
+  gradients, numerical gradient checks) and distributions and sampling (normal and Bernoulli, adding variances,
+  noise for privacy, the bootstrap), with six new auto-graded exercises and two quiz questions.
+- `tests/test_cross_references.py`: link labels must match the lesson they open, and every interview answer must
+  cite lessons that exist and contain the code it names.
+
 - Part 10, graph engineering (lessons 55-60, capstone 10): `hermes_lite/graph/`, a state-graph engine built from
   scratch with a LangGraph-style API (StateGraph, reducers, supersteps, joins, Send, Command, subgraphs, build-time
   validation, recursion limit), checkpointers (memory and SQLite) with resume, pending writes, history, update_state
@@ -93,6 +101,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Contributor tooling: CONTRIBUTING.md, PR/issue templates, pre-commit config, `scripts/check.sh`, mypy in CI.
 
 ### Fixed
+- Question bank §14 and three bug-story links still used the frontier lessons' numbers from before the reorder
+  (55-61 instead of 68-74).
 - Lesson numbers that had drifted from the code, found by the new check: the FP8 70B serving cost (lesson 41,
   $0.40 vs $0.81 per 1M, was $0.35 vs $0.69), binary and PQ m=8 recall (40), the paired-bootstrap interval (20,
   [−12, +20], was [−12, +24]), a squared singular value (25), GPU counts rounded down (45, now 55 H100s), and the

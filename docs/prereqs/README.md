@@ -14,7 +14,7 @@ concepts with examples, then a practice file of small functions that automated c
 | [P5: Python power tools](p5-python-power-tools.md) | streaming, tool registry, tracing, parsing model output | `p5_power_tools.py` |
 | [P6: Tooling, testing and debugging](p6-tooling-testing.md) | every lesson's tests; lesson 31; your pull requests | `p6_testing.py` |
 | [P7: HTTP, APIs and async](p7-http-apis.md) | model calls (1, 2), resilience (15), serving (24), concurrency (37–38) | `p7_http.py` |
-| [P8: Maths and numpy for AI engineers](p8-math-numpy.md) | embeddings (17–18), internals (13), evals and A/B tests (19, 52) | `p8_math.py` |
+| [P8: Maths and numpy for AI engineers](p8-math-numpy.md) | embeddings (17–18), internals (13), evals and A/B tests (19, 52), training and DP-SGD (25, 53, 66), release gates (67) | `p8_math.py` |
 | [P9: SQL in 40 minutes](p9-sql.md) | sessions (8), queues (39), text-to-SQL (50) | `p9_sql.py` |
 | **Python in depth** | | |
 | [P10: Iteration in depth: iterators, generators, streams](p10-iteration.md) | streaming (2, 24), ingestion pipelines (61), context packing (68) | `p10_iteration.py` |

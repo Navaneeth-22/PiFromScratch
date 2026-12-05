@@ -1,17 +1,20 @@
 # P8: Maths and numpy for AI engineers
 
-**Time:** about 40 minutes · **Practice:** [`prereqs/exercises/p8_math.py`](../../prereqs/exercises/p8_math.py) · **Check:** `uv run pytest prereqs/tests/test_p8_math.py`
+**Time:** about 60 minutes · **Practice:** [`prereqs/exercises/p8_math.py`](../../prereqs/exercises/p8_math.py) · **Check:** `uv run pytest prereqs/tests/test_p8_math.py`
 
-You don't need calculus to build AI systems, but four ideas come up constantly:
+You don't need a calculus course to build AI systems, but six ideas come up constantly:
 - **vectors and cosine similarity**: embeddings and retrieval, lessons 17–18 and 40
 - **softmax and temperature**: how models pick tokens, lessons 1 and 13
 - **log-probabilities**: perplexity, scoring, calibration, lessons 13 and 53
 - **basic statistics**: latency percentiles, confidence intervals and A/B tests, lessons 19, 43 and 52
+- **gradients**: how every model is trained, from fine-tuning (25) to classifiers (53) and DP-SGD (66)
+- **distributions and sampling**: noise, the bootstrap and random sampling, lessons 19, 40, 66 and 67
 
 numpy is how you compute all of them quickly. This module gives you the working minimum.
 
-**Skip test:** if you can write cosine similarity with numpy, explain why softmax subtracts the max, and say what p95
-latency means, do the practice file and move on.
+**Skip test:** if you can write cosine similarity with numpy, explain why softmax subtracts the max, say what p95
+latency means, write one step of gradient descent for logistic regression and explain what a bootstrap interval is,
+do the practice file and move on.
 
 ## 1. numpy arrays
 
@@ -94,6 +97,81 @@ weights = softmax(scores)                # each row sums to 1: how much each que
 
 If you can follow those shapes, you can follow the lesson.
 
+## 7. Gradients and gradient descent
+
+Training a model means finding weights that make a **loss** (a single number: how wrong the model is) small. You
+can't solve for them directly, so you walk downhill.
+
+- The **derivative** of a function is its slope: how much the output changes per tiny change in the input. For
+  `f(w) = w²` the slope at `w = 3` is `6`, written `f'(w) = 2w`.
+- A model has many weights, so the slope becomes a vector of them, one per weight: the **gradient**, `∇L`. It points
+  in the direction the loss grows fastest.
+- **Gradient descent** steps the other way, scaled by a **learning rate** `lr`:
+
+```text
+w ← w − lr × ∇L(w)
+```
+
+Too small a learning rate and training crawls; too large and the loss bounces around or blows up to `nan`. That
+trade-off is most of what "the learning rate" means in lesson 25's fine-tuning settings.
+
+**Logistic regression**, the classifier you'll train in lessons 26, 53 and 66, is the smallest real example. It
+predicts a probability `p = sigmoid(X @ w)`, where `sigmoid(z) = 1 / (1 + exp(−z))` squashes any number into
+(0, 1). Its loss is the mean negative log-likelihood (section 4) of the true labels, and its gradient has a
+famously short form:
+
+```python
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def logreg_grad(w, X, y):            # X: n x d features, y: n labels in {0, 1}
+    p = sigmoid(X @ w)               # predicted probability for every row
+    return X.T @ (p - y) / len(y)    # each row pushes w by (error) x (its features)
+
+w = np.zeros(X.shape[1])
+for _ in range(500):
+    w -= 0.5 * logreg_grad(w, X, y)
+```
+
+Three ideas build on this later:
+- **Stochastic (mini-batch) gradient descent.** Real datasets are too big to compute the full gradient every step,
+  so each step uses a random batch. It's noisier but far cheaper, and it's what every training loop does.
+- **Per-example gradients.** `(p - y)[:, None] * X` is one gradient row per example. DP-SGD (lesson 66) clips each
+  row to a maximum length before summing, so no single person's data can move the model much.
+- **Checking a gradient numerically.** If you derive a gradient by hand, check it: nudge each weight by a tiny `h`
+  and measure the change in loss, `(L(w + h) − L(w − h)) / 2h`. If that disagrees with your formula, your formula
+  is wrong. Autograd libraries (PyTorch) compute gradients for you, but this check is how their tests work.
+
+## 8. Distributions and sampling
+
+A **distribution** says how likely each value of something random is. Two matter most:
+
+- **The normal (Gaussian) distribution**, the bell curve, set by its mean `μ` and standard deviation `σ`. About 68%
+  of values land within 1σ of the mean, 95% within 2σ (1.96σ exactly, the number in section 5's interval) and
+  99.7% within 3σ. `rng.normal(0, sigma, size)` draws from it. Averages of many independent things are close to
+  normal whatever the things are (the **central limit theorem**), which is why the `mean ± 1.96 × SE` interval works.
+- **The Bernoulli distribution**, a weighted coin: 1 with probability `q`, otherwise 0. `rng.random(n) < q` flips
+  `n` of them at once. That one line is how you sample a random subset where every row is kept independently with
+  probability `q` (DP-SGD's Poisson sampling, lesson 66).
+
+Three facts about noise you'll use:
+- **Variances add.** Adding independent noise with standard deviations `σ₁` and `σ₂` gives standard deviation
+  `sqrt(σ₁² + σ₂²)`, not `σ₁ + σ₂`. Averaging `n` independent values shrinks the standard deviation by `sqrt(n)`,
+  which is the `/ sqrt(n)` in the standard error.
+- **Noise hides individuals.** Add Gaussian noise of scale `σ` to a sum where any one person can change the total
+  by at most `C`, and an observer can't tell whether that person was included once `σ` is large compared with `C`.
+  That is the whole idea of differential privacy (lesson 66): clip to bound `C`, then add noise.
+- **The bootstrap.** When there's no neat formula for an interval (a median, an AUC, a difference between two
+  systems on the same examples), resample: draw `n` values *with replacement* from your `n` results, recompute the
+  statistic, repeat 1,000 times, and take the 2.5th and 97.5th percentiles of what you got. Lessons 19, 52 and 67
+  use it for eval scores and release gates.
+
+```python
+rng = np.random.default_rng(0)
+means = [rng.choice(scores, size=len(scores), replace=True).mean() for _ in range(1000)]
+low, high = np.percentile(means, [2.5, 97.5])
+```
+
 ## Practice
 
 Open `prereqs/exercises/p8_math.py` and write:
@@ -105,6 +183,10 @@ Open `prereqs/exercises/p8_math.py` and write:
 - attention scores
 - a latency summary
 - a 95% confidence interval
+- sigmoid, the logistic-regression loss and its gradient
+- a numerical gradient check
+- a gradient-descent loop
+- a bootstrap confidence interval
 
 ```bash
 uv run pytest prereqs/tests/test_p8_math.py -v
@@ -117,5 +199,10 @@ uv run pytest prereqs/tests/test_p8_math.py -v
 - Softmax with temperature turns scores into probabilities; subtract the max for stability.
 - Work in log-probabilities; perplexity is `exp(-mean log p)`.
 - Report percentiles, not just means, and put confidence intervals on eval scores.
+- Training is walking downhill: `w ← w − lr × gradient`. Logistic regression's gradient is `X.T @ (p − y) / n`.
+- Check hand-written gradients numerically with a central difference.
+- 95% of a normal distribution is within 1.96σ; independent variances add; averaging `n` values shrinks noise by
+  `sqrt(n)`.
+- When there's no formula for an interval, bootstrap it: resample with replacement and take percentiles.
 
 Next: [P9: SQL in 40 minutes](p9-sql.md)

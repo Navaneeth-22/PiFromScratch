@@ -9,6 +9,7 @@ Check your own version with: uv run pytest prereqs/tests/test_p8_math.py
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 import numpy as np
 
@@ -58,4 +59,41 @@ def latency_summary(ms: list[float]) -> dict[str, float]:
 def mean_ci95(values: list[float]) -> tuple[float, float, float]:
     """(mean, low, high): the mean plus or minus 1.96 standard errors, where the standard error is the sample
     standard deviation (ddof=1) divided by sqrt(n)."""
+    raise NotImplementedError("your code here")
+
+
+# ---- 7. Gradients and gradient descent ----------------------------------------------------------------
+def sigmoid(z: np.ndarray) -> np.ndarray:
+    """1 / (1 + exp(-z)), elementwise: squashes any number into (0, 1). Clip z to [-500, 500] first so
+    exp can't overflow."""
+    raise NotImplementedError("your code here")
+
+
+def logreg_loss(w: np.ndarray, X: np.ndarray, y: np.ndarray) -> float:
+    """Mean negative log-likelihood of labels y (0 or 1) under p = sigmoid(X @ w). Clip p to [1e-12, 1 - 1e-12]
+    so log never sees 0."""
+    raise NotImplementedError("your code here")
+
+
+def logreg_grad(w: np.ndarray, X: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Gradient of logreg_loss with respect to w: X transposed times (p - y), divided by the number of rows."""
+    raise NotImplementedError("your code here")
+
+
+def numerical_gradient(f: Callable[[np.ndarray], float], w: np.ndarray, h: float = 1e-5) -> np.ndarray:
+    """Central-difference estimate of the gradient of f at w: for each coordinate i,
+    (f(w + h e_i) - f(w - h e_i)) / (2h). Don't modify the caller's w."""
+    raise NotImplementedError("your code here")
+
+
+def gradient_descent(grad: Callable[[np.ndarray], np.ndarray], w0: np.ndarray, lr: float,
+                     steps: int) -> np.ndarray:
+    """Repeat w <- w - lr * grad(w) `steps` times, starting from a copy of w0, and return the final w."""
+    raise NotImplementedError("your code here")
+
+
+# ---- 8. Distributions and sampling --------------------------------------------------------------------
+def bootstrap_ci(values: list[float], n_boot: int = 1000, seed: int = 0) -> tuple[float, float]:
+    """95% bootstrap interval for the mean: n_boot times, draw len(values) values with replacement (using
+    np.random.default_rng(seed).choice) and take the mean; return the 2.5th and 97.5th percentiles of those means."""
     raise NotImplementedError("your code here")

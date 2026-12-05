@@ -4,7 +4,7 @@ This folder turns the course into interview readiness for AI engineer, applied A
 
 | File | Use it for |
 |---|---|
-| [questions.md](questions.md) | ~168 questions with answers, linked to the lesson and code where you built each thing (§14 covers Part 13) |
+| [questions.md](questions.md) | ~196 questions with answers, linked to the lesson and code where you built each thing (§14 covers Part 13, §15 Parts 10–12) |
 | [system-design.md](system-design.md) | the system-design framework + 8 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation, scaling to 1M users, multi-agent research) |
 | [coding-drills.md](coding-drills.md) | 20 live-coding drills for LLM-system components, each implemented in this repo, with target times |
 | [dsa-for-ai-engineers.md](dsa-for-ai-engineers.md) | 17 data-structure and algorithm problems in AI clothing (top-k, beam search, stop sequences, partial JSON, MinHash, consistent hashing...), plus the practical multi-part round; solutions in `internals/dsa.py`, tests in `tests/test_dsa.py` |
@@ -51,7 +51,10 @@ Shaky on the terminal, git, Python, HTTP, numpy or SQL? Spend a week 0 on the
 | 7-10 | Part 7 (lessons 28-35): lab missions, then the 30-day plan to merged PRs in a real project | questions §11; talk through one PR end to end; mock: round 5 |
 | 11-12 | Part 8 (lessons 36-45): run every scaling CLI, then present lesson 45's design out loud | questions §12; system design 7; bug stories 7, 11-12 |
 | 13-14 | Part 9 (lessons 46-54): run each module's demo, then redo one measurement on your own data | questions §13; system design 8; one timed take-home (take-home-guide.md) |
-| 15-16 | Part 13 (lessons 68-74): context engineering, reasoning models, computer use, sandboxing, RL, red-teaming, provider APIs | questions §14; bug stories 15-16; red-team a real model; **full mock loop**, then repeat it two weeks later |
+| 15-16 | Part 10 (lessons 55-60): graph engineering. Run every graph demo, then turn your Part 6 agent into a durable graph with an approval step | questions §15 (169-178); draw ReAct, plan-and-execute and a supervisor as graphs out loud; system design 8 again, this time as a graph |
+| 17-18 | Part 11 (lessons 61-64): data engineering and vector databases. Ingest a real document set of your own, dedup it, index it, build its eval set | questions §15 (179-186); explain filtered search and HNSW versus IVF on a whiteboard; system design 1 again with a real ingestion pipeline |
+| 19-20 | Part 12 (lessons 65-67): fine-tuning on private data. Build an SFT set from your own chat logs, plant canaries, gate a LoRA fine-tune against your best prompt | questions §15 (187-196); answer "fine-tune or RAG?" for three different products; one timed take-home |
+| 21-22 | Part 13 (lessons 68-74): context engineering, reasoning models, computer use, sandboxing, RL, red-teaming, provider APIs | questions §14; bug stories 15-16; red-team a real model; **full mock loop**, then repeat it two weeks later |
 
 **Run real evaluations early (week 5), not at the end.** Most of what separates strong candidates is
 having measured things yourself, so you can say something like *"I ran the suite on two models; the cheaper one passed 41 of 50 tasks

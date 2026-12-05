@@ -35,7 +35,7 @@
     {"id": "capstone-12", "file": "capstones/12-private-finetune.md", "title": "Private-data fine-tune with a release gate", "group": "Capstones", "part": 12},
     {"id": "capstone-13", "file": "capstones/13-frontier-agent-or-rl.md", "title": "Browser agent or GRPO from scratch", "group": "Capstones", "part": 13},
     {"id": "interview-plan", "file": "interview/README.md", "title": "Interview prep: plan", "group": "Interview prep"},
-    {"id": "interview-questions", "file": "interview/questions.md", "title": "Question bank (~168 Q&A)", "group": "Interview prep"},
+    {"id": "interview-questions", "file": "interview/questions.md", "title": "Question bank (~196 Q&A)", "group": "Interview prep"},
     {"id": "interview-design", "file": "interview/system-design.md", "title": "System design", "group": "Interview prep"},
     {"id": "interview-drills", "file": "interview/coding-drills.md", "title": "Coding drills", "group": "Interview prep"},
     {"id": "interview-dsa", "file": "interview/dsa-for-ai-engineers.md", "title": "DSA for AI engineers", "group": "Interview prep"},
@@ -522,11 +522,13 @@
         {"q": "Why add jitter to backoff delays?", "o": ["To make retries faster", "Servers reject retries that arrive at regular intervals as bot traffic", "So many clients that failed together don't retry together", "To skip retries"], "a": 2, "why": "Synchronised retries create new spikes."},
         {"q": "What does asyncio.Semaphore(10) do around API calls?", "o": ["Speeds each call up", "Retries each failing call up to 10 times before giving up on it", "Allows at most 10 calls in flight at once", "Times out after 10 s"], "a": 2, "why": "Concurrency without tripping rate limits."}
       ]},
-    "P8": {"slug": "prereqs/p8-math-numpy", "title": "Maths and numpy for AI engineers", "summary": "Arrays and broadcasting, cosine similarity, softmax and temperature, log-probabilities, percentiles and confidence intervals.", "labs": [], "quiz": [
+    "P8": {"slug": "prereqs/p8-math-numpy", "title": "Maths and numpy for AI engineers", "summary": "Arrays and broadcasting, cosine similarity, softmax and temperature, log-probabilities, percentiles and confidence intervals, gradient descent, distributions and the bootstrap.", "labs": [], "quiz": [
         {"q": "If embeddings are normalised to length 1, cosine similarity equals:", "o": ["Their dot product", "Their sum", "Euclidean distance", "Zero"], "a": 0, "why": "So searching is one matrix-vector product plus argsort."},
         {"q": "Why subtract the max logit before softmax?", "o": ["exp of large numbers overflows; the result is identical", "It changes the answer", "It lowers the effective temperature so sampling is more stable", "To normalise"], "a": 0, "why": "Numerically safe, mathematically the same."},
         {"q": "Lower temperature makes sampling:", "o": ["More random", "More concentrated on the top token", "Spread more evenly across tokens", "Unchanged"], "a": 1, "why": "T divides the logits before softmax."},
-        {"q": "Why report p95 latency, not just the mean?", "o": ["It's smaller", "SLOs use means", "The mean can't be computed when some requests time out", "Slow requests hide in the mean; p95 is what unlucky users wait"], "a": 3, "why": "SLOs are written in percentiles."}
+        {"q": "Why report p95 latency, not just the mean?", "o": ["It's smaller", "SLOs use means", "The mean can't be computed when some requests time out", "Slow requests hide in the mean; p95 is what unlucky users wait"], "a": 3, "why": "SLOs are written in percentiles."},
+        {"q": "One step of gradient descent changes the weights by:", "o": ["Adding lr times the gradient, to climb toward a better fit", "Setting them equal to the gradient", "Subtracting lr times the gradient", "Multiplying them by the learning rate"], "a": 2, "why": "The gradient points uphill in loss, so you step the other way, scaled by the learning rate."},
+        {"q": "When is a bootstrap interval the right tool?", "o": ["Only when the data is exactly normally distributed", "When there's no simple formula, e.g. for an AUC or a median", "When you have fewer than ten samples and no way to collect more data", "Never; it's always biased"], "a": 1, "why": "Resample with replacement, recompute the statistic, and take the 2.5th and 97.5th percentiles."}
       ]},
     "P9": {"slug": "prereqs/p9-sql", "title": "SQL in 40 minutes", "summary": "SELECT, joins, GROUP BY and HAVING, parameters against injection, and transactions, in SQLite.", "labs": [], "quiz": [
         {"q": "To list every customer with their order count, including customers with none, use:", "o": ["INNER JOIN and COUNT(*)", "UNION", "INNER JOIN with COUNT(*)", "LEFT JOIN and COUNT(o.id)"], "a": 3, "why": "COUNT(*) would count the empty match as 1."},
