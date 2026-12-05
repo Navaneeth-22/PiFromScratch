@@ -23,7 +23,12 @@ agents, sandboxing, RL post-training (GRPO, built and measured), red-teaming, an
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **362 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **418 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **Honest numbers.** Every result a lesson quotes says where it came from: *measured*, *synthetic data*,
+  *simulated* (rates set in code), *toy model*, *analytical*, *illustrative*, *worked* arithmetic or a named
+  *reference*. Most of these lessons run on fake models and generated data, so treat their numbers as showing how a
+  method behaves, not as benchmarks. `tests/test_lesson_numbers.py` reruns the code behind every quoted table and fails
+  if a lesson drifts from it (`uv run python -m hermes_lite.devtools.lesson_check`).
 - Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
 > Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
@@ -259,7 +264,7 @@ hermes_lite/
 ├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, ivf, quantize, rerank, metrics, bench
 ├── evals/              # runner, stats, judge, redteam, from_traces
 ├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
-├── devtools/           # repo_map (codebase orientation), oss_lab (contribution practice)
+├── devtools/           # repo_map, oss_lab, lesson_check + lesson_demos (keep lesson numbers honest)
 ├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, inference_opt, loadtest
 ├── workflows.py  multiagent.py  prompts.py  guardrails.py      # Part 9
 ├── sql_agent.py  multimodal.py  experiments.py  datasets.py  fakes.py

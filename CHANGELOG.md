@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- Every result quoted from lesson 13 on is labelled with where it came from (measured, synthetic, simulated, toy
+  model, analytical, illustrative, worked, reference), and simulated figures repeated in prose, key takeaways,
+  interview answers and quiz explanations say so. `devtools/lesson_check.py` enforces it, and checks the numbers in
+  each result block against the output of the demo that produces them; `devtools/lesson_demos.py` reproduces the
+  tables of lessons that had no demo (`python -m hermes_lite.devtools.lesson_demos 41`).
 - Every lesson (00-45) rewritten in depth: each now walks through the real code, shows real output from
   running it, works through the numbers, and adds common mistakes, key takeaways, answered interview
   questions and harder exercises. Claims that turned out to be wrong when checked against the code were
@@ -49,6 +54,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Contributor tooling: CONTRIBUTING.md, PR/issue templates, pre-commit config, `scripts/check.sh`, mypy in CI.
 
 ### Fixed
+- Lesson numbers that had drifted from the code, found by the new check: the FP8 70B serving cost (lesson 41,
+  $0.40 vs $0.81 per 1M, was $0.35 vs $0.69), binary and PQ m=8 recall (40), the paired-bootstrap interval (20,
+  [−12, +20], was [−12, +24]), a squared singular value (25), GPU counts rounded down (45, now 55 H100s), and the
+  noise sensitivity of the scaling-law fit (44: seeds 1-4 move the floor far more than the one seed shown).
 - Compression could never run inside one long autonomous turn (no later user message to cut at); it now falls back
   to an assistant boundary and clears old tool results when the kept tail is still too big.
 - `repair_history` put tool results before their calls once two turns had been interrupted.

@@ -34,6 +34,7 @@ fails on them.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -73,6 +74,7 @@ DEMOS: dict[str, list[str]] = {
     "hnsw": [*PY, "-m", "hermes_lite.rag.hnsw"],
     "costs": [*PY, "-m", "hermes_lite.internals.costs"],
 }
+HEAVY_DEMOS = {"lesson40"}  # numpy-heavy: keeps every core and starts first
 # Lessons without a demo of their own get one in lesson_demos.py, named "lessonNN".
 DEMOS.update({f"lesson{n}": [*PY, "-m", "hermes_lite.devtools.lesson_demos", n] for n in LESSON_DEMOS})
 
@@ -146,10 +148,22 @@ def parse(text: str, name: str = "") -> tuple[list[Block], list[Problem], set[in
 
 @lru_cache(maxsize=None)
 def demo_output(demo: str) -> str:
-    proc = subprocess.run(DEMOS[demo], cwd=ROOT, capture_output=True, text=True, timeout=300)
+    env = dict(os.environ)
+    if demo not in HEAVY_DEMOS:  # one BLAS thread each, so demos running in parallel don't fight over cores
+        env.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    proc = subprocess.run(DEMOS[demo], cwd=ROOT, capture_output=True, text=True, timeout=300, env=env)
     if proc.returncode != 0:
         raise RuntimeError(f"demo {demo!r} failed:\n{proc.stderr[-2000:]}")
     return proc.stdout
+
+
+def prefetch_demos(names: list[str] | None = None) -> None:
+    """Run demos in parallel (they're subprocesses), so a full check takes as long as the slowest one."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        names = sorted(names or DEMOS, key=lambda n: n not in HEAVY_DEMOS)
+        list(pool.map(demo_output, names))
 
 
 def _values(text: str, pattern: re.Pattern[str]) -> list[tuple[str, float, int]]:
@@ -165,14 +179,24 @@ def _matches(value: float, decimals: int, candidates: set[float]) -> bool:
     return any(abs(value - c) <= tol or abs(value - 100 * c) <= tol or abs(value - c / 100) <= tol for c in candidates)
 
 
+# A duration measured on the wall clock ("0.80s", "445 ms") varies with machine load, so it only has to be close.
+DURATION = re.compile(r"\s?(s|ms)\b")
+DURATION_TOLERANCE = 0.15
+
+
 def unmatched_numbers(block: Block, output: str) -> list[str]:
     candidates = {v for _, v, _ in _values(output, NUM_IN_OUTPUT)}
     missing = []
     for line in block.lines:
         if line.lstrip().startswith(">") or line.lstrip().startswith("<!--"):
             continue  # the label and notes may mention assumptions
-        for raw, value, decimals in _values(line, NUM_IN_LESSON):
+        for m in NUM_IN_LESSON.finditer(line):
+            raw = m.group(0)
+            whole, frac = m.group(1).replace(",", ""), m.group(2) or ""
+            value, decimals = float(f"{whole}.{frac}" if frac else whole), len(frac)
             if raw in block.ignore or (decimals == 0 and value < 10):
+                continue
+            if DURATION.match(line, m.end()) and any(abs(value - c) <= DURATION_TOLERANCE * c for c in candidates):
                 continue
             if not _matches(value, decimals, candidates):
                 missing.append(raw)
@@ -271,6 +295,8 @@ def lesson_files() -> list[Path]:
 
 def main(argv: list[str]) -> int:
     files = [Path(a) for a in argv] or lesson_files()
+    if not argv:
+        prefetch_demos()
     problems = [p for f in files for p in check_text(f.read_text(), str(f.relative_to(ROOT) if f.is_absolute() else f))]
     for p in problems:
         print(p)

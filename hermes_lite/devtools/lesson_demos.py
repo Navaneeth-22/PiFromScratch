@@ -141,7 +141,7 @@ def lesson40() -> None:
     print(f"x [{fmt(data[0, :4])}]  code {codes8[0, :4].tolist()}  decoded [{fmt(i8.decode(codes8[:1])[0, :4])}]")
     print(f"{data[0, 0]:.4f} / {i8.scale[0]:.5f} = {data[0, 0] / i8.scale[0]:.2f}; half step {i8.scale[0] / 2:.3f}")
     print(f"mean abs error {np.abs(i8.decode(codes8) - data).mean():.4f}; mean |x| {np.abs(data).mean():.3f}")
-    rows = [("int8", qz.recall(i8.search(codes8, queries, 10), truth), None)]
+    rows: list[tuple[str, float, float | None]] = [("int8", qz.recall(i8.search(codes8, queries, 10), truth), None)]
 
     section("binary and PQ")
     bq = qz.BinaryQuantizer()

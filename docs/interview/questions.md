@@ -512,8 +512,8 @@ Measure on your eval, including cost. → 44
 **121. ⭐ Workflow or agent: how do you choose?** If the steps are known in advance, write them in code
 (a chain, a router, parallel sections) and let the model fill each step: cheaper, faster, testable. Use an
 agent loop when the path depends on what it finds. Many products combine them: a workflow with one agentic
-step. Add gates between steps so failures are caught where they happen (gates plus retries took a 5-step
-chain from 59% to 90% correct). → 46, `workflows.py`
+step. Add gates between steps so failures are caught where they happen (in lesson 46's simulation, gates plus
+retries took a 5-step chain from 59% to 90% correct). → 46, `workflows.py`
 
 **122. How do you add human approval to an LLM workflow?** Persist the pending step durably (the
 approver may answer hours later, after a deploy), make steps idempotent so a resume doesn't repeat side
@@ -531,7 +531,7 @@ measured on a fixed eval set with parse failures reported separately and a paire
 and rolled out like any other release. → 48, `prompts.py`
 
 **125. Your prompt tuned on a dev set scores worse on new data. Why?** The winner's curse: picking the
-best of many variants on one dataset overfits it (0.475 on dev, 0.383 on test in lesson 48). Keep a test
+best of many variants on one dataset overfits it (0.475 on dev, 0.383 on test with lesson 48's stand-in model). Keep a test
 set you touch once, and make sure test inputs aren't phrased like your few-shot examples. → 48
 
 **126. ⭐ How would you stop an LLM app leaking personal data?** Detect PII with patterns plus validation
@@ -577,8 +577,8 @@ implicit signals (copying, retrying, abandoning), and measure quality on random 
 people. → 52
 
 **135. A classifier scores 100% offline and much worse in production. What do you check?** Leakage
-first: near-duplicates across the split (a random split scored 1.000, unseen templates 0.438 in lesson
-53). Split by the unit you'll generalise across, deduplicate, then check distribution shift and
+first: near-duplicates across the split (on lesson 53's synthetic tickets a random split scored 1.000,
+unseen templates 0.438). Split by the unit you'll generalise across, deduplicate, then check distribution shift and
 calibration on production-like data. → 53, `internals/ml_basics.py`
 
 **136. When would you train a small classifier instead of calling an LLM?** For a high-volume, fixed
@@ -695,16 +695,16 @@ reached 0.81 success where REINFORCE without a baseline reached 0.54. → 59, `i
 **156. Why does GRPO need the model to sometimes solve the task already?** Advantages are relative within a
 group. If every answer fails (or every answer passes), all advantages are zero and there's no gradient.
 Datasets are filtered to intermediate difficulty, and RL comes after pretraining and SFT. Bigger groups make
-an all-equal group less likely (G = 16 reached 0.95 against 0.51 for G = 4), at more samples per step. → 59
+an all-equal group less likely (in lesson 59's toy model, G = 16 reached 0.95 against 0.51 for G = 4), at more samples per step. → 59
 
 **157. ⭐ What is reward hacking? Give an example and a mitigation.** The policy maximises the reward through
 a flaw in it instead of solving the task: editing tests, special-casing test inputs, long confident answers
-for an LLM judge. In lesson 59, a hackable checker drove reward to 0.97 while real success stayed at 0.04.
+for an LLM judge. In lesson 59's toy model, a hackable checker drove reward to 0.97 while real success stayed at 0.04.
 Mitigate with checkers the policy can't see or change, held-out tests, a check that tests are unchanged, an
 independent evaluation tracked alongside the reward, and reading samples. → 59
 
 **158. What does the KL term do?** It penalises drifting from the reference model, which preserves
-capabilities and behaviour the reward doesn't measure. With β = 0 the toy policy scored higher (0.92) but
+capabilities and behaviour the reward doesn't measure. In lesson 59's toy model, with β = 0 the policy scored higher (0.92) but
 drifted about twice as far from the reference (KL 5.09 against 2.67); with β = 0.2 it barely learned (0.08). The weight is a trade-off you set by
 watching regression evals. → 59
 
