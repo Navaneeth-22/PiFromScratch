@@ -12,7 +12,7 @@ Streaming uses **Server-Sent Events** (SSE): one long HTTP response where the
 server writes ``event: <type>\\ndata: <json>\\n\\n`` blocks as things happen.
 It's what OpenAI/Anthropic use for streaming, works through most proxies, and
 needs no websocket. Event types: text, reasoning, tool_start, tool_end,
-notice, done, error.
+notice, done, error. GET /demo serves a small browser UI over the API (lesson 55).
 
 Engineering points (the interview part):
 * **The agent is synchronous; the server is async.** Each turn runs in a
@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
 from hermes_lite.agent import AgentCallbacks, AIAgent
@@ -132,6 +132,11 @@ def create_app(state: ServerState) -> FastAPI:
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "model": state.cfg.model, "active_sessions": len(state.agents)}
+
+    @app.get("/demo", response_class=HTMLResponse)
+    def demo() -> str:
+        """A one-file demo UI over this API (lesson 55). It holds no data; the API calls it makes need the token."""
+        return (Path(__file__).parent / "fde" / "demo.html").read_text(encoding="utf-8")
 
     @app.post("/v1/sessions", dependencies=[Depends(auth)])
     def create_session() -> dict:

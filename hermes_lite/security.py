@@ -37,7 +37,7 @@ from pathlib import Path
 import yaml
 
 # ---- 1. spotlighting ------------------------------------------------------------------
-UNTRUSTED_TOOLS = {"read_file", "terminal", "search_files", "knowledge_search", "session_search", "web_fetch", "repo_map"}
+UNTRUSTED_TOOLS = {"read_file", "terminal", "search_files", "knowledge_search", "session_search", "web_fetch", "repo_map", "sql_query", "sql_schema"}
 UNTRUSTED_PREFIXES = ("mcp__",)  # tools from external MCP servers (lesson 23)
 
 SECURITY_GUIDANCE = """## Security

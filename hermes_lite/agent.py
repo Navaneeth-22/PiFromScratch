@@ -50,7 +50,7 @@ DEFAULT_TOOLSETS = ["terminal", "file", "memory", "skills", "session_search", "k
 # at the same time: no ordering between them matters. Anything that writes (files, memory,
 # the terminal) runs one by one, in the order the model asked (lesson 42).
 PARALLEL_SAFE_TOOLS = frozenset(
-    {"read_file", "search_files", "knowledge_search", "session_search", "skill_view", "skills_list", "repo_map"}
+    {"read_file", "search_files", "knowledge_search", "session_search", "skill_view", "skills_list", "repo_map", "sql_query", "sql_schema"}
 )
 MAX_TOOL_WORKERS = 8
 

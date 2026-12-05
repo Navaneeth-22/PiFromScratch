@@ -1,0 +1,36 @@
+# Lesson 53: an air-gapped deployment. The agent talks only to a model on the same host;
+# the "internal" network has no route to the internet.
+#   HERMES_SERVER_TOKEN=change-me docker compose up -d
+#   docker compose exec ollama ollama pull qwen3:8b      (on a machine with internet, or load the model files offline)
+#   docker compose run --rm hermes fde preflight         (checks the model endpoint from inside the network)
+#   open http://localhost:8000/demo
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [ "ollama:/root/.ollama" ]
+    networks: [ internal ]
+    # GPU: uncomment on a host with the NVIDIA container toolkit
+    # deploy: { resources: { reservations: { devices: [ { capabilities: [ gpu ] } ] } } }
+
+  hermes:
+    build: .
+    depends_on: [ ollama ]
+    environment:
+      HERMES_PROVIDER: custom
+      HERMES_BASE_URL: http://ollama:11434/v1
+      HERMES_API_KEY: ollama          # Ollama ignores it; the client needs a value
+      HERMES_MODEL: qwen3:8b
+      HERMES_SERVER_TOKEN: ${HERMES_SERVER_TOKEN:?set HERMES_SERVER_TOKEN}
+    volumes:
+      - hermes-data:/data             # sessions, memory, traces, audit logs
+      - ./workspace:/workspace        # the files the agent may work on
+    ports: [ "127.0.0.1:8000:8000" ]  # localhost only; put the customer's reverse proxy / SSO in front
+    networks: [ internal, edge ]
+
+networks:
+  internal: { internal: true }        # no internet access for anything on this network
+  edge: {}                            # only for publishing the port to the host
+
+volumes:
+  ollama: {}
+  hermes-data: {}

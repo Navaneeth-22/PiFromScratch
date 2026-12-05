@@ -11,6 +11,7 @@ from hermes_lite.tools import (  # noqa: F401
     repo_map_tool,
     session_search_tool,
     skills_tool,
+    sql_tool,
     terminal,
 )
 from hermes_lite.tools.registry import ToolContext, registry
