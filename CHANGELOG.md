@@ -9,12 +9,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Every lesson (00-45) rewritten in depth: each now walks through the real code, shows real output from
   running it, works through the numbers, and adds common mistakes, key takeaways, answered interview
   questions and harder exercises. Claims that turned out to be wrong when checked against the code were
-  corrected (for example: subagents get no `RunBudget`; a timed-out command's captured output can be `None`, not `b""`;
+  corrected (for example: a timed-out command's captured output can be `None`, not `b""`;
   a deferred `BEGIN` in the limiter and job queue causes lock errors rather than overspending).
 - The retrieval benchmark (`rag/bench.py`) runs on a frozen snapshot corpus in `evals/retrieval/corpus/`,
   so editing lessons no longer changes lesson 19's benchmark numbers.
 
 ### Added
+- Part 10, frontier engineering: lessons 55-61 on context engineering, reasoning models, computer-use and browser
+  agents, sandboxing, RL post-training with GRPO, red-teaming and the failure-to-regression loop, and provider APIs
+  and remote MCP. New modules `context_engineering.py`, `reasoning.py`, `computer_use.py`, `sandbox.py` (Docker and
+  bubblewrap backends, `HERMES_SANDBOX`), `providers.py`, `internals/grpo.py`, `evals/redteam.py` (36-task suite in
+  `evals/redteam/`) and `evals/from_traces.py`. `HERMES_REASONING_EFFORT` sends reasoning parameters to the provider.
+- Lesson 41: prefix caching, chunked prefill and speculative decoding (`scaling/inference_opt.py`); MoE, MLA, FP8
+  and H200/B200/MI300X presets in `scaling/gpu_math.py`.
+- Eval suite grown from 8 to 50 tasks; 22 carry reference solutions that `tests/test_eval_tasks.py` runs through
+  the graders (checks must fail on the starting files and pass on the reference). New checks `answer_not_contains`,
+  `tool_not_used`, `memory_not_contains`.
+- Interview preparation: DSA for AI engineers (17 problems with solutions in `internals/dsa.py` and tests), 16 bug
+  postmortems with re-break drills, a behavioural story-bank guide, a take-home and work-trial guide, mock interview
+  scripts with rubrics, question bank §14 (Part 10), and a 16-week study plan.
+- Course site: Part 10 lessons and quizzes, and the new interview pages.
 - Part 0, prerequisites: nine 30–40 minute modules (terminal and bash, git, Python core, Python for real programs,
   Python power tools, tooling/testing/debugging, HTTP/APIs/async, maths and numpy, SQL) in `docs/prereqs/`, each
   with a practice file in `prereqs/exercises/` graded by checks in `prereqs/tests/`, and reference solutions.
@@ -35,6 +49,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Contributor tooling: CONTRIBUTING.md, PR/issue templates, pre-commit config, `scripts/check.sh`, mypy in CI.
 
 ### Fixed
+- Compression could never run inside one long autonomous turn (no later user message to cut at); it now falls back
+  to an assistant boundary and clears old tool results when the kept tail is still too big.
+- `repair_history` put tool results before their calls once two turns had been interrupted.
+- Knowledge base: indexing a second folder deleted the first; a string-prefix check swept sibling folders
+  (`docs` vs `docs2`); FTS5 deletes passed the wrong text and corrupted the index after edit-then-delete. Old
+  indexes are migrated.
+- Skill writes are screened for persistent prompt injection like memory writes, and agent-written skills are
+  marked as unreviewed.
+- Subagents share the parent's token budget instead of each getting a fresh one.
+- Server: per-user tokens (`HERMES_SERVER_TOKENS`) with isolated sessions, memory and workspaces; a cached agent is
+  rebuilt when another replica has added messages to its session.
+- Structured outputs send a strict-mode-compatible schema, and a rejected format steps down one mode at a time.
+- The tenant limiter charges token overruns as debt instead of forgiving them.
+- Open-loop load tests time requests from their scheduled arrival and count dropped requests as errors.
+- The half-open circuit breaker admits one expiring trial instead of every caller.
+- MCP tool and parameter descriptions are screened for injected instructions.
+- Quizzes: the correct option was the longest in 206 of 224 questions and the site's shuffle was biased; distractors
+  were rewritten, the shuffle is Fisher-Yates, and `tests/test_quizzes.py` guards the distribution.
+- `tests/test_regressions.py` reproduces each bug above; `docs/interview/bug-stories.md` explains them.
 - `terminal`: a command that timed out after printing output crashed with `TypeError` (bytes + str). Found by mypy.
 
 ## [0.3.0] - 2026-12-02

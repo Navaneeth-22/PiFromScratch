@@ -663,7 +663,8 @@ function renderQuiz(id) {
   const form = h("form", {});
   const shuffled = L.quiz.map((q, qi) => {
     const rnd = seeded((isPrereq(id) ? 900 + parseInt(id.slice(1), 10) : parseInt(id, 10)) * 97 + qi * 13 + 7);
-    const order = q.o.map((_, i) => i).sort(() => rnd() - 0.5);
+    const order = q.o.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }  // Fisher-Yates: sort() with a random comparator is not uniform
     return {q, order};
   });
   shuffled.forEach(({q, order}, qi) => {

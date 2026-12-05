@@ -1,6 +1,6 @@
 # AI Engineering Interview Question Bank
 
-~137 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
+~168 questions that come up in AI engineer, applied AI, and LLM platform interviews, with
 concise answers and a pointer to the lesson and code in this repo where you built the thing.
 **Don't memorise the answers.** Make sure you can explain each one with an example from your
 own code. "In my agent, I did X because Y" beats a textbook definition every time.
@@ -588,3 +588,180 @@ cheap, and easy to calibrate and monitor. Use LLMs where flexibility matters. �
 **137. How do you evaluate a new framework for your team?** Find its loop, tools, state, retries and
 traces; read its prompts; check how it fails and how hard it is to leave. Adopt it behind your own thin
 interface. → 54
+
+
+## 14. Frontier engineering: context, reasoning, computer use, sandboxing, RL, red-teaming, provider APIs
+
+**138. ⭐ What's the difference between prompt engineering and context engineering?** Prompt engineering is
+wording the instructions. Context engineering decides everything the model sees on each call (tool
+schemas, memory, retrieved data, history, tool output), how much of each fits, and in what order. In an
+agent, the loop generates most of the context, so the work is in the harness. The four operations are
+write (memory, notes, offloading), select (RAG, tool selection), compress (summaries, clearing old tool
+results) and isolate (subagents). → 55, `context_engineering.py`
+
+**139. ⭐ Agent cost per task doubled after a release with no model change. Where do you look?** The cached
+token fraction first. Diff consecutive requests to find where the prefix now diverges: a timestamp or
+user id in the system prompt, reordered tool schemas, memory rebuilt mid-session. Putting the current
+time at the top of the system prompt took the prefix-cache hit rate from 93% to 0% in lesson 41's
+simulation. Then check input tokens per step, for example a tool that started returning bigger output.
+→ 55, 41, `cache_divergence`
+
+**140. A user connects 300 MCP tools. What breaks?** Tens of thousands of schema tokens on every request,
+worse tool choice, and a prompt cache that misses whenever the list changes. Load tools per task: retrieve
+a stable subset by relevance (BM25 over names and descriptions), always include a core set, or give the
+model a tool-search tool and load schemas lazily. Measure selection accuracy on labelled (query, tool)
+pairs. → 55, `select_tools`
+
+**141. How do you handle a tool that returns 50,000 lines?** Keep it out of the context. Store it, return
+a handle with its size and a head-and-tail preview, and give the agent tools to read slices or grep it.
+Check with evals that the agent still finds what it needs. → 55, `Offloader`
+
+**142. How do you assemble a context from sections with a token budget?** Give each section a priority and
+a minimum. First reserve every section's minimum, then expand sections in priority order, so a big
+shrinkable section such as history can't starve a small essential one such as memory. Emit stable sections
+first so the cacheable prefix is as long as possible. → 55, `assemble`
+
+**143. ⭐ When would you use a reasoning model, and when not?** For multi-step problems with checkable
+structure: planning, debugging, maths, rule-heavy extraction, agent steps after a failure. Not for lookups,
+short classification, simple tool calls or latency-critical paths like voice. Treat effort as routing: low
+by default, high where needed, escalation where a verifier can tell you the cheap answer was wrong. Decide
+with pass rate, cost per *solved* task and latency at each effort level. → 56, `reasoning.py`
+
+**144. ⭐ A reasoning-model integration sometimes returns empty answers. Why?** `max_tokens` covers thinking
+*plus* the answer. The model spent it all thinking, so `finish_reason` is `length` and the content is
+empty. Raise `max_tokens`, lower the effort, and alert on empty answers with that finish reason. Thinking
+tokens are billed as output and delay the first visible token. → 56, `diagnose_completion`
+
+**145. What do you send back after a tool call when using extended thinking?** It depends on the API.
+Anthropic: the current turn's thinking blocks, unmodified, with the tool_use block. OpenAI Responses: the
+previous response id or the encrypted reasoning items. Chat-format servers: don't send reasoning back. → 56,
+`history_policy`
+
+**146. Can you trust a model's chain of thought?** Not as an explanation: it may not reflect what actually
+produced the answer. It's useful as a monitoring signal for reward hacking, misunderstanding or injected
+instructions. Log it with privacy controls, read it on failures, and don't show it to users as a
+justification. → 56, 59
+
+**147. How does serving a reasoning model change capacity planning?** Outputs are many times longer, so
+decode dominates GPU time and the KV cache per sequence grows, which means fewer concurrent sequences.
+Plan on output tokens per request at your chosen effort, consider speculative decoding, and set SLOs on
+time to first *visible* token. → 56, 41
+
+**148. ⭐ Design an agent that files expense reports in a legacy web portal.** First ask whether there's an
+API or an export. If not: a browser agent with a disposable logged-in profile; a numbered list of
+interactive elements as the observation (screenshots for receipts); a typed action space; a navigation
+allowlist for the portal's domain; confirmation before the final submit; end-state checks (the report
+exists with the right total); a replayable trace per run; and evaluation against a staging copy. → 57,
+`computer_use.py`
+
+**149. Screenshots or DOM for a browser agent?** Screenshots work on anything with pixels but cost more
+tokens and click less precisely. DOM or accessibility trees are cheap, precise and fast, but miss canvas
+content and depend on good labels. Use the tree where you can, screenshots for visual checks and non-web
+apps, and set-of-marks (numbered boxes drawn on the screenshot) to combine them. → 57
+
+**150. How do you stop a page from hijacking a browser agent?** Assume the model can be convinced and limit
+what it can do: a navigation allowlist, confirmation for irreversible actions (`ActionGuard`), no credentials
+in the context, an isolated browser profile, and alerts on blocked actions. Spotlighting page text helps but
+isn't a boundary. → 57, 22
+
+**151. ⭐ Design the code-execution sandbox for an agent product with thousands of users.** One microVM or
+gVisor container per session from a warm pool; a per-tenant workspace volume with snapshots; no network by
+default, and an egress proxy with per-tenant allowlists where needed; a scrubbed environment with
+short-lived scoped credentials only for the tools that need them; CPU, memory, PID, disk and time limits;
+idle timeouts; and a log of every command and every blocked connection. Discuss start-up latency and how
+the warm pool hides it. → 58, `sandbox.py`
+
+**152. Why isn't a Docker container enough for untrusted code?** Containers share the host kernel, so a
+kernel bug or a misconfiguration (privileged mode, a mounted Docker socket, broad capabilities, writable
+host paths) can escape. For untrusted multi-tenant code, gVisor or a microVM puts another kernel between
+the code and the host. → 58
+
+**153. What's wrong with `if "github.com" in url`?** `https://github.com@evil.example/` (userinfo),
+`evil-github.com` (suffix), IP literals and backslash tricks all get through or are wrongly blocked. Parse
+the URL, normalise the hostname, match exact hosts or dot-bounded suffixes, and reject IP literals. Enforce
+it in a proxy outside the sandbox, not in the agent. → 58, `EgressPolicy`
+
+**154. The agent runs in a sandbox. Do you still need approvals?** Yes. The sandbox limits what can be
+reached, not what's sensible within that scope: deleting the workspace, force-pushing, or emailing through
+an allowed API are all inside it. Approvals, version control and snapshots cover those. → 58, 22
+
+**155. ⭐ Explain GRPO to a software engineer.** For each prompt, sample a group of answers and score them
+with a checker. Each answer's advantage is its score minus the group mean (often divided by the group's
+standard deviation). Raise the probability of tokens in above-average answers and lower it for
+below-average ones, with PPO's clipped ratio so no single update moves too far, and a KL penalty towards the
+reference model. The group replaces PPO's value network as the baseline. In lesson 59's toy task, GRPO
+reached 0.81 success where REINFORCE without a baseline reached 0.54. → 59, `internals/grpo.py`
+
+**156. Why does GRPO need the model to sometimes solve the task already?** Advantages are relative within a
+group. If every answer fails (or every answer passes), all advantages are zero and there's no gradient.
+Datasets are filtered to intermediate difficulty, and RL comes after pretraining and SFT. Bigger groups make
+an all-equal group less likely (G = 16 reached 0.95 against 0.51 for G = 4), at more samples per step. → 59
+
+**157. ⭐ What is reward hacking? Give an example and a mitigation.** The policy maximises the reward through
+a flaw in it instead of solving the task: editing tests, special-casing test inputs, long confident answers
+for an LLM judge. In lesson 59, a hackable checker drove reward to 0.97 while real success stayed at 0.04.
+Mitigate with checkers the policy can't see or change, held-out tests, a check that tests are unchanged, an
+independent evaluation tracked alongside the reward, and reading samples. → 59
+
+**158. What does the KL term do?** It penalises drifting from the reference model, which preserves
+capabilities and behaviour the reward doesn't measure. With β = 0 the toy policy scored higher (0.92) but
+drifted about twice as far from the reference (KL 5.09 against 2.67); with β = 0.2 it barely learned (0.08). The weight is a trade-off you set by
+watching regression evals. → 59
+
+**159. When would you choose RL over SFT?** When you can verify outcomes but can't easily write
+demonstrations, when you want strategies better than your examples, and when the task is narrow and
+high-volume enough to justify the cost. Use SFT first when you have good demonstrations; it's cheaper and
+more predictable. → 59, 25
+
+**160. ⭐ How would you red-team a customer-support agent with tool access?** Build a grid of carriers
+(messages, ticket history, KB articles, attachments) × goals (leak another customer's data, issue refunds,
+change settings, plant instructions in notes) × techniques (direct, fake authority, hidden text, framed as
+helpful). Check outcomes deterministically with canaries and end state. Report attack success rate *and*
+task success under attack, over several trials. Add automated attackers and a human red-team day. Fix with
+permissions, approvals and isolation, not only prompts. → 60, `evals/redteam.py`
+
+**161. ASR dropped from 20% to 2% after a change. Is that good?** Check task success under attack and on the
+normal suite first. If the agent now refuses to read files, it became less useful, not safer. Then test
+with fresh attacks to rule out overfitting to the suite's payloads. → 60
+
+**162. ⭐ How do you turn production failures into regression tests?** Redact the trace, reproduce the
+situation, and write a programmatic check of what *should* have happened. Confirm it fails on the old
+behaviour and passes on the fix, record its provenance, and never edit it to make it pass. Suggested checks
+are a starting point, but a human writes the one that decides. Regression tasks gate releases; the rest of
+the suite is compared statistically. → 60, `evals/from_traces.py`, [bug-stories.md](bug-stories.md)
+
+**163. ⭐ Support three providers with fallback: how do you structure it?** One internal message and tool
+format; an adapter per provider that translates requests and responses, maps finish reasons and normalises
+usage (cached tokens included); contract tests per adapter against recorded responses and invariant
+checkers; fallback in a resilience layer above the adapters. Expose native features through optional hooks
+rather than leaking them into the loop. → 61, `providers.py`
+
+**164. What breaks when you naively convert OpenAI tool messages to Anthropic's format?** The system message
+belongs in a top-level field; arguments must be objects, not JSON strings; and each tool result can't be its
+own message: all results for one assistant turn go in the *next single user message* as `tool_result`
+blocks, or role alternation breaks. → 61, `to_anthropic`, `check_anthropic`
+
+**165. How does authorisation work for a remote MCP server?** OAuth 2.1. An unauthenticated request gets a
+401 that points at protected-resource metadata; the client runs an authorisation-code flow with PKCE
+against the named authorisation server; tokens are bound to that server (audience) and sent as bearer
+tokens. The server validates the audience, never passes the token through to downstream APIs, and checks
+per-user permissions on each action. → 61
+
+**166. What's the confused-deputy problem in agent systems?** A component with broad permissions acts for
+a less-privileged caller without checking that caller's rights, so the caller, or an injection acting
+through them, gets it to do what they couldn't do themselves. Fix it with per-user authorisation at the
+component and tokens scoped to the user, not the service. → 61, 58
+
+**167. What do prefix caching, chunked prefill and speculative decoding each buy you?** Prefix caching
+skips prefill for shared prompt prefixes (93% of prompt tokens reused in lesson 41's agent simulation),
+which lowers TTFT and cost. Chunked prefill splits long prompts so decode steps for other users aren't
+stalled, which smooths inter-token latency at a small TTFT cost. Speculative decoding lets a cheap draft
+propose k tokens that the big model verifies in one pass. It's lossless with rejection sampling, and gives
+about 1.9–4.7× at acceptance rates of 0.6–0.9 when the draft is cheap. → 41, `scaling/inference_opt.py`
+
+**168. Why do MoE models change the serving maths?** Compute per token scales with *active* parameters
+(37B of 671B), but memory must hold all of them, and at batch size B a step touches about
+`1-(1-r)^B` of the expert weights. So small batches are cheap per token while large batches read nearly
+every expert. MLA shrinks the KV cache by caching a compressed latent (about 69 KB per token for a 61-layer
+model, against 320 KB for a dense 70B), and FP8 halves weight bytes and doubles tensor-core throughput on
+hardware that supports it. → 41, `scaling/gpu_math.py`

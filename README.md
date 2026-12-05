@@ -2,7 +2,7 @@
 
 **Build a self-improving AI agent from scratch in Python, take it to production depth, then learn
 to contribute to real open-source projects like Hermes Agent, and to scale AI systems to millions
-of users. 9 quick prerequisite modules, 55 lessons and interview prep.**
+of users. 9 quick prerequisite modules, 62 lessons and interview prep.**
 
 Hermes Lite re-implements the core ideas of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 by Nous Research: an agent that works in your terminal, **remembers you across sessions**, **writes
@@ -18,11 +18,12 @@ durable job queues, vector compression and IVF, GPU serving and continuous batch
 load testing against SLOs, and scaling laws. Part 9 covers what AI engineering jobs ask for beyond that: workflow
 patterns and multi-agent systems, prompt engineering and management, guardrails and responsible AI, text-to-SQL,
 multimodal documents and voice, LLMOps (A/B tests, feedback, drift), classical ML fundamentals, and a map of the job
-market.
+market. Part 10 covers the frontier topics 2026 interviews probe: context engineering, reasoning models, computer-use
+agents, sandboxing, RL post-training (GRPO, built and measured), red-teaming, and provider APIs and remote MCP.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
-- **250 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
+- **362 tests**, ruff and mypy in CI; tests run against a scripted fake OpenAI-compatible server: no API key, no network.
 - Plain Python, few dependencies (`openai`, `pyyaml`, `numpy`, `pydantic`; `fastapi` for serving).
 
 > Independent educational project, not affiliated with Nous Research. Hermes Agent is MIT-licensed;
@@ -171,10 +172,26 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 53 | [ML fundamentals for AI engineers](docs/53-ml-fundamentals.md) | `internals/ml_basics.py` |
 | 54 | [The AI engineering landscape and job-skills map](docs/54-ai-engineering-landscape.md) | none |
 
+### Part 10: Frontier engineering
+| # | Lesson | Code |
+|---|---|---|
+| 55 | [Context engineering: budgets, cache-friendly ordering, offloading, tool selection](docs/55-context-engineering.md) | `context_engineering.py` |
+| 56 | [Reasoning models in production](docs/56-reasoning-models.md) | `reasoning.py` |
+| 57 | [Computer-use and browser agents](docs/57-computer-use-agents.md) | `computer_use.py` |
+| 58 | [Sandboxing agents: Docker, bubblewrap, egress allowlists](docs/58-sandboxing.md) | `sandbox.py` |
+| 59 | [RL post-training and GRPO](docs/59-rl-post-training.md) | `internals/grpo.py` |
+| 60 | [Red-teaming and the failure-to-regression loop](docs/60-red-teaming.md) | `evals/redteam.py`, `evals/from_traces.py` |
+| 61 | [Provider APIs, agent SDKs and remote MCP](docs/61-provider-apis-and-sdks.md) | `providers.py` |
+
+Lesson 41 also gained prefix caching, chunked prefill and speculative decoding (`scaling/inference_opt.py`) and
+MoE, MLA and FP8 serving maths (`scaling/gpu_math.py`).
+
 ### Interview prep
-[Question bank (~137 Q&A)](docs/interview/questions.md) · [System design (8 worked designs)](docs/interview/system-design.md) ·
-[20 coding drills](docs/interview/coding-drills.md) · [Pitching this project](docs/interview/project-pitch.md) ·
-[6-week plan](docs/interview/README.md)
+[Study plan](docs/interview/README.md) · [Question bank (~168 Q&A)](docs/interview/questions.md) ·
+[System design (8 worked designs)](docs/interview/system-design.md) · [20 coding drills](docs/interview/coding-drills.md) ·
+[DSA for AI engineers](docs/interview/dsa-for-ai-engineers.md) · [16 bug postmortems](docs/interview/bug-stories.md) ·
+[Behavioural story bank](docs/interview/behavioural.md) · [Take-homes and work trials](docs/interview/take-home-guide.md) ·
+[Mock interviews with rubrics](docs/interview/mock-interviews.md)
 
 ## Architecture
 
@@ -237,22 +254,24 @@ hermes_lite/
 ├── agent.py  llm.py  prompt_builder.py  cli.py  config.py     # Part 1 core
 ├── memory.py  skills.py  sessions.py  review.py  compression.py
 ├── tools/              # registry + terminal, files, memory, skills, session_search, knowledge, delegate
-├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora, scaling_laws, ml_basics (numpy)
+├── internals/          # bpe, attention (KV cache), sampling, costs, bm25, lora, scaling_laws, ml_basics, grpo, dsa
 ├── structured.py  resilience.py  tracing.py                   # Part 3
 ├── rag/                # chunking, embeddings, knowledge (hybrid), hnsw, ivf, quantize, rerank, metrics, bench
-├── evals/              # runner, stats, judge
+├── evals/              # runner, stats, judge, redteam, from_traces
 ├── security.py  mcp_client.py  server.py  trajectories.py  routing.py
 ├── devtools/           # repo_map (codebase orientation), oss_lab (contribution practice)
-├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, loadtest
+├── scaling/            # capacity, async_runner, limiter, fair_queue, jobs, gpu_math, inference_sim, inference_opt, loadtest
 ├── workflows.py  multiagent.py  prompts.py  guardrails.py      # Part 9
 ├── sql_agent.py  multimodal.py  experiments.py  datasets.py  fakes.py
+├── context_engineering.py  reasoning.py  computer_use.py      # Part 10
+├── sandbox.py  providers.py
 └── bundled_skills/
 lessons/       standalone scripts for lessons 1-3
 prereqs/       Part 0 practice: exercises/ to fill in, tests/ that grade them, solutions/
-evals/         eval tasks (YAML) and the labelled retrieval set
+evals/         eval tasks (YAML, 50 with validated reference solutions for 22), red-team suite, retrieval set
 examples/      MCP demo server
 tests/         pytest suite + fake OpenAI-compatible server
-docs/          the 55 lessons, prereqs/ (Part 0) and interview prep
+docs/          the 62 lessons, prereqs/ (Part 0) and interview prep
 scripts/       check.sh: ruff + mypy + pytest, exactly what CI runs
 ```
 
