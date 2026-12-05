@@ -301,4 +301,4 @@ The field moves weekly. A sustainable routine:
    [system-design.md](interview/system-design.md) and a 30-minute project deep dive. Write down every question you
    answered weakly and which lesson covers it.
 
-Next: [Interview preparation](interview/README.md)
+Next: [Part 10, Lesson 55: Context engineering](55-context-engineering.md)

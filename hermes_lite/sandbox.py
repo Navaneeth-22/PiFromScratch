@@ -139,6 +139,8 @@ class DockerBackend:
         for path in p.extra_ro_binds:
             args += ["-v", f"{path}:{path}:ro"]
         for k, v in sorted(p.env().items()):
+            if k == "PATH":
+                continue  # the image defines its own PATH; the host's (e.g. a venv) doesn't exist inside it
             args += ["--env", f"{k}={v}"]
         return [*args, p.image, "bash", "-c", command]
 
