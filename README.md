@@ -21,7 +21,9 @@ patterns and multi-agent systems, prompt engineering and management, guardrails 
 multimodal documents and voice, LLMOps (A/B tests, feedback, drift), classical ML fundamentals, and a map of the job
 market. Part 10 covers data engineering for AI: ingestion pipelines with lineage, PII redaction and permissions,
 incremental sync with deletions, MinHash dedup and quality filters, vector databases (filtered search, tombstones,
-multi-tenancy, re-embedding migrations), and leak-free eval datasets. Part 12 covers the frontier topics 2026
+multi-tenancy, re-embedding migrations), and leak-free eval datasets. Part 11 covers fine-tuning on private data:
+de-identified SFT sets with keyed pseudonyms, loss masks and lineage, memorisation measured with canaries and
+membership inference, DP-SGD, release gates by slice, multi-LoRA serving and deletion requests. Part 12 covers the frontier topics 2026
 interviews probe: context engineering, reasoning models, computer-use agents, sandboxing, RL post-training (GRPO,
 built and measured), red-teaming, and provider APIs and remote MCP. Part 13 covers graph engineering: a
 LangGraph-style engine built from scratch (supersteps, reducers, joins, map-reduce, checkpoints with resume and time
@@ -207,6 +209,14 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 57 | [Vector databases: filtered search, updates, tenancy, migrations](docs/57-vector-databases.md) | `rag/vectordb.py` |
 | 58 | [Building datasets: synthetic QA, labels, leak-free splits, contamination](docs/58-datasets.md) | `data/datasets_eng.py` |
 | C10 | [**Capstone:** a permission-aware company knowledge pipeline](docs/capstones/10-knowledge-pipeline.md) | your repo |
+
+### Part 11: Fine-tuning on private data
+| # | Lesson | Code |
+|---|---|---|
+| 59 | [From company data to a fine-tuning set: selection, keyed pseudonyms, loss masks, packing, lineage](docs/59-private-finetuning-data.md) | `data/sft.py` |
+| 60 | [Memorisation, privacy attacks and differential privacy](docs/60-memorisation-and-privacy.md) | `data/privacy.py` |
+| 61 | [Shipping, serving and governing private fine-tunes: gates, multi-LoRA, deletion](docs/61-shipping-private-finetunes.md) | `data/ft_ops.py` |
+| C11 | [**Capstone:** a private-data fine-tune, from raw logs to a gated adapter](docs/capstones/11-private-finetune.md) | your repo |
 
 ### Part 12: Frontier engineering
 | # | Lesson | Code |

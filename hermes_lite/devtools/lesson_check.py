@@ -63,6 +63,7 @@ DEMOS: dict[str, list[str]] = {
     "workflows": [*PY, "-m", "hermes_lite.workflows"],
     "graph": [*PY, "-m", "hermes_lite.graph"],
     "data": [*PY, "-m", "hermes_lite.data"],
+    "finetune": [*PY, "-m", "hermes_lite.data.ft_demo"],
     "multiagent": [*PY, "-m", "hermes_lite.multiagent"],
     "prompts": [*PY, "-m", "hermes_lite.prompts"],
     "guardrails": [*PY, "-m", "hermes_lite.guardrails"],

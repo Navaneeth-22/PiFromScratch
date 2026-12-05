@@ -21,6 +21,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   n-gram contamination). `rag/vectordb.py` is a small vector database with payload indexes, upserts, tombstones and
   compaction, pre-, post- and filtered search with a selectivity planner, tenant views, aliases and re-embedding
   migrations. `python -m hermes_lite.data` measures what the lessons quote; `tests/test_data.py` has 24 tests.
+- Part 11, fine-tuning on private data (lessons 59-61, capstone 11): `corpus.chat_logs` generates support chats
+  with ground truth; `data/sft.py` builds an SFT set (selection, credential drops, keyed HMAC pseudonyms with
+  disjoint surrogate pools, ChatML template with assistant-only loss masks, length limits, canned-reply caps,
+  first-fit-decreasing packing, lineage, dataset card); `data/privacy.py` has an n-gram language model, canary
+  exposure, a loss-threshold membership-inference attack, DP-SGD and an approximate accountant; `data/ft_ops.py` has a
+  per-slice release gate with paired bootstrap, LoRA adapter memory maths and erasure plans through lineage.
+  `python -m hermes_lite.data.ft_demo` measures what the lessons quote; `tests/test_finetune_data.py` has 12 tests.
 - Python in depth (P10-P15): iterators and generators, decorators and metaprogramming, asyncio, threads and
   processes, typing and pydantic, and internals with interview classics, each with exercises and tests.
 - Capstones: one per part (1-10), built by the student from an empty repository and reviewed. Specs in

@@ -7,6 +7,9 @@ Real company data is private, so the lessons need something with the same proble
     tickets       customer tickets (from datasets.support_tickets) with names, emails, phone numbers and card
                   numbers mixed in, an agent's reply, a customer id and a date; some customers write many tickets
     junk          log dumps, encoding garbage and placeholder pages that a quality filter should drop
+    chats         support chat transcripts (chat_logs) for building a fine-tuning set in Part 11: customer and agent
+                  names, contact details and card numbers in the text, the odd leaked API key, wrong answers with low
+                  satisfaction scores, escalations, and canned replies that repeat across conversations
 
 Every record carries ground truth (``truth``: is it junk, which page is it a near-copy of, which PII it contains)
 so pipeline stages can be *measured*, not just run.
@@ -181,3 +184,88 @@ def company_corpus(seed: int = 0, n_tickets: int = 240, near_dup_pages: int = 4,
             raw = "TODO TODO TODO lorem ipsum " * 6
         records.append(RawRecord(f"junk/{j}", "junk", raw, {"groups": ["eng"], "public": False}, {"junk": True}))
     return records
+
+
+# ---- support chats (Part 11) -----------------------------------------------------------------------------
+FIRST = ["Priya", "Tom", "Ana", "Kenji", "Fatima", "Liam", "Mei", "Oluwaseun", "Sofia", "Daniel", "Aisha", "Lucas",
+         "Hana", "Mateo", "Zara", "Noah"]
+LAST = ["Natarajan", "Becker", "Souza", "Watanabe", "Zahra", "O'Connor", "Chen", "Adeyemi", "Rossi", "Kim", "Khan",
+        "Silva", "Novak", "Garcia", "Ahmed", "Larsen"]
+AGENTS = ["Maya Lindqvist", "Arjun Mehta", "Chloe Dubois", "Sam Okafor", "Elena Petrova", "Jonas Weber"]
+REPLY_VARIANTS = {
+    "billing": [REPLIES["billing"],
+                "I can see the second charge. I've reversed it, and the money should be back within 5 to 10 business days.",
+                "Sorry for the trouble with your bill. I've corrected the invoice and emailed you an updated receipt."],
+    "technical": [REPLIES["technical"],
+                  "That error comes from an outdated cache. Sign out, clear the cache in Settings, then sign back in.",
+                  "Thanks for the details. Our engineers fixed this in version 4.2, so updating the app should solve it."],
+    "account": [REPLIES["account"],
+                "I've unlocked your account. You can sign in now; we recommend turning on two-factor authentication.",
+                "I've updated the details on your profile. The change can take a few minutes to show everywhere."],
+    "shipping": [REPLIES["shipping"],
+                 "Your parcel was delayed at the depot and is out for delivery today. Tracking will update by evening.",
+                 "I'm sorry it arrived damaged. I've arranged a free replacement, which ships within 24 hours."],
+    "cancellation": [REPLIES["cancellation"],
+                     "Done: your subscription is cancelled. You'll get a confirmation email in a few minutes.",
+                     "I've stopped the renewal. If you change your mind, you can restart the plan from Settings."],
+}
+FOLLOW_UPS = [("Thanks, that worked.", "Glad to hear it. Have a great day!"),
+              ("It still isn't working.", "Sorry about that. I've escalated it to our second-line team, who will email you."),
+              ("How long will that take?", "Usually less than two business days. I'll keep the ticket open until it's done.")]
+
+
+def chat_logs(seed: int = 0, n: int = 400, n_customers: int = 80) -> list[RawRecord]:
+    """Support chats as RawRecords whose ``raw`` is a JSON list of {role, content} messages.
+
+    Ground truth in ``truth``: the customer's real name, email, phone and card if mentioned, the agent's name, whether
+    an API key leaked into the transcript, and whether the agent's answer was wrong (``bad``)."""
+    import json
+
+    rng = random.Random(seed)
+    customers = [f"C-{3000 + i}" for i in range(n_customers)]
+    names = {c: f"{FIRST[i % len(FIRST)]} {LAST[(i * 7 + 3) % len(LAST)]}" for i, c in enumerate(customers)}
+    weights = [1 / (i + 1) ** 0.8 for i in range(n_customers)]
+    out: list[RawRecord] = []
+    for i, (text, label) in enumerate(support_tickets(n, seed=seed + 7)):
+        cust = rng.choices(customers, weights=weights)[0]
+        name = names[cust]
+        first = name.split()[0]
+        agent = rng.choice(AGENTS)
+        truth: dict[str, Any] = {"name": name, "agent": agent, "pii": [], "secret": False}
+        user = text
+        if rng.random() < 0.5:
+            email = f"{first.lower()}.{cust[2:]}@example.com"
+            user += f" My email is {email}."
+            truth["pii"].append("EMAIL")
+            truth["email"] = email
+        if rng.random() < 0.3:
+            phone = f"+44 20 7946 {rng.randint(1000, 9999)}"
+            user += f" Call me on {phone}."
+            truth["pii"].append("PHONE")
+            truth["phone"] = phone
+        if label == "billing" and rng.random() < 0.25:
+            card = _card(rng)
+            user += f" The card was {card}."
+            truth["pii"].append("CARD")
+            truth["card"] = card
+        if rng.random() < 0.3:
+            user = f"Hi, this is {name}. " + user
+        bad = rng.random() < 0.15
+        reply_label = rng.choice([x for x in REPLY_VARIANTS if x != label]) if bad else label
+        reply = rng.choice(REPLY_VARIANTS[reply_label])
+        assistant = f"Hi {first}, {reply[0].lower()}{reply[1:]} - {agent.split()[0]}"
+        if rng.random() < 0.03:
+            key = "sk-live-" + "".join(rng.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(24))
+            assistant += f" (internal note: checked with admin key {key})"
+            truth["secret"] = True
+        messages = [{"role": "user", "content": user}, {"role": "assistant", "content": assistant}]
+        if rng.random() < 0.35:
+            u2, a2 = rng.choice(FOLLOW_UPS[1:] if bad else FOLLOW_UPS)
+            messages += [{"role": "user", "content": u2}, {"role": "assistant", "content": a2}]
+        escalated = (bad and rng.random() < 0.5) or rng.random() < 0.04
+        csat = rng.choice([1, 2, 2, 3]) if bad else rng.choice([3, 4, 5, 5, 5])
+        truth["bad"] = bad
+        out.append(RawRecord(f"chats/CH-{5000 + i}", "chats", json.dumps(messages),
+                             {"customer_id": cust, "agent": agent, "label": label, "csat": csat, "escalated": escalated,
+                              "created_at": f"2026-{1 + i * 11 // n:02d}-{1 + i % 28:02d}"}, truth))
+    return out

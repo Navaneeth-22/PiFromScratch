@@ -21,6 +21,7 @@ for an AI engineering role recognises at a glance. A tutorial clone doesn't qual
 | 8. Scaling | [**Durable, fair, load-tested agent job platform**](08-agent-job-platform.md) | You can design for many users: queues, fairness, backpressure, crash safety | 3 weeks |
 | 9. AI engineering on the job | [**Document intake with human review and a data flywheel**](09-document-intake.md) | You can ship an AI feature a business relies on, and make it improve every week | 2-3 weeks |
 | 10. Data engineering | [**A permission-aware company knowledge pipeline**](10-knowledge-pipeline.md) | You can run the data side of an AI product: sync with deletions, PII, dedup, filtered vector search and an eval set you trust | 2-3 weeks |
+| 11. Fine-tuning on private data | [**A private-data fine-tune, from raw logs to a gated adapter**](11-private-finetune.md) | You can fine-tune on company data responsibly: de-identified data, memorisation measured, a release gate and a deletion process | 2-3 weeks |
 | 12. Frontier engineering | [**A sandboxed browser agent, or GRPO from scratch**](12-frontier-agent-or-rl.md) (choose a track) | You can work at the frontier: safe agents that act in the world, or RL post-training | 3 weeks |
 | 13. Graph engineering | [**A durable research agent on your own graph engine**](13-graph-agent.md) | You understand what agent frameworks do underneath: supersteps, checkpoints, interrupts, and the cost of each architecture | 2-3 weeks |
 
