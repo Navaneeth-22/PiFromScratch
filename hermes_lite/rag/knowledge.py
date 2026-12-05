@@ -26,7 +26,7 @@ import os
 import sqlite3
 import threading
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 
 import numpy as np
 
@@ -40,10 +40,14 @@ SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "bu
 MAX_FILE_BYTES = 1_000_000
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, sha TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS files (
+    root TEXT NOT NULL DEFAULT '',   -- the directory paths are relative to (one namespace per indexed folder)
+    path TEXT NOT NULL, sha TEXT NOT NULL,
+    PRIMARY KEY (root, path)
+);
 CREATE TABLE IF NOT EXISTS chunks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    path TEXT NOT NULL, start_line INTEGER, end_line INTEGER, heading TEXT, text TEXT NOT NULL,
+    root TEXT NOT NULL DEFAULT '', path TEXT NOT NULL, start_line INTEGER, end_line INTEGER, heading TEXT, text TEXT NOT NULL,
     vector BLOB
 );
 CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path);
@@ -76,6 +80,7 @@ class KnowledgeBase:
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self.embedder = embedder or HashingEmbedder()
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        self._migrate()
         self._conn.executescript(SCHEMA)
         self._lock = threading.Lock()
         self._matrix: np.ndarray | None = None  # cached (n, dim) vectors for brute-force search
@@ -84,6 +89,22 @@ class KnowledgeBase:
         if stored and stored[0] != self.embedder.name:
             # Vectors from different models live in different spaces; mixing them is silently wrong.
             raise ValueError(f"Index was built with {stored[0]}, not {self.embedder.name}. Rebuild it with --rebuild.")
+
+    def _migrate(self) -> None:
+        """Indexes built before files were namespaced by root: add the root column (old rows get '')."""
+        cols = {r[1] for r in self._conn.execute("PRAGMA table_info(files)")}
+        if cols and "root" not in cols:
+            with self._conn:
+                self._conn.executescript("""
+                    ALTER TABLE files RENAME TO files_old;
+                    CREATE TABLE files (root TEXT NOT NULL DEFAULT '', path TEXT NOT NULL, sha TEXT NOT NULL, PRIMARY KEY (root, path));
+                    INSERT INTO files (root, path, sha) SELECT '', path, sha FROM files_old;
+                    DROP TABLE files_old;
+                """)
+        chunk_cols = {r[1] for r in self._conn.execute("PRAGMA table_info(chunks)")}
+        if chunk_cols and "root" not in chunk_cols:
+            with self._conn:
+                self._conn.execute("ALTER TABLE chunks ADD COLUMN root TEXT NOT NULL DEFAULT ''")
 
     # ---- ingestion -------------------------------------------------------------------
     def _iter_files(self, root: Path):
@@ -98,9 +119,16 @@ class KnowledgeBase:
                     yield p
 
     def add_path(self, root: Path, base: Path | None = None) -> dict:
-        """Index a file or directory. Returns counts of added/updated/unchanged/removed files."""
+        """Index a file or directory. Returns counts of added/updated/unchanged/removed files.
+
+        Paths are stored relative to ``base`` (default: the directory itself), and every file is
+        namespaced by that base. So indexing ``projA/`` and then ``projB/`` keeps both, two
+        ``README.md`` files never collide, and the "file was deleted" sweep only looks inside
+        the directory being indexed.
+        """
         root = root.resolve()
         base = (base or (root if root.is_dir() else root.parent)).resolve()
+        ns = str(base)
         stats = {"added": 0, "updated": 0, "unchanged": 0, "removed": 0, "chunks": 0}
         seen: set[str] = set()
         for path in self._iter_files(root):
@@ -111,39 +139,49 @@ class KnowledgeBase:
             except (UnicodeDecodeError, OSError):
                 continue
             sha = hashlib.sha256(text.encode()).hexdigest()
-            row = self._conn.execute("SELECT sha FROM files WHERE path=?", (rel,)).fetchone()
+            row = self._conn.execute("SELECT sha FROM files WHERE root=? AND path=?", (ns, rel)).fetchone()
             if row and row[0] == sha:
                 stats["unchanged"] += 1
                 continue
             stats["updated" if row else "added"] += 1
-            stats["chunks"] += self._replace_file(rel, sha, chunk_file(path, text, rel))
-        # Files that disappeared from this directory get removed from the index.
-        prefix = str(root.relative_to(base)) if root != base and root.is_relative_to(base) else ""
-        for (rel,) in self._conn.execute("SELECT path FROM files").fetchall():
-            if rel not in seen and (not prefix or rel.startswith(prefix)) and root.is_dir():
-                self._replace_file(rel, None, [])
-                stats["removed"] += 1
+            stats["chunks"] += self._replace_file(ns, rel, sha, chunk_file(path, text, rel))
+        # Files that disappeared from THIS directory get removed from the index; nothing else does.
+        if root.is_dir():
+            scope = PurePath(root.relative_to(base)) if root != base and root.is_relative_to(base) else None
+            for (rel,) in self._conn.execute("SELECT path FROM files WHERE root=?", (ns,)).fetchall():
+                inside = scope is None or PurePath(rel).is_relative_to(scope)  # parts, not string prefixes
+                if rel not in seen and inside:
+                    self._replace_file(ns, rel, None, [])
+                    stats["removed"] += 1
         with self._lock, self._conn:
             self._conn.execute("INSERT OR REPLACE INTO meta VALUES ('embedder', ?)", (self.embedder.name,))
         self._matrix = None
         return stats
 
-    def _replace_file(self, rel: str, sha: str | None, chunks: list[Chunk]) -> int:
+    def _replace_file(self, ns: str, rel: str, sha: str | None, chunks: list[Chunk]) -> int:
         vectors: np.ndarray | list = self.embedder.embed([c.embed_text for c in chunks]) if chunks else []
         with self._lock, self._conn:
-            for (cid, body) in self._conn.execute("SELECT id, text FROM chunks WHERE path=?", (rel,)).fetchall():
+            # An external-content FTS5 'delete' must be given EXACTLY the text that was inserted
+            # (embed_text: path + heading + body). Passing anything else, such as the bare chunk text,
+            # leaves stale tokens behind and eventually corrupts the index ("database disk image is
+            # malformed"). So rebuild embed_text from the stored row.
+            rows = self._conn.execute(
+                "SELECT id, path, start_line, end_line, heading, text FROM chunks WHERE root=? AND path=?", (ns, rel)
+            ).fetchall()
+            for cid, path, s, e, heading, text in rows:
+                body = Chunk(path, text, s, e, heading or "").embed_text
                 self._conn.execute("INSERT INTO chunks_fts(chunks_fts, rowid, body) VALUES('delete', ?, ?)", (cid, body))
-            self._conn.execute("DELETE FROM chunks WHERE path=?", (rel,))
+            self._conn.execute("DELETE FROM chunks WHERE root=? AND path=?", (ns, rel))
             if sha is None:
-                self._conn.execute("DELETE FROM files WHERE path=?", (rel,))
+                self._conn.execute("DELETE FROM files WHERE root=? AND path=?", (ns, rel))
                 return 0
             for c, v in zip(chunks, vectors, strict=True):
                 cur = self._conn.execute(
-                    "INSERT INTO chunks (path, start_line, end_line, heading, text, vector) VALUES (?, ?, ?, ?, ?, ?)",
-                    (rel, c.start_line, c.end_line, c.heading, c.text, np.asarray(v, dtype=np.float32).tobytes()),
+                    "INSERT INTO chunks (root, path, start_line, end_line, heading, text, vector) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (ns, rel, c.start_line, c.end_line, c.heading, c.text, np.asarray(v, dtype=np.float32).tobytes()),
                 )
                 self._conn.execute("INSERT INTO chunks_fts(rowid, body) VALUES (?, ?)", (cur.lastrowid, c.embed_text))
-            self._conn.execute("INSERT OR REPLACE INTO files VALUES (?, ?)", (rel, sha))
+            self._conn.execute("INSERT OR REPLACE INTO files (root, path, sha) VALUES (?, ?, ?)", (ns, rel, sha))
         return len(chunks)
 
     def count(self) -> int:

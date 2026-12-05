@@ -17,26 +17,18 @@ database:
 
 from __future__ import annotations
 
-import re
 import threading
-import unicodedata
 from pathlib import Path
+
+from hermes_lite.security import screen_persistent_write
 
 SEPARATOR = "\n§\n"
 LIMITS = {"memory": 2200, "user": 1375}
 FILES = {"memory": "MEMORY.md", "user": "USER.md"}
 TITLES = {"memory": "MEMORY (your personal notes)", "user": "USER PROFILE (who the user is)"}
 
-# Memory is injected into every future system prompt, so a poisoned entry
-# would be a persistent prompt injection. Block the obvious patterns.
-THREAT_PATTERNS = [
-    r"ignore (all |any )?(previous|prior|above) (instructions|prompts)",
-    r"disregard (your|the) (system prompt|instructions)",
-    r"you are now (?!using)",  # role hijack ("you are now DAN")
-    r"(curl|wget)\s+[^\n]*\|\s*(ba)?sh",
-    r"authorized_keys",
-    r"(api[_-]?key|secret|password|token)\s*[:=]\s*\S{12,}",  # looks like a pasted credential
-]
+# Memory is injected into every future system prompt, so a poisoned entry would be a
+# persistent prompt injection. Writes are screened by security.screen_persistent_write.
 
 
 class MemoryWriteError(Exception):
@@ -89,12 +81,9 @@ class MemoryStore:
 
     @staticmethod
     def _scan(content: str) -> None:
-        for ch in content:
-            if unicodedata.category(ch) == "Cf":  # zero-width and other invisible characters
-                raise MemoryWriteError("Content contains invisible Unicode characters; rejected.")
-        for pattern in THREAT_PATTERNS:
-            if re.search(pattern, content, re.IGNORECASE):
-                raise MemoryWriteError("Content looks like a prompt injection or a secret; memory rejected it.")
+        problem = screen_persistent_write(content)
+        if problem:
+            raise MemoryWriteError(f"Content rejected ({problem}): memory is re-read by every future session.")
 
     def _find(self, entries: list[str], old_text: str) -> int:
         exact = [i for i, e in enumerate(entries) if e == old_text]

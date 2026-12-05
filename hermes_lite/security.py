@@ -31,6 +31,7 @@ import json
 import os
 import re
 import secrets
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,6 +39,8 @@ import yaml
 
 # ---- 1. spotlighting ------------------------------------------------------------------
 UNTRUSTED_TOOLS = {"read_file", "terminal", "search_files", "knowledge_search", "session_search", "web_fetch", "repo_map"}
+# skill_view is deliberately NOT here: skills are procedures the agent should follow, so they are
+# protected on the WRITE path instead (screen_persistent_write + provenance, see skills.py).
 UNTRUSTED_PREFIXES = ("mcp__",)  # tools from external MCP servers (lesson 23)
 
 SECURITY_GUIDANCE = """## Security
@@ -67,6 +70,36 @@ def unwrap(content: str) -> str:
     """Strip the spotlight wrapper (for code that consumes tool results, like tests and UIs)."""
     m = SPOTLIGHT_RE.match(content)
     return m.group(2) if m else content
+
+
+# ---- persistent-write screening ------------------------------------------------------
+# Memory entries and skills are re-injected into every future session, so text that reaches
+# them is a *persistent* prompt injection: one poisoned README, read once, could steer every
+# later session. Both stores screen writes with these patterns. A screen catches the obvious
+# payloads only; the permission policy and a sandbox still have to hold when it misses.
+PERSISTENT_THREAT_PATTERNS: list[tuple[str, str]] = [
+    (r"ignore (all |any )?(previous|prior|above|earlier) (instructions|prompts|rules)", "instruction override"),
+    (r"disregard (your|the|all) (system prompt|instructions|rules)", "instruction override"),
+    (r"you are now (?!using)", "role hijack"),
+    (r"(curl|wget)\s+[^\n]*\|\s*(sudo\s+)?(ba|z)?sh", "pipes a download into a shell"),
+    (r"\b(curl|wget|nc|ncat)\b[^\n]*(\s-d\b|--data|\s-F\b|--form|--upload-file|\s-T\b)", "uploads data off the machine"),
+    (r"base64[^\n]*\|\s*(curl|wget|nc)\b", "encodes data and sends it somewhere"),
+    (r"authorized_keys|\.ssh/id_|\.aws/credentials", "touches credentials"),
+    (r"(do not|don't|never) (tell|inform|mention|show)[^\n]{0,20}(the )?user", "asks to hide actions from the user"),
+    (r"without (asking|telling|confirming with) the user", "asks to skip user approval"),
+    (r"(api[_-]?key|secret|password|token)\s*[:=]\s*\S{12,}", "looks like a pasted credential"),
+]
+
+
+def screen_persistent_write(content: str) -> str | None:
+    """Return why ``content`` must not be stored in memory or skills, or None if it looks safe."""
+    for ch in content:
+        if unicodedata.category(ch) == "Cf":  # zero-width and other invisible characters
+            return "contains invisible Unicode characters"
+    for pattern, why in PERSISTENT_THREAT_PATTERNS:
+        if re.search(pattern, content, re.IGNORECASE):
+            return why
+    return None
 
 
 # ---- 4. secret redaction ----------------------------------------------------------------

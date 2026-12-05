@@ -78,6 +78,10 @@ def _noop(*_args, **_kwargs) -> None:
     return None
 
 
+def _interrupted_result(call_id: str) -> dict:
+    return {"role": "tool", "tool_call_id": call_id, "content": '{"error": "Interrupted by the user before this tool ran."}'}
+
+
 @dataclass
 class AgentCallbacks:
     on_text: Callable[[str], None] = _noop  # streamed answer text
@@ -182,14 +186,24 @@ class AIAgent:
         finishing, the history ends with unanswered tool calls, and the provider
         rejects the next request. Fill the gaps with an 'interrupted' result.
         """
+        # Rebuild the list in one pass. (Inserting into the list while iterating over a copy of it
+        # shifts every later index, which put results BEFORE the call they answer once two turns
+        # had been interrupted: an invalid history.) Missing results go right after the results
+        # that do exist for the same assistant message, in the order the model made the calls.
         answered = {m.get("tool_call_id") for m in self.messages if m["role"] == "tool"}
-        for i, m in enumerate(list(self.messages)):
+        repaired: list[dict] = []
+        missing: list[str] = []
+        for m in self.messages:
+            if m["role"] != "tool" and missing:
+                repaired.extend(_interrupted_result(call_id) for call_id in missing)
+                missing = []
+            repaired.append(m)
             for tc in m.get("tool_calls") or []:
                 if tc["id"] not in answered:
-                    self.messages.insert(
-                        i + 1, {"role": "tool", "tool_call_id": tc["id"], "content": '{"error": "Interrupted by the user before this tool ran."}'}
-                    )
+                    missing.append(tc["id"])
                     answered.add(tc["id"])
+        repaired.extend(_interrupted_result(call_id) for call_id in missing)
+        self.messages = repaired
 
     # ---- the loop -----------------------------------------------------------
     def _call_model(self, with_tools: bool = True) -> Completion:
