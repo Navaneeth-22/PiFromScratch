@@ -1,8 +1,8 @@
-# Lesson 70: State, reducers and supersteps
+# Lesson 56: State, reducers and supersteps
 
 **Code:** [`graph/state.py`](../hermes_lite/graph/state.py), [`graph/engine.py`](../hermes_lite/graph/engine.py) (`Send`, `Command`, joins, subgraphs) · **Tests:** `tests/test_graph.py` · **Run:** `uv run python -m hermes_lite.graph`
 
-Lesson 69 said a graph's state is one dict, nodes return updates, and a superstep runs every scheduled node in
+Lesson 55 said a graph's state is one dict, nodes return updates, and a superstep runs every scheduled node in
 parallel. This lesson is about the details that decide whether a real graph behaves: how updates merge, what
 happens when two parallel nodes write the same key, how to wait for several branches, how to fan out over a list
 whose length you only learn at run time, and how to let a node choose where the run goes next.
@@ -63,7 +63,7 @@ a **new** dict, which two rules keep honest:
 
 `add_messages` deserves a closer look, because chat state is the most common state there is. Appending is the
 obvious part. Replacing by id is what lets a node *edit* history: redact a message after a guardrail fires, swap a
-long tool output for a summary (lesson 62's offloading), or let a human correct the last assistant turn.
+long tool output for a summary (lesson 68's offloading), or let a human correct the last assistant turn.
 Removing by id is how you trim history without rewriting the whole list. Both only work if every message has an
 `id`, so `react_agent` gives each message one when it's created.
 
@@ -106,7 +106,7 @@ Writes to the same key in *different* supersteps are fine: the later step wins, 
 
 ## 3. What belongs in the state
 
-The state is checkpointed after every superstep (lesson 71), sent to every node, and shown in debugging tools.
+The state is checkpointed after every superstep (lesson 57), sent to every node, and shown in debugging tools.
 Design it like a database schema:
 
 - **Small and serialisable.** Put JSON-able values only: strings, numbers, lists, dicts. Store a reference to large
@@ -202,7 +202,7 @@ step, which is why the run takes about one worker's time. Three details matter i
 - **Cap the fan-out.** `split` is often a model call, and a model can return 200 items. `map_reduce(max_items=20)`
   caps it, and the engine's `max_workers` bounds the threads. Apply lesson 42's budgets to fan-out too.
 - **Give the flaky step a retry policy.** `add_node("work", worker, retry=RetryPolicy(max_attempts=3))` retries
-  one failed item without redoing the others (lesson 74).
+  one failed item without redoing the others (lesson 60).
 
 `combine` runs **once**, even though eight `work` tasks ran. The engine evaluates a node's outgoing edges once per
 superstep, however many times the node ran in it.
@@ -227,10 +227,10 @@ g.add_node("supervisor", supervisor, destinations=("researcher", "analyst", "wri
 `goto` takes a node name, `END`, a `Send`, or a list of them. `destinations` declares where the node may go, so
 validation knows those nodes are reachable and `to_mermaid()` can draw the edges. As a rule of thumb, use
 conditional edges when the decision is a pure function of the state, because it's easier to test as a table of
-`state → route`. Use `Command` when the decision comes out of the node's own model call. Lesson 73 builds the
+`state → route`. Use `Command` when the decision comes out of the node's own model call. Lesson 59 builds the
 supervisor and handoff patterns this way.
 
-`Command` is also how a caller **resumes** a paused run: `invoke(Command(resume=answer), config)` (lesson 72).
+`Command` is also how a caller **resumes** a paused run: `invoke(Command(resume=answer), config)` (lesson 58).
 
 ## 7. Subgraphs
 
@@ -309,4 +309,4 @@ report. Now you know where to look.
 5. Build a two-level graph: a parent with a `research` subgraph that appends to `notes` and has a private `scratch`
    key. Assert that the parent never sees `scratch`, and that `notes` isn't duplicated.
 
-Next: [Lesson 71: Checkpoints and durable execution](71-checkpoints-and-durability.md)
+Next: [Lesson 57: Checkpoints and durable execution](57-checkpoints-and-durability.md)

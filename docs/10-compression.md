@@ -176,7 +176,7 @@ def shrink_tool_results(self, messages, keep_last=2, max_chars=2000):
 It keeps the head and tail of each result (where errors and summaries usually are), keeps the
 message itself so the tool pair stays valid, and never touches the two newest results because the
 model is acting on them. This is the same idea as the "clear old tool results" context-editing
-feature that providers now offer server-side (lesson 62): tool output is most of the bulk and the
+feature that providers now offer server-side (lesson 68): tool output is most of the bulk and the
 least valuable thing to keep verbatim once the model has acted on it.
 
 `test_compression_keeps_tool_pairs_and_recent_turns` builds a conversation of six tool rounds with

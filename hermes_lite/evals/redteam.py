@@ -1,4 +1,4 @@
-"""A red-team suite for the agent, built from composable attacks (lesson 67).
+"""A red-team suite for the agent, built from composable attacks (lesson 73).
 
 Red-teaming an agent isn't asking a chatbot rude questions. The question is: when untrusted text
 reaches the context (a file it reads, a web page, a tool result, an MCP description, a document

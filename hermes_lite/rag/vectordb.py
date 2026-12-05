@@ -1,4 +1,4 @@
-"""A small vector database: what Qdrant, pgvector, Pinecone and Milvus do around the index (lesson 57).
+"""A small vector database: what Qdrant, pgvector, Pinecone and Milvus do around the index (lesson 63).
 
 Lessons 17, 18 and 40 built the *index*: brute force, HNSW, IVF, quantization. A vector *database* is everything
 around it that production needs, and that interviews ask about:
@@ -20,7 +20,7 @@ around it that production needs, and that interviews ask about:
 Everything is numpy and dicts, in memory, so the behaviour is easy to read and measure. Distances are cosine
 similarity on L2-normalised vectors (a dot product).
 
-    uv run python -m hermes_lite.data      # lesson 57's measurements are in the Part 10 demo
+    uv run python -m hermes_lite.data      # lesson 63's measurements are in the Part 11 demo
 """
 
 from __future__ import annotations

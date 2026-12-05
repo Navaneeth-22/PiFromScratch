@@ -1,4 +1,4 @@
-"""Part 10: ingestion, dedup, quality, dataset building and the vector database."""
+"""Part 11: ingestion, dedup, quality, dataset building and the vector database."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ from hermes_lite.fakes import FunctionModel
 from hermes_lite.rag.vectordb import Collection, Point, TenantView, VectorDB, acl_filter, matches, recall, reembed
 
 
-# ---- lesson 55: ingestion -------------------------------------------------------------------------
+# ---- lesson 61: ingestion -------------------------------------------------------------------------
 def test_html_to_text_keeps_headings_and_drops_chrome():
     title, text = html_to_text("<html><head><title>T</title><script>x()</script></head><body><nav>Home</nav>"
                                "<h1>Refunds</h1><p>Within 30 days.</p><footer>(c) 2026</footer></body></html>")
@@ -96,7 +96,7 @@ def test_corpus_has_ground_truth():
     assert company_corpus(seed=0)[5].raw == recs[5].raw
 
 
-# ---- lesson 56: dedup and quality ---------------------------------------------------------------------
+# ---- lesson 62: dedup and quality ---------------------------------------------------------------------
 def test_exact_duplicates_ignore_case_and_punctuation():
     assert dedup.exact_duplicates(["Hello, World!", "hello world", "other"]) == [[0, 1]]
 
@@ -131,7 +131,7 @@ def test_quality_rules_and_contracts():
     assert not ok and len(viol) == 2
 
 
-# ---- lesson 58: datasets ----------------------------------------------------------------------------
+# ---- lesson 64: datasets ----------------------------------------------------------------------------
 def test_cohen_kappa():
     assert cohen_kappa(list("aabb"), list("aabb")) == 1.0
     assert cohen_kappa(list("abab"), list("aabb")) == 0.0
@@ -170,7 +170,7 @@ def test_generate_and_filter_questions():
     assert filter_questions(qa, retrieve=lambda q: ["c1"])[0].reason == "not_found"
 
 
-# ---- lesson 57: the vector database --------------------------------------------------------------------
+# ---- lesson 63: the vector database --------------------------------------------------------------------
 def _coll(n: int = 400, dim: int = 16, seed: int = 0) -> tuple[Collection, np.ndarray]:
     rng = np.random.default_rng(seed)
     data = rng.normal(size=(n, dim)).astype(np.float32)

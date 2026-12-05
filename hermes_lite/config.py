@@ -71,8 +71,8 @@ class Config:
     context_limit: int = 100_000  # tokens; compress the conversation past ~80% of this
     permissions: str = "default"  # permission preset: default | readonly | yolo (lesson 22)
     spotlight: bool = True  # wrap untrusted tool output against prompt injection (lesson 22)
-    sandbox: str = "local"  # terminal backend: local | docker | bwrap (lesson 65)
-    reasoning_effort: str = ""  # "" = provider default | low | medium | high (lesson 63)
+    sandbox: str = "local"  # terminal backend: local | docker | bwrap (lesson 71)
+    reasoning_effort: str = ""  # "" = provider default | low | medium | high (lesson 69)
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:

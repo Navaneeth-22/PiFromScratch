@@ -1,4 +1,4 @@
-"""Turn a production failure into a regression eval (lesson 67).
+"""Turn a production failure into a regression eval (lesson 73).
 
 The eval sets that matter most aren't written up front; they're harvested. The loop every serious
 AI team runs:

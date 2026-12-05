@@ -1,4 +1,4 @@
-"""Browser and computer-use agents, offline (lesson 64).
+"""Browser and computer-use agents, offline (lesson 70).
 
 A browser agent is the same loop as lesson 3 with a different observation and action space:
 

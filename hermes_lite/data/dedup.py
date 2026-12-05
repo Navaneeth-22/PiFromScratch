@@ -1,8 +1,8 @@
-"""Deduplication (lesson 56): exact hashes, then MinHash and locality-sensitive hashing for near-duplicates.
+"""Deduplication (lesson 62): exact hashes, then MinHash and locality-sensitive hashing for near-duplicates.
 
 Duplicates hurt both RAG and training. In retrieval, five copies of one page fill the top 5 and push out the
 answer; when the copies disagree (a legacy page with an old price), the model sees contradictions. In training,
-repeated text is memorised far more than text seen once (lesson 73 measures it), and duplicated eval items
+repeated text is memorised far more than text seen once (lesson 59 measures it), and duplicated eval items
 inflate scores.
 
     exact        sha256 of normalised text: free, catches copies, misses a one-word edit

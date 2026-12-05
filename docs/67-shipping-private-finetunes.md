@@ -1,8 +1,8 @@
-# Lesson 61: Shipping, serving and governing private fine-tunes
+# Lesson 67: Shipping, serving and governing private fine-tunes
 
 **Code:** [`data/ft_ops.py`](../hermes_lite/data/ft_ops.py), [`evals/stats.py`](../hermes_lite/evals/stats.py) · **Tests:** `tests/test_finetune_data.py` · **Run:** `uv run python -m hermes_lite.data.ft_demo`
 
-You have a clean training set (lesson 59) and a plan for limiting what the model memorises (lesson 60). This lesson
+You have a clean training set (lesson 65) and a plan for limiting what the model memorises (lesson 66). This lesson
 covers everything after training: where the training runs, how to decide whether the new model may replace the old
 one, how to serve many fine-tunes cheaply, what to do when a customer asks to be deleted, and the governance that lets
 a company say yes to all of it. These are the questions an interviewer asks after "how would you fine-tune on our
@@ -47,7 +47,7 @@ for s in slices:                                        # every intent, general 
 The paired bootstrap from lesson 20 compares the two models on the same items, which is much more sensitive than
 comparing two independent scores. The slices are where regressions hide: the in-domain intents, a **general**
 capability set (instructions, reasoning and writing outside the support domain), and a **safety** set (requests the
-model must refuse; lesson 67 builds a red-team suite for this).
+model must refuse; lesson 73 builds a red-team suite for this).
 
 <!-- result: finetune | simulated -->
 > **Simulated.** 600 eval items (five support intents, general and safety); pass rates per slice are set in
@@ -69,7 +69,7 @@ Intend To!", 2023). The fixes, in the order to try them:
   mix (v2 in the simulation) preserves both. Keep it in every future dataset version.
 - **Train less.** Fewer epochs, a lower learning rate, a smaller LoRA rank; LoRA forgets less than full fine-tuning
   because it changes less.
-- **Gate on every slice, every release,** with the safety suite growing from production failures (lesson 67 shows how).
+- **Gate on every slice, every release,** with the safety suite growing from production failures (lesson 73 shows how).
 
 After the gate, roll out like any model change (lesson 52): shadow traffic, then a canary percentage with online
 metrics (resolution, escalation and complaint rates) and an automatic rollback.
@@ -97,7 +97,7 @@ small next to the base model.
 
 This is also an isolation boundary. An adapter trained on one customer's data should only ever be applied to that
 customer's requests: route by the authenticated tenant, never by a parameter the client sends, and log which adapter
-served each request. Lesson 60 showed that a model can reveal its training data; serving it only to the data's owner
+served each request. Lesson 66 showed that a model can reveal its training data; serving it only to the data's owner
 removes most of the audience.
 
 ## 4. Deletion requests
@@ -112,7 +112,7 @@ plan = erasure_plan(lineage, subject_sources, versions, adapters)
 ```
 
 <!-- result: finetune | synthetic -->
-> **Synthetic data.** Dataset versions cut by date from lesson 59's examples; one adapter trained per version.
+> **Synthetic data.** Dataset versions cut by date from lesson 65's examples; one adapter trained per version.
 
 ```
 erasure request for a customer with 20 example(s): dataset versions ['2026-04', '2026-08', '2026-12'], retrain ['support-v1', 'support-v2', 'support-v3'], unaffected []
@@ -150,7 +150,7 @@ company approve the project:
 - **Licences.** Check the base model's licence (Apache-2.0 and MIT allow most uses; some community licences restrict
   use above a user count or for certain purposes), and the terms of any model whose outputs you train on: several
   providers' terms restrict using outputs to build competing models.
-- **Documentation.** A dataset card (lesson 59) and a **model card** for each adapter: base model, dataset version, intended use and
+- **Documentation.** A dataset card (lesson 65) and a **model card** for each adapter: base model, dataset version, intended use and
   users, eval results by slice, known limitations, privacy measures (de-identification, DP settings, canary results),
   and owner.
 - **Regulation.** The EU AI Act puts obligations on providers of general-purpose models and on high-risk uses (hiring,
@@ -226,13 +226,13 @@ retrain. That loop, run reliably, is the job.
 5. Write a model card generator from the dataset card, the gate result and the canary results, and render it as
    Markdown for the v2 adapter.
 
-## Capstone for Part 11
+## Capstone for Part 12
 
-You've finished Part 11. Now build it yourself: **[a private-data fine-tune, from raw logs to a gated adapter](capstones/11-private-finetune.md)**.
+You've finished Part 12. Now build it yourself: **[a private-data fine-tune, from raw logs to a gated adapter](capstones/12-private-finetune.md)**.
 Take a real public conversational dataset, treat it as private, build a de-identified SFT set with lineage, fine-tune
 a small open model with LoRA, measure memorisation with planted canaries, and ship it through a release gate with a
 deletion drill.
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Part 12, Lesson 62: Context engineering](62-context-engineering.md)
+Next: [Part 13, Lesson 68: Context engineering](68-context-engineering.md)

@@ -1,4 +1,4 @@
-# Lesson 72: Human in the loop
+# Lesson 58: Human in the loop
 
 **Code:** [`graph/engine.py`](../hermes_lite/graph/engine.py) (`interrupt`, `interrupt_before`/`interrupt_after`, `Command(resume=...)`), [`graph/patterns.py`](../hermes_lite/graph/patterns.py) (`react_agent(approve=...)`, `deep_research`) · **Tests:** `tests/test_graph.py` · **Run:** `uv run python -m hermes_lite.graph`
 
@@ -8,7 +8,7 @@ ten minutes on it. A coding agent asks before running `rm -rf`. **Human-in-the-l
 these pauses: where the run stops, what the human sees, what they can do, and how the run continues hours or
 days later.
 
-With durable checkpoints (lesson 71), a pause costs nothing: the run is a row in a table until someone answers.
+With durable checkpoints (lesson 57), a pause costs nothing: the run is a row in a table until someone answers.
 This lesson covers the two kinds of pause a graph engine offers, the one semantic rule that catches everyone,
 and the API and product design around them. Interviewers ask about all three.
 
@@ -105,7 +105,7 @@ The rule of thumb: **interrupt at the top of a node, or in a node of its own.**
 | Ask for input | `answer = interrupt("Which account do you mean?")` | clarifying an ambiguous request mid-run |
 | Multi-step form | several `interrupt()` calls in order | collecting name, then email, then consent |
 | Parallel reviewers | interrupts in parallel nodes; resume with `{task_id: answer}` | legal and finance both sign off |
-| Review the plan | interrupt after planning, before the expensive part | deep research (lesson 74): approve or edit the sub-questions |
+| Review the plan | interrupt after planning, before the expensive part | deep research (lesson 60): approve or edit the sub-questions |
 
 **Parallel interrupts.** When two nodes in the same superstep both interrupt, the run pauses with two pending
 interrupts, each with its own `task_id`. A bare `Command(resume="yes")` is ambiguous, so the engine raises.
@@ -142,7 +142,7 @@ the risky one, resuming would run the safe tools *again*. Collecting every appro
 the re-run harmless. `tests/test_graph.py::test_react_agent_human_approval` checks both paths: a rejected refund
 never touches the refund function, and an approved one runs exactly once.
 
-Which tools need approval is a policy decision, and lesson 65 (sandboxing) and lesson 22 (security) give the
+Which tools need approval is a policy decision, and lesson 71 (sandboxing) and lesson 22 (security) give the
 criteria: irreversible actions, spending money, sending anything to a third party, and actions an injected
 instruction could abuse. Read-only tools almost never need it. Asking too often trains reviewers to click "approve"
 without reading, which is worse than not asking.
@@ -243,4 +243,4 @@ decide when an action can move to auto-approval and when the model needs work.
    not the requester) before calling `invoke(Command(resume=...))`, and records the reviewer in a separate audit
    table. Write tests for each rejection reason.
 
-Next: [Lesson 73: Agent architectures as graphs](73-architectures-as-graphs.md)
+Next: [Lesson 59: Agent architectures as graphs](59-architectures-as-graphs.md)

@@ -1,4 +1,4 @@
-"""Data quality (lesson 56): heuristic filters with reasons, and data contracts between pipeline stages.
+"""Data quality (lesson 62): heuristic filters with reasons, and data contracts between pipeline stages.
 
 Quality filters decide what reaches your index or your training set. The rules below are the kind used by the
 Gopher, C4 and FineWeb pipelines, simplified: cheap, explainable, and tuned by looking at what they drop. Each

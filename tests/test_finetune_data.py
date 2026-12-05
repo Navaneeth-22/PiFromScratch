@@ -1,4 +1,4 @@
-"""Part 11: fine-tuning on private data (sft.py, privacy.py, ft_ops.py)."""
+"""Part 12: fine-tuning on private data (sft.py, privacy.py, ft_ops.py)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Sandboxed terminal backends (lesson 65).
+"""Sandboxed terminal backends (lesson 71).
 
 The permission policy (lesson 22) decides WHETHER a command runs. A sandbox limits WHAT a command
 can do once it runs, which is the only defence that still holds when the model has been talked

@@ -1,6 +1,6 @@
-# Capstone 11: A private-data fine-tune, from raw logs to a gated adapter
+# Capstone 12: A private-data fine-tune, from raw logs to a gated adapter
 
-> **After Part 11** · **Time:** 2-3 weeks part-time · **Builds on lessons** 59-61 (private SFT data, memorisation and
+> **After Part 12** · **Time:** 2-3 weeks part-time · **Builds on lessons** 59-61 (private SFT data, memorisation and
 > privacy, shipping), plus 25, 55-58 and 20 · **Rules:** [capstones README](README.md)
 
 ## Why this project

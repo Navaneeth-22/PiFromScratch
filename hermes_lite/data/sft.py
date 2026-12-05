@@ -1,4 +1,4 @@
-"""From company chat logs to a supervised fine-tuning set (lesson 59).
+"""From company chat logs to a supervised fine-tuning set (lesson 65).
 
 Lesson 25 turned the agent's own sessions into training data. A company's data is harder: it's other people's words,
 full of their names and contact details, it contains the mistakes staff made as well as the good answers, canned

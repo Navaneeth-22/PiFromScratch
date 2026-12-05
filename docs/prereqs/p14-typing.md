@@ -5,7 +5,7 @@
 In AI engineering, types are not decoration. A type hint becomes a JSON Schema the model is constrained to follow
 (structured outputs, lesson 14). It becomes a tool's parameter contract (lesson 4). It becomes the validation that
 rejects a hallucinated argument before it reaches your database. It becomes the state schema of a graph, whose
-annotations decide how parallel updates merge (Part 13). This module covers the typing features you'll meet in
+annotations decide how parallel updates merge (Part 10). This module covers the typing features you'll meet in
 production code and in every agent SDK: generics, `Protocol`, `TypedDict`, `Literal`, `Annotated`, dataclasses in
 depth, and pydantic v2 with discriminated unions. It also covers how to turn annotations into schemas at runtime.
 
@@ -106,7 +106,7 @@ class AgentState(TypedDict):
 `Annotated[T, *metadata]` attaches arbitrary objects to a type. The type checker sees `T`, and runtime code can read
 the metadata with `get_type_hints(cls, include_extras=True)`. pydantic uses it for constraints (`Annotated[int,
 Field(ge=0)]`). Graph engines use it for **reducers**: a node returning `{"messages": [new]}` *appends* instead of
-overwriting. You'll implement that merge in the practice file (`apply_update`) and reuse the idea in Part 13.
+overwriting. You'll implement that merge in the practice file (`apply_update`) and reuse the idea in Part 10.
 
 `ParamSpec` types decorators that keep the wrapped signature (`Callable[P, R] -> Callable[P, R]`). `@overload`
 declares several signatures for one function. `Self` is the return type of fluent methods.

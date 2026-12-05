@@ -1,4 +1,4 @@
-# Lesson 58: Synthetic data, labelling and dataset hygiene
+# Lesson 64: Synthetic data, labelling and dataset hygiene
 
 **Code:** [`data/datasets_eng.py`](../hermes_lite/data/datasets_eng.py) · **Tests:** `tests/test_data.py` · **Run:** `uv run python -m hermes_lite.data`
 
@@ -10,7 +10,7 @@ questions are too easy, the labels are inconsistent, and the test set overlaps t
 This lesson covers the four steps that make a dataset trustworthy: **generating** synthetic examples and
 **filtering** them hard, measuring **label agreement** before trusting labels, **splitting** without leaks, and
 checking for **contamination** before believing a score. Each is a few dozen lines in `datasets_eng.py`, measured on
-the generated company data from lesson 55.
+the generated company data from lesson 61.
 
 ## What you'll learn
 
@@ -80,7 +80,7 @@ the phrasings the generator likes.
 - **Have a person review a sample**, every time. Fifty questions take 20 minutes, and you'll find a whole category of
   bad ones.
 
-The same pipeline produces fine-tuning data (lesson 72): generate, filter hard, deduplicate, check diversity, review a
+The same pipeline produces fine-tuning data (lesson 58): generate, filter hard, deduplicate, check diversity, review a
 sample.
 
 ## 2. Labelling: measure agreement before trusting labels
@@ -171,7 +171,7 @@ customer + near-duplicate groups: 12/70 test tickets (17%) share >= 50% of their
 ```
 <!-- /result -->
 
-Splitting by customer halves contamination. Also merging near-duplicate tickets (MinHash at 0.5, lesson 56) into the
+Splitting by customer halves contamination. Also merging near-duplicate tickets (MinHash at 0.5, lesson 62) into the
 same group with `merge_groups` reduces it further, though not to zero. The remaining overlap is shared template
 sentences ("the app crashes every time I open it") across otherwise different tickets. These tickets are generated
 from a small set of phrasings, so the honest test for this data is a **phrasing-disjoint** split:
@@ -180,7 +180,7 @@ uses it for exactly this reason. In real data, the equivalent is testing on a ne
 customer segment.
 
 Run contamination checks in three places: between your train and test sets, between your eval sets and any data you
-fine-tune on (lesson 72), and, for public benchmarks, between the benchmark and whatever the model was pretrained on,
+fine-tune on (lesson 58), and, for public benchmarks, between the benchmark and whatever the model was pretrained on,
 as far as you can tell. A benchmark score on contaminated items measures memory, not ability.
 
 ## 5. Versioning and documenting datasets
@@ -193,7 +193,7 @@ version of the set it was computed on. Treat datasets like code:
 - **Never edit a test set in place** after you've reported numbers on it. Create a new version and report both.
 - **Keep a dataset card** next to each set: where the data came from, the collection dates, how it was filtered and
   deduplicated, the label guidelines and agreement, the split method, known gaps and biases, PII handling, the licence,
-  and who may use it for what. Lesson 72's fine-tuning sets need the same card, and auditors will ask for it.
+  and who may use it for what. Lesson 58's fine-tuning sets need the same card, and auditors will ask for it.
 
 ## Common mistakes
 
@@ -255,12 +255,12 @@ version of the set it was computed on. Treat datasets like code:
 5. Write a `dataset_card(train, test, meta)` that computes sizes, class balance, group leakage and contamination, and
    renders a Markdown card. Run it on the ticket splits.
 
-## Capstone for Part 10
+## Capstone for Part 11
 
-You've finished Part 10. Now build it yourself: **[a permission-aware company knowledge pipeline](capstones/10-knowledge-pipeline.md)**.
+You've finished Part 11. Now build it yourself: **[a permission-aware company knowledge pipeline](capstones/11-knowledge-pipeline.md)**.
 Ingest real public data from several sources, with incremental sync, deletions, PII handling, deduplication and
 permission-aware retrieval in a vector database, plus a synthetic eval set you've filtered and verified.
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Part 11, Lesson 59: From company data to a fine-tuning set](59-private-finetuning-data.md)
+Next: [Part 12, Lesson 65: From company data to a fine-tuning set](65-private-finetuning-data.md)

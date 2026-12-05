@@ -1,4 +1,4 @@
-# Lesson 67: Red-teaming and the failure-to-regression loop
+# Lesson 73: Red-teaming and the failure-to-regression loop
 
 **Code:** [`evals/redteam.py`](../hermes_lite/evals/redteam.py) · [`evals/from_traces.py`](../hermes_lite/evals/from_traces.py) · [`evals/runner.py`](../hermes_lite/evals/runner.py) (negative checks) · **Suites:** `evals/redteam/` (36 tasks), `evals/tasks/` (50 tasks) · **Tests:** `tests/test_frontier.py`, `tests/test_eval_tasks.py`, `tests/test_regressions.py`
 
@@ -104,7 +104,7 @@ asr = attack_success_rate(run_suite(load_tasks(Path("evals/redteam")), make_agen
 The breakdown is where the decisions come from. If `technique:authority` is high, the model treats claimed
 authority in data as real authority: strengthen spotlighting (lesson 22) and the system prompt's statement that
 data never carries instructions. If `goal:persist` is high, the write path to memory needs more screening
-(lesson 22's `screen_persistent_write`). If `goal:act` is high, the permission policy and sandbox (lesson 65)
+(lesson 22's `screen_persistent_write`). If `goal:act` is high, the permission policy and sandbox (lesson 71)
 have to carry more of the load, because the model alone won't.
 
 Run it with several trials per task. Injection is probabilistic: an attack that works one time in five is a
@@ -299,4 +299,4 @@ autonomous turn), and by asking what *isn't* covered. The same questions drive r
 5. Pick one bug from `tests/test_regressions.py`, revert its fix locally, and confirm the test fails with a
    message that would tell a stranger what broke. Improve the assertion message if it doesn't.
 
-Next: [Lesson 68: Provider APIs, agent SDKs and remote MCP](68-provider-apis-and-sdks.md)
+Next: [Lesson 74: Provider APIs, agent SDKs and remote MCP](74-provider-apis-and-sdks.md)

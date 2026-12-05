@@ -1,4 +1,4 @@
-"""Building datasets (lesson 58): synthetic questions, labelling agreement, leak-free splits, contamination checks.
+"""Building datasets (lesson 64): synthetic questions, labelling agreement, leak-free splits, contamination checks.
 
 Every AI system needs datasets it doesn't have yet: eval questions for a new RAG index, labelled examples for a
 classifier, training conversations for a fine-tune. This module covers the four steps that decide whether those

@@ -1,4 +1,4 @@
-"""Measured demos for Part 11 (lessons 59-61). Every number those lessons quote comes from this output.
+"""Measured demos for Part 12 (lessons 65-67). Every number those lessons quote comes from this output.
 
     uv run python -m hermes_lite.data.ft_demo
 
@@ -33,8 +33,8 @@ from hermes_lite.internals.ml_basics import TfidfVectorizer
 KEY = b"demo-only-key: real keys live in a secrets manager"
 
 
-def lesson59() -> list[Example]:
-    print("== lesson 59: from company chats to a fine-tuning set")
+def lesson65() -> list[Example]:
+    print("== lesson 65: from company chats to a fine-tuning set")
     records = chat_logs(seed=0, n=400)
     truth_secret = sum(r.truth["secret"] for r in records)
     truth_bad = sum(r.truth["bad"] for r in records)
@@ -77,8 +77,8 @@ def lesson59() -> list[Example]:
     return ex
 
 
-def lesson60(ex: list[Example]) -> None:
-    print("== lesson 60: memorisation and privacy (toy n-gram model)")
+def lesson66(ex: list[Example]) -> None:
+    print("== lesson 66: memorisation and privacy (toy n-gram model)")
 
     def doc(e: Example, roles: tuple[str, ...] = ("user", "assistant")) -> list[str]:
         return tokenize(" ".join(m["content"] for m in e.messages[1:] if m["role"] in roles))
@@ -131,8 +131,8 @@ def lesson60(ex: list[Example]) -> None:
         print(f"    {name}: accuracy {acc:.3f}, attack AUC {auc:.3f}, epsilon ~{eps}")
 
 
-def lesson61(ex: list[Example]) -> None:
-    print("== lesson 61: shipping and operating the fine-tune")
+def lesson67(ex: list[Example]) -> None:
+    print("== lesson 67: shipping and operating the fine-tune")
     rng = np.random.default_rng(0)
     slices = {**{f"support/{s}": 80 for s in ("billing", "technical", "account", "shipping", "cancellation")},
               "general": 100, "safety": 100}
@@ -181,9 +181,9 @@ def lesson61(ex: list[Example]) -> None:
 
 
 def main() -> None:
-    ex = lesson59()
-    lesson60(ex)
-    lesson61(ex)
+    ex = lesson65()
+    lesson66(ex)
+    lesson67(ex)
 
 
 if __name__ == "__main__":

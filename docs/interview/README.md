@@ -4,7 +4,7 @@ This folder turns the course into interview readiness for AI engineer, applied A
 
 | File | Use it for |
 |---|---|
-| [questions.md](questions.md) | ~168 questions with answers, linked to the lesson and code where you built each thing (§14 covers Part 12) |
+| [questions.md](questions.md) | ~168 questions with answers, linked to the lesson and code where you built each thing (§14 covers Part 13) |
 | [system-design.md](system-design.md) | the system-design framework + 8 worked designs (RAG, coding agent, support agent, LLM gateway, eval platform, batch summarisation, scaling to 1M users, multi-agent research) |
 | [coding-drills.md](coding-drills.md) | 20 live-coding drills for LLM-system components, each implemented in this repo, with target times |
 | [dsa-for-ai-engineers.md](dsa-for-ai-engineers.md) | 17 data-structure and algorithm problems in AI clothing (top-k, beam search, stop sequences, partial JSON, MinHash, consistent hashing...), plus the practical multi-part round; solutions in `internals/dsa.py`, tests in `tests/test_dsa.py` |
@@ -28,7 +28,7 @@ drawn from:
 2. **LLM system design**: the biggest differentiator (system-design.md).
 3. **LLM/ML fundamentals**: tokens, attention, KV cache, sampling, fine-tuning, RL, embeddings, inference
    (questions.md).
-4. **Evaluation and quality**: how you know it works (lessons 19-21, 67). Senior candidates are judged
+4. **Evaluation and quality**: how you know it works (lessons 19-21, 73). Senior candidates are judged
    heavily here.
 5. **Project or experience deep dive**: your work, in detail (mock-interviews.md round 4).
 6. **Behavioural and judgement**: ownership, learning speed, when and how to use LLMs, safety
@@ -51,7 +51,7 @@ Shaky on the terminal, git, Python, HTTP, numpy or SQL? Spend a week 0 on the
 | 7-10 | Part 7 (lessons 28-35): lab missions, then the 30-day plan to merged PRs in a real project | questions §11; talk through one PR end to end; mock: round 5 |
 | 11-12 | Part 8 (lessons 36-45): run every scaling CLI, then present lesson 45's design out loud | questions §12; system design 7; bug stories 7, 11-12 |
 | 13-14 | Part 9 (lessons 46-54): run each module's demo, then redo one measurement on your own data | questions §13; system design 8; one timed take-home (take-home-guide.md) |
-| 15-16 | Part 12 (lessons 62-68): context engineering, reasoning models, computer use, sandboxing, RL, red-teaming, provider APIs | questions §14; bug stories 15-16; red-team a real model; **full mock loop**, then repeat it two weeks later |
+| 15-16 | Part 13 (lessons 68-74): context engineering, reasoning models, computer use, sandboxing, RL, red-teaming, provider APIs | questions §14; bug stories 15-16; red-team a real model; **full mock loop**, then repeat it two weeks later |
 
 **Run real evaluations early (week 5), not at the end.** Most of what separates strong candidates is
 having measured things yourself, so you can say something like *"I ran the suite on two models; the cheaper one passed 41 of 50 tasks

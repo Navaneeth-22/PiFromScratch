@@ -34,7 +34,7 @@ stories specific.
 | The re-break drill on 3+ bugs in [bug-stories.md](bug-stories.md) | Reproducing and fixing a hard bug, with a test | hardest bug, attention to detail, debugging process |
 | Running the eval suite on two models and writing up the results (lessons 20–21) | A decision backed by measurement, maybe one where the result contradicted your expectation | data-driven decision, being wrong, influencing with evidence |
 | An open-source PR from Part 7 (lessons 28–35) | Working in an unfamiliar codebase, handling review feedback, maybe a rejected approach | feedback, collaboration, learning fast, disagreement |
-| The red-team suite against a real model (lesson 67) | Finding a safety problem and weighing safety against usefulness | safety judgement, trade-offs, ethics |
+| The red-team suite against a real model (lesson 73) | Finding a safety problem and weighing safety against usefulness | safety judgement, trade-offs, ethics |
 | The scaling and load-testing CLIs (lessons 36–45) | Discovering your measurement was wrong (coordinated omission) | rigour, questioning assumptions |
 | A course exercise that took far longer than planned | Scoping, asking for help, cutting scope | failure, time management, prioritisation |
 | Your own project built on the course code | Ownership end to end: scope, build, evaluate, ship | ownership, ambiguity, impact |

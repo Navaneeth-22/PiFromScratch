@@ -1,4 +1,4 @@
-"""Agent architectures as graphs (lesson 73), built on the engine.
+"""Agent architectures as graphs (lesson 59), built on the engine.
 
 Every pattern here is a function that returns a compiled graph, so you can
 draw it (``to_mermaid()``), stream it, checkpoint it and interrupt it like any
@@ -391,7 +391,7 @@ def handoffs(agents: dict[str, Callable[[list[dict]], tuple[str, str | None]]], 
     return g.compile(name="handoffs")
 
 
-# ---- 8. deep research (lesson 74's case study) --------------------------------------------------------
+# ---- 8. deep research (lesson 60's case study) --------------------------------------------------------
 class ResearchState(TypedDict):
     question: str
     sub_questions: list[str]
@@ -406,7 +406,7 @@ def deep_research(model: Any, search: Callable[[str], list[str]], checkpointer: 
                   max_questions: int = 4, max_revisions: int = 2, human_review: bool = True,
                   retry: RetryPolicy | None = None) -> CompiledGraph:
     """plan -> (human approves or edits the plan) -> research each sub-question in parallel -> write -> critique
-    -> (revise | finalize). Combines every Part 13 idea: Send fan-out, a reducer for parallel findings, a retry
+    -> (revise | finalize). Combines every Part 10 idea: Send fan-out, a reducer for parallel findings, a retry
     policy on the flaky step, an interrupt for the human, a bounded revision loop and checkpoints throughout."""
 
     def plan(s: ResearchState) -> dict[str, Any]:

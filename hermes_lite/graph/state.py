@@ -1,4 +1,4 @@
-"""Graph state: channels and reducers (lesson 70).
+"""Graph state: channels and reducers (lesson 56).
 
 A graph's state is one dict shared by every node. Nodes never mutate it; they
 return *updates*, and the engine merges them. How each key merges is decided by

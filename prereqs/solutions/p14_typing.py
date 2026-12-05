@@ -150,7 +150,7 @@ def apply_update(state: dict[str, Any], update: dict[str, Any], schema: type) ->
     whose keys may be Annotated with a reducer, e.g. `messages: Annotated[list, operator.add]`: for such
     a key the new value is reducer(old, new) (old missing -> just new); for plain keys the update
     overwrites. Keys not in the schema -> KeyError. (This is exactly how graph engines merge node outputs,
-    Part 13.) Use typing.get_type_hints(schema, include_extras=True) and look for a callable in __metadata__."""
+    Part 10.) Use typing.get_type_hints(schema, include_extras=True) and look for a callable in __metadata__."""
     hints = typing.get_type_hints(schema, include_extras=True)
     out = dict(state)
     for key, value in update.items():

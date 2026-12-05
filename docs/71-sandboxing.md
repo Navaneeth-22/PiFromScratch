@@ -1,4 +1,4 @@
-# Lesson 65: Sandboxing agents
+# Lesson 71: Sandboxing agents
 
 **Code:** [`sandbox.py`](../hermes_lite/sandbox.py) · [`tools/terminal.py`](../hermes_lite/tools/terminal.py) · **Tests:** `tests/test_frontier.py` (sandbox tests) · **Try:** `HERMES_SANDBOX=docker uv run hermes-lite`
 
@@ -270,4 +270,4 @@ called it the layer that holds.
 5. Make the server (lesson 24) start one sandbox per user with only that user's workspace mounted, and write a
    test that user A's terminal can't read user B's files.
 
-Next: [Lesson 66: RL post-training and GRPO](66-rl-post-training.md)
+Next: [Lesson 72: RL post-training and GRPO](72-rl-post-training.md)

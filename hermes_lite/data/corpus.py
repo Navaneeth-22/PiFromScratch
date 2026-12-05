@@ -1,4 +1,4 @@
-"""A deterministic stand-in for a company's messy internal data (Parts 10 and 13).
+"""A deterministic stand-in for a company's messy internal data (Parts 11 and 13).
 
 Real company data is private, so the lessons need something with the same problems, generated reproducibly:
 
@@ -7,7 +7,7 @@ Real company data is private, so the lessons need something with the same proble
     tickets       customer tickets (from datasets.support_tickets) with names, emails, phone numbers and card
                   numbers mixed in, an agent's reply, a customer id and a date; some customers write many tickets
     junk          log dumps, encoding garbage and placeholder pages that a quality filter should drop
-    chats         support chat transcripts (chat_logs) for building a fine-tuning set in Part 11: customer and agent
+    chats         support chat transcripts (chat_logs) for building a fine-tuning set in Part 12: customer and agent
                   names, contact details and card numbers in the text, the odd leaked API key, wrong answers with low
                   satisfaction scores, escalations, and canned replies that repeat across conversations
 
@@ -186,7 +186,7 @@ def company_corpus(seed: int = 0, n_tickets: int = 240, near_dup_pages: int = 4,
     return records
 
 
-# ---- support chats (Part 11) -----------------------------------------------------------------------------
+# ---- support chats (Part 12) -----------------------------------------------------------------------------
 FIRST = ["Priya", "Tom", "Ana", "Kenji", "Fatima", "Liam", "Mei", "Oluwaseun", "Sofia", "Daniel", "Aisha", "Lucas",
          "Hana", "Mateo", "Zara", "Noah"]
 LAST = ["Natarajan", "Becker", "Souza", "Watanabe", "Zahra", "O'Connor", "Chen", "Adeyemi", "Rossi", "Kim", "Khan",

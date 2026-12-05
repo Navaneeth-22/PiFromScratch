@@ -1,4 +1,4 @@
-"""Memorisation and privacy, measured on toy models (lesson 60).
+"""Memorisation and privacy, measured on toy models (lesson 66).
 
 Large models memorise rare sequences they see during training, and repeated ones much more. The tools here measure
 that on models small enough to run in a test:

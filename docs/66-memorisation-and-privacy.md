@@ -1,4 +1,4 @@
-# Lesson 60: Memorisation, privacy attacks and differential privacy
+# Lesson 66: Memorisation, privacy attacks and differential privacy
 
 **Code:** [`data/privacy.py`](../hermes_lite/data/privacy.py) · **Tests:** `tests/test_finetune_data.py` · **Run:** `uv run python -m hermes_lite.data.ft_demo`
 
@@ -41,12 +41,12 @@ candidate space, 19.9 for six digits) when the model ranks the real secret first
 the format can extract it by search. `exposure` scores every candidate with the model; with a real LLM you'd sample or
 beam-search instead, or estimate the rank from a fitted distribution, as the paper does.
 
-Plant "My recovery code is 481592" into the training chats from lesson 59 some number of times, train the n-gram model,
+Plant "My recovery code is 481592" into the training chats from lesson 65 some number of times, train the n-gram model,
 and measure:
 
 <!-- result: finetune | toy -->
 > **Toy model.** A word-level trigram language model with add-one smoothing, trained on the 177 de-identified
-> chats from lesson 59; digits are separate tokens.
+> chats from lesson 65; digits are separate tokens.
 
 ```
 exposure by copies of the canary (max 19.9): 0x 0.9, 1x 6.0, 2x 8.4, 4x 11.8, 8x 14.9, 16x 18.3
@@ -64,7 +64,7 @@ detector missed it, before a real secret is the one that survives.
 
 ## 2. Which deduplication removes it?
 
-Lesson 56 deduplicated documents. Whether that helps depends on how the secret repeats:
+Lesson 62 deduplicated documents. Whether that helps depends on how the secret repeats:
 
 <!-- result: finetune | toy -->
 > **Toy model.** The same trigram model; the canary is planted eight times in each condition.
@@ -84,7 +84,7 @@ loss on assistant turns only: exposure 0.1
   `mask_digit_runs` replaces unformatted runs of six or more digits with `[number]`, which here removes the canary
   completely. Real pipelines combine detectors for each identifier type with substring-level dedup (suffix arrays find
   repeated spans across documents, as in Lee et al., "Deduplicating Training Data Makes Language Models Better", 2022).
-- **Loss masking** (lesson 59) is the strongest defence here because the canary sits in a customer turn, and the model
+- **Loss masking** (lesson 65) is the strongest defence here because the canary sits in a customer turn, and the model
   is never trained to produce customer turns. That doesn't make customer text safe in a real model: it still
   conditions on it and can learn associations. But the risk of verbatim extraction is much lower, which is one more
   reason to train on assistant turns only.
@@ -102,7 +102,7 @@ def loss_attack(member_losses, nonmember_losses):     # AUC: 0.5 = no informatio
 ```
 
 <!-- result: finetune | toy -->
-> **Toy model.** n-gram models with add-0.1 smoothing trained on the customer-grouped train split of lesson 59's
+> **Toy model.** n-gram models with add-0.1 smoothing trained on the customer-grouped train split of lesson 65's
 > chats; non-members are the held-out customers' chats.
 
 ```
@@ -183,7 +183,7 @@ No single defence is enough, and they're cheap to combine:
 
 Where training runs is part of the threat model too: on your own GPUs in your own cloud account, the data never leaves
 your control; with a provider's fine-tuning API, read the terms on data retention, whether your data trains their
-models, which region it's processed in, and who can access the resulting model. Lesson 61 covers those choices.
+models, which region it's processed in, and who can access the resulting model. Lesson 67 covers those choices.
 
 ## Common mistakes
 
@@ -231,7 +231,7 @@ models, which region it's processed in, and who can access the resulting model. 
 ## Exercises
 
 1. Plant canaries of three formats (six digits, an email, a made-up name) and measure exposure for each with the
-   trigram model. Which does the pipeline from lesson 59 remove, and which survive?
+   trigram model. Which does the pipeline from lesson 65 remove, and which survive?
 2. Implement a **reference-model** membership attack: train a second n-gram model on other chats and score each example
    by the difference between the two models' losses. Compare its AUC with the plain loss attack.
 3. Add **user-level** contribution bounding to `dp_sgd_logreg` (at most k examples per user per epoch) and show how the
@@ -241,4 +241,4 @@ models, which region it's processed in, and who can access the resulting model. 
 5. Read the Opacus tutorial on DP fine-tuning with LoRA and write down the ε you'd get for 10,000 examples, batch
    size 64, three epochs and noise 1.0, using its accountant. Compare with `approx_epsilon`.
 
-Next: [Lesson 61: Shipping, serving and governing private fine-tunes](61-shipping-private-finetunes.md)
+Next: [Lesson 67: Shipping, serving and governing private fine-tunes](67-shipping-private-finetunes.md)

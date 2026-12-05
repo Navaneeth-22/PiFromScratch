@@ -17,11 +17,11 @@ concepts with examples, then a practice file of small functions that automated c
 | [P8: Maths and numpy for AI engineers](p8-math-numpy.md) | embeddings (17–18), internals (13), evals and A/B tests (19, 52) | `p8_math.py` |
 | [P9: SQL in 40 minutes](p9-sql.md) | sessions (8), queues (39), text-to-SQL (50) | `p9_sql.py` |
 | **Python in depth** | | |
-| [P10: Iteration in depth: iterators, generators, streams](p10-iteration.md) | streaming (2, 24), ingestion pipelines (55), context packing (62) | `p10_iteration.py` |
-| [P11: Decorators, closures and functools in depth](p11-decorators.md) | the tool registry (4), retries (15), tracing (16), agent SDKs (68) | `p11_decorators.py` |
-| [P12: asyncio in depth](p12-asyncio.md) | serving (24), async batches (37), rate limits (38), graph runs (69–74) | `p12_asyncio.py` |
+| [P10: Iteration in depth: iterators, generators, streams](p10-iteration.md) | streaming (2, 24), ingestion pipelines (61), context packing (68) | `p10_iteration.py` |
+| [P11: Decorators, closures and functools in depth](p11-decorators.md) | the tool registry (4), retries (15), tracing (16), agent SDKs (74) | `p11_decorators.py` |
+| [P12: asyncio in depth](p12-asyncio.md) | serving (24), async batches (37), rate limits (38), graph runs (55–60) | `p12_asyncio.py` |
 | [P13: Concurrency and parallelism: threads, processes, the GIL](p13-concurrency.md) | parallel tools (42), subagents (11), tracing context (16) | `p13_concurrency.py` |
-| [P14: Type hints and data modelling](p14-typing.md) | structured outputs (14), tool schemas (4), graph state (70) | `p14_typing.py` |
+| [P14: Type hints and data modelling](p14-typing.md) | structured outputs (14), tool schemas (4), graph state (56) | `p14_typing.py` |
 | [P15: Python internals, performance and interview classics](p15-internals.md) | coding rounds; [DSA for AI engineers](../interview/dsa-for-ai-engineers.md) | `p15_internals.py` |
 
 ## How to work through them

@@ -164,7 +164,7 @@ is a red flag.
 
 ## A full mock loop
 
-Once you're through Part 12, schedule one full loop in a single day, with breaks, as you'd get at an
+Once you're through Part 13, schedule one full loop in a single day, with breaks, as you'd get at an
 onsite or a virtual onsite:
 
 | Time | Round |

@@ -1,4 +1,4 @@
-"""Checkpointers: durable graph state, one snapshot per superstep (lesson 71).
+"""Checkpointers: durable graph state, one snapshot per superstep (lesson 57).
 
 A checkpoint is everything needed to continue a run from the end of a superstep:
 the state, which tasks run next, writes already made by tasks of a step that

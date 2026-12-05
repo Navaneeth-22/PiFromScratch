@@ -1,4 +1,4 @@
-# Lesson 57: Vector databases in practice
+# Lesson 63: Vector databases in practice
 
 **Code:** [`rag/vectordb.py`](../hermes_lite/rag/vectordb.py) · **Tests:** `tests/test_data.py` (vector database tests) · **Run:** `uv run python -m hermes_lite.data`
 
@@ -37,7 +37,7 @@ Point("help/refunds#0", vector, {"doc_id": "help/refunds", "text": "...", "tenan
 
 The payload does most of the work: it's what you filter on (tenant, permissions, dates, source), what you delete by
 (`doc_id`, `customer_id`), what you cite (title, URL), and often the text itself, so the database can return it
-without a second lookup. Design it from the queries you need (lesson 55 §5 lists the fields every chunk needs).
+without a second lookup. Design it from the queries you need (lesson 61 §5 lists the fields every chunk needs).
 
 `Collection` stores points in arrays, plus a **payload index** on chosen keyword fields (`index_fields=("tenant",)`):
 an inverted index from each value to the rows that have it. Filters on indexed fields become set intersections
@@ -268,4 +268,4 @@ in-memory index, measure, and move when a number you track says so.
 5. Port the benchmark to **pgvector** (Docker, `CREATE INDEX ... USING hnsw`, a `WHERE bucket < N` filter) and compare
    filtered recall with and without `SET hnsw.iterative_scan = relaxed_order` (pgvector 0.8 or later).
 
-Next: [Lesson 58: Synthetic data, labelling and dataset hygiene](58-datasets.md)
+Next: [Lesson 64: Synthetic data, labelling and dataset hygiene](64-datasets.md)

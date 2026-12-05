@@ -1,8 +1,8 @@
-# Lesson 69: From agent loops to state graphs
+# Lesson 55: From agent loops to state graphs
 
 **Code:** [`graph/engine.py`](../hermes_lite/graph/engine.py), [`graph/patterns.py`](../hermes_lite/graph/patterns.py) (`react_agent`) · **Tests:** `tests/test_graph.py` · **Run:** `uv run python -m hermes_lite.graph`
 
-Part 13 is about **graph engineering**: building agents and LLM workflows as explicit state graphs, and running
+Part 10 is about **graph engineering**: building agents and LLM workflows as explicit state graphs, and running
 them on an engine that handles parallel steps, crashes, pauses for humans and loops that must end. LangGraph,
 Google's ADK, LlamaIndex Workflows, CrewAI Flows, Pydantic AI's graphs and the OpenAI Agents SDK all rest on
 these ideas. Job descriptions for agent roles now name LangGraph more often than any other framework, and
@@ -68,7 +68,7 @@ A state graph has four parts:
 
 - **State**: one dict shared by the whole run, for example `{"messages": [...], "steps": 3, "final": ""}`. Each key
   has a **reducer** that says how updates combine: replace the value, append to a list, add to a counter
-  (lesson 70).
+  (lesson 56).
 - **Nodes**: plain functions `state -> update`. A node reads the state and returns *only the keys it changes*.
   Nodes never mutate the state in place, which is what makes parallel steps and checkpoints safe.
 - **Edges**: what runs next. A **fixed edge** always goes from A to B. A **conditional edge** calls a router
@@ -128,7 +128,7 @@ A production loop needs these exits, each one named so you can count them:
 | cost / token budget | spend so far exceeds the task's budget (lesson 42) | wrap up with a "budget exhausted" note |
 | wall-clock deadline | the caller's deadline is close | return what you have |
 | error budget | N tool errors in a row | stop and report the error, don't keep guessing |
-| human said no | a reviewer rejected an action (lesson 72) | tell the model, let it choose another path or stop |
+| human said no | a reviewer rejected an action (lesson 58) | tell the model, let it choose another path or stop |
 | safety net | the engine's `recursion_limit` | raise `GraphRecursionError`: this is a bug |
 
 Three rules make these work:
@@ -226,7 +226,7 @@ pool when every tool is marked `parallel_safe` (lesson 42), and sequentially oth
 
 Tool errors are results, not exceptions. As in lesson 3, a tool that raises returns `{"error": ...}` to the
 model, so the model can try something else. Only failures of the engine itself, like a node raising, stop the
-run, and lesson 71 shows how a checkpoint makes even those resumable.
+run, and lesson 57 shows how a checkpoint makes even those resumable.
 
 ## 5. How the engine runs a graph
 
@@ -253,12 +253,12 @@ router sees every update from the step.
 
 The real `CompiledGraph._run` in `engine.py` is this loop plus:
 
-- **`Send` and `Command`** targets, collected from what nodes and routers return (lesson 70)
-- **join** bookkeeping, so a node with several required predecessors runs once, after all of them (lesson 70)
-- a **checkpoint** after every superstep, and *pending writes* for a step that fails part-way (lesson 71)
-- **interrupts**, static (`interrupt_before`/`interrupt_after`) and dynamic (`interrupt()`) (lesson 72)
+- **`Send` and `Command`** targets, collected from what nodes and routers return (lesson 56)
+- **join** bookkeeping, so a node with several required predecessors runs once, after all of them (lesson 56)
+- a **checkpoint** after every superstep, and *pending writes* for a step that fails part-way (lesson 57)
+- **interrupts**, static (`interrupt_before`/`interrupt_after`) and dynamic (`interrupt()`) (lesson 58)
 - **retry policies** per node, **streaming** of updates, values, custom events and debug events, and a
-  **trace span** per run, step and node (lesson 74)
+  **trace span** per run, step and node (lesson 60)
 
 Read `_run` once from top to bottom after finishing this part. It's about 80 lines, and every line maps to an
 idea from one of these lessons.
@@ -368,4 +368,4 @@ need X", and can name X.
 5. Make `compile()` also reject a node that has a conditional edge *and* a fixed edge to the same target, and
    explain in a docstring why that combination is almost always a mistake.
 
-Next: [Lesson 70: State, reducers and supersteps](70-state-and-supersteps.md)
+Next: [Lesson 56: State, reducers and supersteps](56-state-and-supersteps.md)

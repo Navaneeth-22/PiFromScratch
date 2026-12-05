@@ -434,11 +434,11 @@ def lesson21() -> None:
     print(f"calibration: observed {43 / 50:.2f}, expected {40 / 50 * 39 / 50:.3f} + {10 / 50 * 11 / 50:.3f} = {expected:.3f}, "
           f"kappa {cohens_kappa(human, judge):.3f}")
 
-# ---- lesson 66: RL post-training ------------------------------------------------------------------------
+# ---- lesson 72: RL post-training ------------------------------------------------------------------------
 
 
-@lesson("66")
-def lesson66() -> None:
+@lesson("72")
+def lesson72() -> None:
     from hermes_lite.internals import grpo
 
     section("GRPO runs: start = mean of the first 5 steps, end = mean of the last 10, KL at the final step")

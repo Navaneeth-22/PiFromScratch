@@ -1,4 +1,4 @@
-"""Shipping and operating a fine-tune on company data (lesson 61).
+"""Shipping and operating a fine-tune on company data (lesson 67).
 
     gate            decide whether a fine-tuned model may replace the baseline: it must beat the base model with the
                     best prompt overall, with a paired bootstrap, and no slice (general skills, safety, each intent)

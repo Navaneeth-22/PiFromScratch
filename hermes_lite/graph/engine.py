@@ -1,4 +1,4 @@
-"""A graph engine for agents and workflows, from scratch (lessons 69-74).
+"""A graph engine for agents and workflows, from scratch (lessons 55-60).
 
 Lesson 3's agent is a loop. Lesson 46's workflows are fixed sequences. Real
 systems need both at once: fixed steps *and* model-chosen branches, loops with
@@ -656,5 +656,5 @@ def _normalise(node: str, result: Any) -> tuple[dict[str, Any], list[Any]]:
     if isinstance(result, Mapping):
         return dict(result), []
     if inspect.isawaitable(result):
-        raise TypeError(f"node {node!r} is async; this engine runs sync nodes (call asyncio.run inside, or see lesson 74)")
+        raise TypeError(f"node {node!r} is async; this engine runs sync nodes (call asyncio.run inside, or see lesson 60)")
     raise TypeError(f"node {node!r} returned {type(result).__name__}; return a dict of state updates, a Command or None")

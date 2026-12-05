@@ -1,10 +1,10 @@
-# Lesson 66: RL post-training and GRPO
+# Lesson 72: RL post-training and GRPO
 
 **Code:** [`internals/grpo.py`](../hermes_lite/internals/grpo.py) · **Tests:** `tests/test_frontier.py` (GRPO tests) · **Run:** `uv run python -c "from hermes_lite.internals import grpo; print(grpo.train()[1].success[-1])"`
 
 Lesson 25 introduced the three ways to post-train a model (SFT imitates, DPO prefers, RL optimises a reward)
 and spent most of its time on SFT and LoRA. This lesson goes deep on the third, because it's what changed the
-field: reinforcement learning with verifiable rewards (RLVR) produced the reasoning models of 2025 (lesson 63),
+field: reinforcement learning with verifiable rewards (RLVR) produced the reasoning models of 2025 (lesson 69),
 and RL in tool-using environments is how labs now train agentic models. Even if you never run a training job,
 interviews at labs and agent startups expect you to explain how it works, what can go wrong, and how an eval
 harness like lesson 20's becomes a training environment.
@@ -127,7 +127,7 @@ grad[t] += (w[:, None] * (onehot - p)) / group
 first 5 steps, "end" the mean of the last 10, KL at the final step;
 `uv run python -m hermes_lite.devtools.lesson_demos 59` reprints the table):
 
-<!-- result: lesson66 | toy | ignore=0.02 0.2 -->
+<!-- result: lesson72 | toy | ignore=0.02 0.2 -->
 > **Toy model.** A tabular policy that writes 3 digits to hit a target sum, one seed per run; real RL runs are far noisier, so compare shapes, not values.
 
 | Run | Success at start | Success at end | Groups with no signal (start → end) | Final KL |
@@ -207,7 +207,7 @@ Reward hacking on real coding tasks looks like the toy's bug, only more creative
 inputs, editing or deleting the tests, catching every exception so nothing fails, or detecting the grading
 environment. Labs have reported all of these. The mitigations are engineering, not ML:
 
-- **Make the checker hard to reach.** Tests the policy can't read or modify (the sandbox of lesson 65, with the
+- **Make the checker hard to reach.** Tests the policy can't read or modify (the sandbox of lesson 71, with the
   test files outside the workspace or read-only).
 - **Check more than one thing.** Held-out tests the model never sees during training, plus checks that the
   tests themselves are unchanged (the eval tasks in this repo do this: `fix-bug` checks the test file still
@@ -242,7 +242,7 @@ The infrastructure is what makes agentic RL hard:
 - **Generation dominates.** Rollouts run on inference servers (vLLM, SGLang); the trainer updates weights and
   ships them back. Long multi-turn rollouts make the two sides wait for each other, so systems run them
   asynchronously, accepting slightly stale samples (the ratio and clip in §3 are what make that tolerable).
-- **Environments must be fast, isolated and reproducible**: thousands of sandboxes (lesson 65), with
+- **Environments must be fast, isolated and reproducible**: thousands of sandboxes (lesson 71), with
   deterministic resets.
 - **Credit assignment is coarse.** One reward at the end of 40 tool calls says little about which call mattered.
 
@@ -252,7 +252,7 @@ managed reinforcement fine-tuning, where you supply tasks and a grader and they 
 ## 8. Should you use RL?
 
 For most AI engineering problems, not first. The order of escalation from lesson 25 still holds: better prompts
-and context (lesson 62), retrieval, tools, then SFT on good trajectories, then preference tuning. RL is worth
+and context (lesson 68), retrieval, tools, then SFT on good trajectories, then preference tuning. RL is worth
 it when:
 
 - you have a **trustworthy verifier** that can check thousands of attempts cheaply;
@@ -327,4 +327,4 @@ verifier that can't be gamed. If you build those well, they're also your eval su
    gets gradient, what the reward is, and three ways a policy could hack the current checks. Then strengthen
    the checks so those hacks fail.
 
-Next: [Lesson 67: Red-teaming and the failure-to-regression loop](67-red-teaming.md)
+Next: [Lesson 73: Red-teaming and the failure-to-regression loop](73-red-teaming.md)

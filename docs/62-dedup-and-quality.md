@@ -1,10 +1,10 @@
-# Lesson 56: Deduplication and data quality
+# Lesson 62: Deduplication and data quality
 
 **Code:** [`data/dedup.py`](../hermes_lite/data/dedup.py), [`data/quality.py`](../hermes_lite/data/quality.py) · **Tests:** `tests/test_data.py` · **Run:** `uv run python -m hermes_lite.data`
 
 Two questions decide whether a dataset is worth using: is each thing in it **once**, and is each thing in it
 **worth having**? Duplicates fill retrieval results with copies, put contradictions in front of the model (the legacy
-pricing page against the current one), make models memorise text (lesson 73 measures by how much), and inflate eval
+pricing page against the current one), make models memorise text (lesson 59 measures by how much), and inflate eval
 scores when a test item has a twin in training. Low-quality records (log dumps, encoding garbage, "coming soon" pages)
 waste tokens, crowd out real answers, and teach a fine-tuned model to produce junk.
 
@@ -90,7 +90,7 @@ near-duplicates (MinHash+LSH, Jaccard >= 0.7): 31 pairs, 4/4 legacy copies found
 
 On the company data, all four legacy copies are found. The other 27 pairs are tickets written from the same template
 ("Someone else may have logged into my account", with and without "Hello team,"), which is true and useful: those
-tickets would leak across a train/test split (lesson 58). At 3,000 documents, LSH compares 280 candidate pairs instead
+tickets would leak across a train/test split (lesson 64). At 3,000 documents, LSH compares 280 candidate pairs instead
 of 4.5 million and finds 159 of the 162 true pairs. Of 300 planted copies, only 162 are truly above 0.7: a 12-word edit
 in a 120-word document changes so many 5-word shingles that the copy drops below the threshold. That's a
 reminder that "near-duplicate" is defined by your shingle size and threshold, so look at pairs near the
@@ -109,7 +109,7 @@ at the cost of an embedding per document.
 |---|---|
 | RAG index | keep one representative per cluster: the newest, the canonical URL, or the most authoritative source. Record the others' URLs on it, so citations still work. Retired copies (legacy pages) should be deleted at the source if possible |
 | Training data | keep one, or a few with downweighting. Duplicated training text is memorised and over-weighted |
-| Eval sets | remove duplicates within the set, and remove eval items with near-copies in training (decontamination, lesson 58) |
+| Eval sets | remove duplicates within the set, and remove eval items with near-copies in training (decontamination, lesson 64) |
 | Retrieval results at query time | collapse near-identical chunks in the top *k* so the context has variety (MMR or a dedup pass, lesson 18) |
 
 The most valuable thing about near-duplicate detection in a company corpus is often what it reveals: two pages that
@@ -246,4 +246,4 @@ producer's code so changes are reviewed by both sides.
    `public`, `pipeline_version` present), and run it in the pipeline before indexing. Break the pipeline on purpose
    and check that the contract catches it.
 
-Next: [Lesson 57: Vector databases in practice](57-vector-databases.md)
+Next: [Lesson 63: Vector databases in practice](63-vector-databases.md)

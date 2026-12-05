@@ -1,4 +1,4 @@
-"""Measured demos for Part 13 (lessons 69-74). Every number the lessons quote comes from this output.
+"""Measured demos for Part 10 (lessons 55-60). Every number the lessons quote comes from this output.
 
     uv run python -m hermes_lite.graph
 
@@ -43,7 +43,7 @@ def _supersteps(app: Any, inp: dict[str, Any], config: dict[str, Any] | None = N
 
 
 def demo_loop() -> None:
-    print("== lesson 69: the agent loop as a graph")
+    print("== lesson 55: the agent loop as a graph")
     script: Iterator[Any] = iter([
         {"tool_calls": [tool_call("search", q="graph engines")]},
         {"tool_calls": [tool_call("read", url="doc-1")]},
@@ -80,7 +80,7 @@ class S(TypedDict):
 
 
 def demo_supersteps() -> None:
-    print("== lesson 70: supersteps, joins and reducers")
+    print("== lesson 56: supersteps, joins and reducers")
     join_runs: list[int] = []
 
     def branch(name: str):
@@ -128,7 +128,7 @@ def demo_supersteps() -> None:
 
 
 def demo_durability() -> None:
-    print("== lesson 71: checkpoints and durable execution")
+    print("== lesson 57: checkpoints and durable execution")
     calls = {"n": 0, "crash": True}
 
     class Pipe(TypedDict):
@@ -178,7 +178,7 @@ def demo_durability() -> None:
 
 
 def demo_hitl() -> None:
-    print("== lesson 72: human in the loop")
+    print("== lesson 58: human in the loop")
     runs = {"before": 0, "after": 0}
 
     class R(TypedDict):
@@ -203,7 +203,7 @@ def demo_hitl() -> None:
 
 
 def demo_architectures() -> None:
-    print("== lesson 73: the same work, different architectures")
+    print("== lesson 59: the same work, different architectures")
 
     def planner_fn(messages: list[dict], tools: Any) -> str:
         if "plan tasks" in system_text(messages):
@@ -248,7 +248,7 @@ def demo_architectures() -> None:
 
 
 def demo_mermaid() -> None:
-    print("== lesson 74: the deep-research graph, drawn")
+    print("== lesson 60: the deep-research graph, drawn")
     app = P.deep_research(FunctionModel(lambda m, t: "{}"), lambda q: [], checkpointer=MemorySaver())
     print(app.to_mermaid())
 

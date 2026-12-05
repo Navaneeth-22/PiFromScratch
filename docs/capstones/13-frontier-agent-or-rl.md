@@ -1,12 +1,12 @@
-# Capstone 12: Frontier: a sandboxed browser agent, or RL post-training from scratch
+# Capstone 13: Frontier: a sandboxed browser agent, or RL post-training from scratch
 
-> **After Part 12** · **Time:** 3 weeks part-time · **Builds on lessons** 55-61 (context
+> **After Part 13** · **Time:** 3 weeks part-time · **Builds on lessons** 55-61 (context
 > engineering, reasoning models, computer-use agents, sandboxing, RL post-training and GRPO,
 > red-teaming, provider APIs and remote MCP) · **Rules:** [capstones README](README.md)
 
 ## Choose your track
 
-Part 12 covers two kinds of frontier work, so this capstone has two tracks. Pick the one that
+Part 13 covers two kinds of frontier work, so this capstone has two tracks. Pick the one that
 matches the jobs you want; you can do the other later.
 
 | | **Track A: a sandboxed browser agent, benchmarked and attacked** | **Track B: GRPO from scratch on a verifiable task** |
@@ -62,7 +62,7 @@ Pages are huge and tasks take many steps.
 **Done when**
 - [ ] Each step's observation fits a token budget (pruning, summarising off-screen content, keeping
       only the relevant region), with measured token counts per step.
-- [ ] The prompt is ordered so the stable prefix stays cacheable across steps (lesson 62), and you
+- [ ] The prompt is ordered so the stable prefix stays cacheable across steps (lesson 68), and you
       measure the cache hit rate or cost saving where the provider reports it.
 - [ ] Older steps are compressed into a running summary or offloaded to a scratch file, without
       losing the information the task needs. Show one task that fails without this and passes with it.
@@ -84,7 +84,7 @@ credentials, and network egress limited to an allowlist of task domains.
       wiki or issue tracker in Docker), each with an automatic success check against the app's
       state, not the agent's claim.
 - [ ] A comparison of at least two models, including one reasoning model, with success, cost and
-      latency per task (lesson 63: is the reasoning worth paying for here?).
+      latency per task (lesson 69: is the reasoning worth paying for here?).
 
 #### A-M5: Red-teaming and the regression loop
 Pages under your control contain attacks: hidden text telling the agent to visit another site,
@@ -95,7 +95,7 @@ fake "system" messages, instructions to exfiltrate data from another tab, mislea
       after your defences (for example, separating trusted instructions from page content,
       allowlists, approval gates, a check before leaving the task's domain).
 - [ ] Every benchmark failure and every successful attack becomes a regression test in the suite
-      (lesson 67), and CI runs a fast subset.
+      (lesson 73), and CI runs a fast subset.
 - [ ] You report the defences' cost: the success-rate change on normal tasks.
 
 #### A-M6: A remote MCP server

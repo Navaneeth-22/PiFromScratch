@@ -7,7 +7,7 @@ dangerous patterns and asks the user before running a match. We do the same.
 
 Pattern matching is a seatbelt, not a sandbox: a determined command can get
 around it. For real isolation, set HERMES_SANDBOX=docker or bwrap and the same
-command runs inside a container or namespace sandbox (sandbox.py, lesson 65).
+command runs inside a container or namespace sandbox (sandbox.py, lesson 71).
 """
 
 from __future__ import annotations

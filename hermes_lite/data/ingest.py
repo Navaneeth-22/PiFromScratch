@@ -1,4 +1,4 @@
-"""Ingestion pipelines for AI systems (lesson 55): from raw company data to clean, chunked, permissioned records.
+"""Ingestion pipelines for AI systems (lesson 61): from raw company data to clean, chunked, permissioned records.
 
 Most RAG and fine-tuning failures are data failures: navigation text in every chunk, a deleted document still
 answering questions, a customer's card number in the index, two copies of a page disagreeing. This module builds
@@ -15,7 +15,7 @@ Each stage is named and versioned, and every record carries its lineage (which s
 buggy stage can be traced to exactly the records it produced. ``sync`` makes indexing incremental and correct:
 content hashes decide what changed, and deletions in the source become deletions in the index.
 
-    uv run python -m hermes_lite.data       # lesson 55's measurements
+    uv run python -m hermes_lite.data       # lesson 61's measurements
 """
 
 from __future__ import annotations
@@ -196,7 +196,7 @@ class Boilerplate:
 def redact_pii(text: str, known_names: Iterable[str] = (), kinds: set[str] | None = None) -> tuple[str, Counter[str]]:
     """Replace PII with [KIND] markers. Regexes catch patterns (emails, cards, phones); they can't catch names, so
     names known from structured fields (the CRM's customer name on the ticket) are replaced too. Free-text names
-    nobody recorded need an NER model (Presidio, spaCy), and that's measured in lesson 55."""
+    nobody recorded need an NER model (Presidio, spaCy), and that's measured in lesson 61."""
     counts: Counter[str] = Counter()
     out, last = [], 0
     for s in find_pii(text):

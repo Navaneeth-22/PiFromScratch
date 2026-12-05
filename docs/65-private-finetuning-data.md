@@ -1,4 +1,4 @@
-# Lesson 59: From company data to a fine-tuning set
+# Lesson 65: From company data to a fine-tuning set
 
 **Code:** [`data/sft.py`](../hermes_lite/data/sft.py), [`data/corpus.py`](../hermes_lite/data/corpus.py) (`chat_logs`) · **Tests:** `tests/test_finetune_data.py` · **Run:** `uv run python -m hermes_lite.data.ft_demo`
 
@@ -8,8 +8,8 @@ names in every sign-off. It holds the mistakes staff made as well as the good an
 replies repeat thousands of times. And every example has to be traceable to its source, because one day a customer
 will ask to be deleted and you'll need to find everything derived from them.
 
-Part 11 is about fine-tuning on private data. This lesson builds the training set; lesson 60 measures what a model
-memorises from it and how to limit that; lesson 61 covers shipping it: release gates, serving many adapters, deletion
+Part 12 is about fine-tuning on private data. This lesson builds the training set; lesson 66 measures what a model
+memorises from it and how to limit that; lesson 67 covers shipping it: release gates, serving many adapters, deletion
 requests and governance. The running example is a support team's chat logs: `chat_logs()` generates 400 conversations
 with known ground truth (who the customer is, which answers were wrong, where an API key leaked), so every step can be
 measured rather than assumed.
@@ -33,7 +33,7 @@ chat logs ─► select ─► secrets ─► de-identify ─► template + loss
 ```
 
 `build_sft(records, key)` runs the steps up to the template cap and reports what each one did. It's the same shape as
-the ingestion pipeline in lesson 55 (named steps, counted drops, lineage), because it's the same discipline: you can't
+the ingestion pipeline in lesson 61 (named steps, counted drops, lineage), because it's the same discipline: you can't
 improve or audit a step you can't see.
 
 ## 2. Selection: SFT copies everything
@@ -61,7 +61,7 @@ The filter removed every wrong answer in this synthetic set, and it also threw a
 gave a middling score anyway. Real satisfaction scores are noisier still: customers rate the policy ("no refund"), not
 the answer. Better signals, in rough order of cost: resolution without a reopen, a reviewer's rating on a sample, an
 LLM judge with a rubric checked against those reviews (lesson 21), and outcome data (did the refund actually go
-through?). Whatever you use, read a sample of what each rule drops and keeps, as in lesson 56.
+through?). Whatever you use, read a sample of what each rule drops and keeps, as in lesson 62.
 
 Selection also decides what the model never sees. Dropping escalations means it gets few examples of hard cases, and
 it will be overconfident on them. Add a small set of good "I'll hand this to a specialist" examples deliberately, or
@@ -82,7 +82,7 @@ credential. The scanner is the guardrails detector from lesson 49; in production
 
 ## 4. De-identification: keyed surrogates, not markers
 
-Lesson 55 replaced personal data with `[EMAIL]` and `[NAME]` markers, which is right for a search index. For training
+Lesson 61 replaced personal data with `[EMAIL]` and `[NAME]` markers, which is right for a search index. For training
 data it's wrong, because the model learns to produce what it sees:
 
 <!-- result: finetune | synthetic -->
@@ -120,13 +120,13 @@ The design choices, each of which has a reason:
   range reserved for fiction. Card numbers are removed outright, because no support answer needs one.
 - **Known names from structured data.** Regexes find emails and phones; they can't find names. The CRM knows the
   customer's name and the staff directory knows the agents', so those are replaced exactly. Names nobody recorded
-  (a customer mentioning their partner) need an NER model such as Presidio's, measured on a labelled sample: lesson 55
+  (a customer mentioning their partner) need an NER model such as Presidio's, measured on a labelled sample: lesson 61
   showed why regexes alone miss them.
 
 Two warnings. Pseudonymised data is still personal data under GDPR and similar laws: the key holder can re-identify
 it, and quasi-identifiers (a rare job title plus a city plus an order date) can identify people without any name.
 De-identification lowers risk; it doesn't remove the need for a legal basis, access control and retention rules. And
-it only covers what you detect: lesson 60 measures what a model memorises from whatever gets through.
+it only covers what you detect: lesson 66 measures what a model memorises from whatever gets through.
 
 ## 5. Chat templates and loss masks
 
@@ -153,7 +153,7 @@ The model reads all of it but is trained to produce only the assistant's content
 
 1. **You want an assistant, not a customer simulator.** Training on user turns teaches the model to write like
    customers, which also means training it to produce the personal data that customers write.
-2. **Memorisation follows the loss.** Lesson 60 measures this directly: a secret planted in user turns is memorised
+2. **Memorisation follows the loss.** Lesson 66 measures this directly: a secret planted in user turns is memorised
    when the loss covers every token, and not at all when it covers assistant turns only.
 3. **The end token must be trained.** If `<|im_end|>` is masked out, the model never learns to stop, and generates
    the next user turn itself. It's one of the commonest fine-tuning bugs.
@@ -183,9 +183,9 @@ dropped over 128 tokens: 30; top canned reply 10% of examples, capped at 12 copi
 <!-- /result -->
 
 Without the cap, the model spends its capacity on reproducing macros exactly and over-predicts the commonest ones.
-This is the near-duplicate problem of lesson 56, seen from the training side.
+This is the near-duplicate problem of lesson 62, seen from the training side.
 
-**Split by customer.** Lesson 58 showed how random splits leak. Chats are worse, because heavy users write many
+**Split by customer.** Lesson 64 showed how random splits leak. Chats are worse, because heavy users write many
 similar chats:
 
 <!-- result: finetune | synthetic -->
@@ -227,7 +227,7 @@ Example(id="sft/CH-5000", source_ids=["chats/CH-5000"], customer_id="cust-1f3a..
 examples_for(examples, real_customer_id)        # everything derived from one customer
 ```
 
-This is what turns a deletion request into a lookup (lesson 61). The token on the example lets you group and split;
+This is what turns a deletion request into a lookup (lesson 67). The token on the example lets you group and split;
 the mapping from real id to token lives with the key, under the same access control.
 
 `dataset_card` records what a reviewer, a lawyer and the next engineer need: source snapshot, selection rules, the PII
@@ -313,4 +313,4 @@ day later.
 5. Export the train split as chat JSONL and run the TRL snippet with a small model (Qwen2.5-0.5B-Instruct on a laptop
    GPU or a free Colab). Decode the trained tokens of one example to confirm the mask.
 
-Next: [Lesson 60: Memorisation, privacy attacks and differential privacy](60-memorisation-and-privacy.md)
+Next: [Lesson 66: Memorisation, privacy attacks and differential privacy](66-memorisation-and-privacy.md)
