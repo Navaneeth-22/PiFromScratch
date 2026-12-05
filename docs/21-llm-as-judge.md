@@ -221,12 +221,14 @@ def faithfulness(client, model, answer, passages):
 
 Worked through the test:
 
+<!-- figures: worked -->
 ```
 answer passages: ["Paris is the capital of France."]
 claims:          "Paris is the capital of France"   -> supported
                  "Paris has 50 million people"      -> unsupported
 score = 1 − 1/2 = 0.5, unsupported = ["Paris has 50 million people"]
 ```
+<!-- /figures -->
 
 Two design choices to notice:
 
@@ -289,11 +291,13 @@ would agree by luck: P(both say pass) + P(both say fail).
 
 The test's degenerate case: human labels 9 pass + 1 fail, judge says pass 10 times.
 
+<!-- result: lesson21 | worked | ignore=1.0 0.1 -->
 ```
 observed = 9/10                         = 0.90
 expected = (0.9 × 1.0) + (0.1 × 0.0)    = 0.90
 κ        = (0.90 − 0.90) / (1 − 0.90)   = 0.0     no skill at all
 ```
+<!-- /result -->
 
 ### Worked example: a realistic calibration
 
@@ -305,12 +309,14 @@ You label 50 answers: 40 pass, 10 fail. The judge's verdicts:
 | **Human: fail** | 3 | 7 | 10 |
 | **Total** | 39 | 11 | 50 |
 
+<!-- result: lesson21 | worked | ignore=36 50 40 39 11 10 -->
 ```
 observed = (36 + 7) / 50                              = 0.86
 expected = (40/50 × 39/50) + (10/50 × 11/50)
          = 0.624 + 0.044                              = 0.668
 κ        = (0.86 − 0.668) / (1 − 0.668)               = 0.578
 ```
+<!-- /result -->
 
 (`cohens_kappa` on these labels returns 0.578.) 86% agreement sounds strong; κ = 0.58 says "moderate".
 And the table shows *where* the judge fails: it passed 3 of the 10 answers you failed, meaning it

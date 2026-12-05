@@ -72,6 +72,9 @@ async with sem:      # the limit covers only the time we actually hold a request
 At most N requests in flight. By Little's law (lesson 36), throughput ≈ N / latency. Measured with a
 200 ms simulated call:
 
+<!-- figures: simulated -->
+> **Simulated.** A fake 200 ms call driven in real time; re-runs differ slightly.
+
 ```
 concurrency   1: 20 items in  4.01s ->    5.0/s, peak in flight 1
 concurrency   4: 200 items in 10.03s ->   19.9/s, peak in flight 4
@@ -79,6 +82,7 @@ concurrency  16: 200 items in  2.61s ->   76.6/s, peak in flight 16
 concurrency  64: 200 items in  0.81s ->  248.3/s, peak in flight 64
 concurrency 200: 200 items in  0.20s ->  979.1/s, peak in flight 200
 ```
+<!-- /figures -->
 
 The prediction for 16 slots is 16 / 0.2 s = 80/s; measured 76.6/s. Throughput scales linearly with
 concurrency here because the simulated provider never slows down. A real provider does: past some
@@ -113,9 +117,13 @@ The `asyncio.Lock` serialises waiters, so two tasks can't both see "1 token left
 
 Measured, with 64 slots but `rpm=600` (10 per second, burst of 10):
 
+<!-- figures: simulated -->
+> **Simulated.** A fake 200 ms call driven in real time; re-runs differ slightly.
+
 ```
 concurrency 64, rpm 600: 60 items in 5.20s -> 11.5/s, peak in flight 12
 ```
+<!-- /figures -->
 
 The first 10 start immediately (the burst), then one every 0.1 s: the other 50 take 5 s to start, and the
 last one finishes 0.2 s later, so 5.2 s. The rate limit, not the semaphore, decides throughput, and only ~2-12 requests are ever in

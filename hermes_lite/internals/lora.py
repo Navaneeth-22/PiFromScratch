@@ -45,14 +45,14 @@ def lora_params(d_in: int, d_out: int, r: int) -> int:
     return r * (d_in + d_out)
 
 
-def train_demo(steps: int = 500, lr: float = 0.5) -> tuple[float, float]:
-    """Fit a LoRA adapter so the layer imitates a target layer that differs by a rank-4 change."""
+def train_demo(steps: int = 500, lr: float = 0.5, r: int = 4, alpha: float | None = None) -> tuple[float, float]:
+    """Fit a rank-r LoRA adapter so the layer imitates a target layer that differs by a rank-4 change."""
     rng = np.random.default_rng(0)
     d = 64
     W = rng.normal(0, 0.1, (d, d))
     delta = rng.normal(0, 0.1, (d, 4)) @ rng.normal(0, 0.1, (4, d))  # the "new behaviour" to learn
     target = W + delta
-    layer = LoRALinear(W, r=4, alpha=4)
+    layer = LoRALinear(W, r=r, alpha=r if alpha is None else alpha)  # alpha = r: scale 1
     x = rng.normal(size=(256, d))
     y = x @ target.T
     loss0 = float(np.mean((layer(x) - y) ** 2))

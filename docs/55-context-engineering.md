@@ -148,11 +148,15 @@ vLLM's: each 16-token block is identified by a hash of the previous block's hash
 prompts share block ids exactly as far as they share a prefix. Simulated agent traffic (20 sessions, 15
 steps each, a shared 3,000-token system prompt, about 400 new tokens per step):
 
+<!-- result: lesson41 | simulated -->
+> **Simulated.** Generated agent traffic with random token ids (`agent_traffic()`), not a real server's logs.
+
 ```
 cache big enough:            93.2% of prompt tokens served from cache
 cache holding 5,000 blocks:  70.2%   (eviction under memory pressure)
 "current time" in the prompt: 0.0%   (every prompt differs at token 0)
 ```
+<!-- /result -->
 
 One timestamp line in the wrong place wipes out the cache, on the provider's side or on your own servers.
 Put dynamic facts like the date in the *latest user message*, or at the end of the context.

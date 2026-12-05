@@ -162,10 +162,15 @@ used as a table name (`FROM order`), a syntax slip, and several queries that run
 question. Its accuracy says nothing about any real model. It exists to exercise the agent and the evaluator, so
 read the table below as "what each mechanism catches", not "how good text-to-SQL is".
 
+<!-- result: sql_agent | simulated -->
+> **Simulated.** The "model" is a scripted stand-in that makes a fixed set of realistic mistakes on 12 questions. The
+> table shows what retries can and can't fix; the percentages are not a real model's accuracy.
+
 | | Queries that ran | Execution accuracy | Exact match |
 |---|---|---|---|
 | 1 attempt | 67% | 33% | 25% |
 | up to 3 attempts | 100% | 58% | 33% |
+<!-- /result -->
 
 All four queries that *failed* ran on the second attempt, and three of them became correct. The fourth went from
 a syntax error to a query that runs and is wrong. Retries fixed none of the queries that *ran and were wrong*,
@@ -211,7 +216,7 @@ compare the results. `execution_match(pred, gold, conn)`:
 - ignores column names (`COUNT(*)` vs `total`)
 - counts a query that fails as wrong
 
-Exact match scored 33% where execution accuracy was 58%, and it was wrong in both directions. It marked four
+On the stand-in's answers, exact match scored 33% where execution accuracy was 58%, and it was wrong in both directions. It marked four
 correct queries wrong (`COUNT(id)`, `LIKE '2025%'`, `strftime('%Y', ...)` and `<>` instead of `!=`). It also
 marked one wrong query right: `status = 'Cancelled'`, because its normalisation lowercases the whole query,
 string literals included, and the literal's case was the bug. Execution accuracy has its own blind spot. A wrong query can return the right result *on this data

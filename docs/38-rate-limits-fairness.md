@@ -41,12 +41,14 @@ to the limit.
 
 A tenant with `rpm=60, tpm=10,000` sends requests estimated at 3,000 tokens each, all at t = 0:
 
+<!-- figures: worked -->
 ```
 t=0 req 0  allowed                              TPM bucket 10,000 → 7,000
 t=0 req 1  allowed                              7,000 → 4,000
 t=0 req 2  allowed                              4,000 → 1,000
 t=0 req 3  rejected: tokens per minute, retry after 12.0 s
 ```
+<!-- /figures -->
 
 Why 12 seconds? The bucket has 1,000 tokens and needs 3,000; it refills at 10,000 / 60 = 166.7 tokens per
 second, so the missing 2,000 take 2,000 / 166.7 = 12 s. That number goes back to the client as

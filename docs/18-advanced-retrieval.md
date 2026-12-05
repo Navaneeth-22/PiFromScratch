@@ -27,10 +27,12 @@ BM25 is the classic relevance formula behind search engines, and SQLite FTS5 has
 (`bm25()`, used in lessons 8 and 17). `internals/bm25.py` implements it from scratch in 30 lines for
 interview practice:
 
+<!-- figures: reference -->
 ```
 score(q, d) = Σ_{t in q} IDF(t) · tf(t,d)·(k1+1) / (tf(t,d) + k1·(1 − b + b·|d|/avgdl))
 IDF(t)      = ln(1 + (N − df(t) + 0.5) / (df(t) + 0.5))
 ```
+<!-- /figures -->
 
 Three ideas, each fixing a flaw of naive word counting:
 
@@ -71,6 +73,7 @@ def rrf(rankings, k=60):                  # score(d) = Σ 1 / (k + rank_i(d))
 
 A worked example. BM25 returns chunks `[11, 12, 13, 14, 15]`; vectors return `[13, 21, 11, 22, 23]`:
 
+<!-- result: lesson18 | worked | ignore=61 63 62 64 -->
 | Chunk | BM25 rank | Vector rank | RRF score |
 |---|---|---|---|
 | 11 | 1 | 3 | 1/61 + 1/63 = 0.0323 |
@@ -78,6 +81,7 @@ A worked example. BM25 returns chunks `[11, 12, 13, 14, 15]`; vectors return `[1
 | 12 | 2 | — | 1/62 = 0.0161 |
 | 21 | — | 2 | 1/62 = 0.0161 |
 | 14 | 4 | — | 1/64 = 0.0156 |
+<!-- /result -->
 
 Chunks ranked well by *both* retrievers rise to the top; a chunk that only one retriever found still
 appears, below them. `k=60` (from the original paper) damps the advantage of rank 1 over rank 5, so a
@@ -157,6 +161,9 @@ The demo builds an index over 3,000 random 48-dimensional vectors (M=12, ef_cons
 measures recall@10, the fraction of the true 10 nearest neighbours (found by brute force) that HNSW
 returns:
 
+<!-- result: hnsw | synthetic | ignore=6.8 -->
+> **Synthetic data.** Random vectors; the build time depends on your machine.
+
 ```
 built HNSW over 3000 vectors in 6.8s, 4 layers
 ef_search=10   recall@10=0.762
@@ -164,6 +171,7 @@ ef_search=20   recall@10=0.856
 ef_search=50   recall@10=0.964
 ef_search=100  recall@10=0.994
 ```
+<!-- /result -->
 
 **`ef_search` buys recall with latency**: a wider beam explores more nodes. The other knobs:
 

@@ -152,10 +152,15 @@ answer comes back, which is lesson 11's context separation. The test confirms ea
 asks for several in one reply, `Team._prefetch` runs them concurrently (tools marked `parallel_safe`, no handoff
 in the same reply). With 0.2 s per model call:
 
+<!-- result: multiagent | simulated -->
+> **Simulated.** The workers are a scripted fake model with 0.2 s per call. The call and token counts are what this
+> design makes; the timings follow from the assumed latency, not from a real provider.
+
 ```
 parallel    0.60s, model calls 5, tokens ~513
 sequential  1.00s, model calls 5, tokens ~513
 ```
+<!-- /result -->
 
 Parallelism saves wall time. It doesn't change the bill.
 
@@ -163,12 +168,17 @@ Parallelism saves wall time. It doesn't change the bill.
 
 The same research done by **one agent with three plain search tools** instead of three researcher agents:
 
+<!-- result: multiagent | simulated -->
+> **Simulated.** The workers are a scripted fake model with 0.2 s per call. The call and token counts are what this
+> design makes; the timings follow from the assumed latency, not from a real provider.
+
 ```
 single agent  0.40s, model calls 2, tokens ~281
 supervisor    0.60s, model calls 5, tokens ~513   (parallel workers)
 ```
+<!-- /result -->
 
-The multi-agent version makes 2.5× the model calls, uses about 1.8× the tokens and takes longer, for the same
+With the scripted model, the multi-agent version makes 2.5× the model calls, uses about 1.8× the tokens and takes longer, for the same
 result. Here each worker is one model call, so this is the *minimum* overhead. Real workers run several turns
 each, and each re-reads its own growing context. Anthropic reported in 2025 that its multi-agent research system
 used roughly 15× the tokens of a chat interaction, and justified it with the quality gain on broad research
@@ -181,6 +191,10 @@ Every time work passes between agents as a *summary*, some of it is lost. The de
 facts start with the first agent, and each later agent writes a 60-word handoff note, leading with its own three
 new findings, as agents do:
 
+<!-- result: multiagent | simulated -->
+> **Simulated.** Each agent's handoff note is modelled as keeping its own new findings first within a 60-word budget.
+> The numbers show the mechanism of information loss, not a measurement of real agents.
+
 ```
 after 1 handoff(s): 8.0 of 12 original facts survive
 after 2 handoff(s): 5.0 of 12 original facts survive
@@ -188,8 +202,9 @@ after 3 handoff(s): 3.1 of 12 original facts survive
 after 4 handoff(s): 1.9 of 12 original facts survive
 shared transcript or blackboard: 12 of 12 (nothing is re-summarised)
 ```
+<!-- /result -->
 
-After four hops, 84% of the original facts are gone, and no single agent did anything wrong: each kept what it
+In this simulation, after four hops 84% of the original facts are gone, and no single agent did anything wrong: each kept what it
 thought mattered within its budget. This is the "telephone game", and it's one of the main ways multi-agent
 systems fail. The customer's account number, a constraint mentioned in passing, the reason a plan was rejected:
 all dropped quietly at a handoff. The fixes:
@@ -235,7 +250,11 @@ here is the latest").
 A writer agent and a critic agent are lesson 46's evaluator-optimizer with two prompts. The critic returns
 structured issues, and the writer revises. The same idea also answers a problem specific to pipelines: errors
 compound. If each of k agents in a pipeline is right 95% of the time, the pipeline is right 0.95^k of the time.
-Adding a critic that catches 90% of errors after each step, with one redo, measured over 20,000 runs:
+Adding a critic that catches 90% of errors after each step, with one redo, simulated over 20,000 runs:
+
+<!-- result: multiagent | simulated -->
+> **Simulated.** The 95% step accuracy and the critic's 90% catch rate are set in code; the table is the arithmetic of
+> those assumptions.
 
 | Agents in the pipeline | No checks | Critic + one redo per step |
 |---|---|---|
@@ -243,8 +262,10 @@ Adding a critic that catches 90% of errors after each step, with one redo, measu
 | 3 | 0.856 | 0.979 |
 | 5 | 0.776 | 0.962 |
 | 8 | 0.663 | 0.943 |
+<!-- /result -->
 
-An 8-agent pipeline without checks fails a third of the time. With a check at each step it fails 6% of the time.
+Under these assumptions, an 8-agent pipeline without checks fails a third of the time. With a check at each step it
+fails 6% of the time.
 That's the same lesson as lesson 46's gated chains: **long pipelines need verification between stages**. Each
 check is also a model call (or ideally a code check), so this doubles the cost of every step. That's one more
 reason to keep pipelines short.
@@ -307,7 +328,7 @@ trust rule that another agent's output is untrusted input.
 - **Trusting the prompt to enforce the handoff graph.** Enforce allowed targets in code.
 - **Prose handoffs for important facts.** After 4 hops, 84% of facts were gone.
 - **Shared state without versions.** Lost updates, silently.
-- **Long pipelines without checks.** 8 agents at 95% each is 66% end to end.
+- **Long pipelines without checks.** 8 agents at an assumed 95% each is 66% end to end.
 - **Treating another agent's output as trusted.** Injections spread from agent to agent.
 - **No single-agent baseline in the evaluation.** You can't tell whether the extra agents help.
 

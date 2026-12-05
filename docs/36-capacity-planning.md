@@ -38,6 +38,7 @@ uv run hermes-lite capacity --requests-per-day 1000000 --input 3000 --output 300
     --cache-hit 0.7 --tpm-per-key 2000000
 ```
 
+<!-- result: lesson36 | worked -->
 ```
 traffic      11.6 req/s average, 34.7 req/s at peak (x3)
 concurrency  278 requests in flight at peak (Little's law: 34.7/s x 8s)
@@ -46,9 +47,11 @@ tokens/min   6,250,000 input + 625,000 output at peak
 cost         $0.00783/request, $7,830/day, $234,900/month ($405,000/month without caching)
 provider     4 key(s)/quota tier(s) needed at peak
 ```
+<!-- /result -->
 
 Every line is simple arithmetic. Redo it by hand once and you can do it in an interview:
 
+<!-- result: lesson36 | worked | ignore=86,400 60 3,000 300 2,000,000 1,000,000 -->
 ```
 average rate   1,000,000 / 86,400 s                       = 11.6 req/s
 peak rate      11.6 × 3 (peak factor)                     = 34.7 req/s
@@ -58,6 +61,7 @@ input TPM      2,083 × 3,000                              = 6,250,000
 output TPM     2,083 × 300                                = 625,000
 keys           (6,250,000 + 625,000) / 2,000,000 → 3.4    → 4
 ```
+<!-- /result -->
 
 Cost per call, without caching: 3,000 × $3/M + 300 × $15/M = $0.0090 + $0.0045 = **$0.0135**. With 70%
 of input tokens cached, the blended input price is 0.3 × $3 + 0.7 × $0.30 = $1.11 per million, so
@@ -115,12 +119,14 @@ uv run hermes-lite capacity --requests-per-day 1000000 --input 3000 --output 300
     --cache-hit 0.8 --tpm-per-key 2000000 --calls 10
 ```
 
+<!-- result: lesson36 | worked -->
 ```
 model calls  20,833 per minute at peak (10 per request)
 tokens/min   62,500,000 input + 6,250,000 output at peak
 cost         $0.07020/request, $70,200/day, $2,106,000/month ($4,050,000/month without caching)
 provider     35 key(s)/quota tier(s) needed at peak
 ```
+<!-- /result -->
 
 Ten times the calls, ten times the tokens, ten times the quota, nearly ten times the cost. And this
 estimate is optimistic, because it assumes 3,000 input tokens on every call. An agent re-sends its growing
@@ -151,9 +157,13 @@ the queue is:
 W_q = ρ / (1 − ρ) × S
 ```
 
+<!-- result: lesson36 | analytical -->
+> **Analytical.** Queueing formulas (Poisson arrivals, exponential service times); real traffic is burstier.
+
 | Utilisation ρ | 50% | 80% | 90% | 95% | 99% |
 |---|---|---|---|---|---|
 | Wait (× service time) | 1 | 4 | 9 | 19 | 99 |
+<!-- /result -->
 
 Where does the 1/(1−ρ) come from? The intuition: arrivals are random, so sometimes several arrive close
 together and a queue forms. The queue drains at the rate of *spare* capacity, which is (1−ρ). At 50%
@@ -177,11 +187,13 @@ W_q     = P(wait) × S / (c − a)      average wait in the queue
 
 Worked small example: 2 slots, one request per second, 1.5 s each. Then a = 1.5 and ρ = 0.75.
 
+<!-- figures: worked -->
 ```
 ErlangC = [a^c/c! × c/(c−a)] / [Σ_{k<c} a^k/k! + a^c/c! × c/(c−a)]
         = [1.125 × 4] / [(1 + 1.5) + 4.5]        = 4.5 / 7 = 0.643
 W_q     = 0.643 × 1.5 / (2 − 1.5)                = 1.93 s
 ```
+<!-- /figures -->
 
 `erlang_c(1, 1.5, 2)` returns 0.6429 and `mean_wait(1, 1.5, 2)` returns 1.9286. The code computes Erlang C
 through the Erlang B recursion (`b = a·b / (k + a·b)`), which avoids the huge factorials of the textbook
@@ -212,12 +224,16 @@ queue while the other has idle slots.
 
 The utilisation curve shows how much bigger pools can run hotter (mean wait in units of S, at a given utilisation):
 
+<!-- result: lesson36 | analytical -->
+> **Analytical.** Queueing formulas (Poisson arrivals, exponential service times); real traffic is burstier.
+
 | Utilisation | 1 slot | 10 slots | 100 slots |
 |---|---|---|---|
 | 50% | 1.0 | 0.007 | 0.000 |
 | 70% | 2.33 | 0.074 | 0.000 |
 | 80% | 4.0 | 0.205 | 0.001 |
 | 90% | 9.0 | 0.669 | 0.022 |
+<!-- /result -->
 
 With 300 slots of 8-second requests at 95% utilisation, the average wait is still only ~0.15 s. Large pools
 smooth out randomness: that's the statistical argument for one shared quota pool (with fairness on top,

@@ -210,10 +210,12 @@ charge less for it. Suppose cached tokens cost 10% of normal input (discounts va
 50-90%). In the 30-step run, only 4,000 + 29 × 1,500 = 47,500 tokens are ever new, and the other 725,000 are
 cache reads:
 
+<!-- figures: worked -->
 ```
 without caching:  772,500 token-equivalents
 with caching:      47,500 + 0.1 × 725,000 = 120,000     (6.4× cheaper)
 ```
+<!-- /figures -->
 
 This is why Hermes treats the frozen prompt as sacred. Editing the system prompt mid-session, or reordering old
 messages, turns every later call into a cache miss.

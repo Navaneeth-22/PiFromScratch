@@ -216,10 +216,12 @@ the standard library won't do, its maintenance status, its licence (lesson 28).
 
 ### Version bounds
 
+<!-- figures: reference -->
 ```
 requests>=2.31            # floor only: any future version, including 3.0 with breaking changes
 requests>=2.31,<3         # floor and ceiling: compatible releases only
 ```
+<!-- /figures -->
 
 Hermes Agent requires the second form (`>=floor,<next_major`) plus a committed lockfile. The ceiling
 stops a future major release, with breaking changes or a compromised publish, from being installed

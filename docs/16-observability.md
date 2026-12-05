@@ -30,6 +30,9 @@ Traces keep the *structure*: which model call led to which tool, which retry bel
 which subagent ran under which tool call. And you can derive metrics from traces (section 6), so
 they're the richest of the three signals. Run a task, then type `/trace`:
 
+<!-- figures: illustrative -->
+> **Illustrative.** An example trace; your timings and token counts will differ.
+
 ```
 agent.turn  4.21s
 ├── llm.chat  1.10s  (1,240 in / 85 out, ttft 0.41s, groq)
@@ -38,6 +41,7 @@ agent.turn  4.21s
 │     · retry endpoint=groq status=429 wait_s=1.0
 └── tool.terminal  2.10s
 ```
+<!-- /figures -->
 
 In one glance: the turn took 4.2 s, half of it in a test run; the second model call was slowed by a
 429 and a 1 s backoff (lesson 15). Every span is also appended to

@@ -48,7 +48,7 @@ to host, version and evaluate.
 
 | Reason | Example | Why prompting isn't enough |
 |---|---|---|
-| A **behaviour or format** must be reliable | always emit valid tool calls in a house schema; a consistent support tone | prompting gets you to 95%; the last 5% matters at scale |
+| A **behaviour or format** must be reliable | always emit valid tool calls in a house schema; a consistent support tone | prompting gets you most of the way; the last few failures matter at scale |
 | A **smaller, cheaper, faster** model must do one narrow task | classify tickets with a 1B model instead of a frontier model | distillation: the big model's outputs become the small model's training data |
 | Instructions **don't fit** or cost too much | a 4,000-token prompt of rules and examples on every request | fine-tuning bakes the rules in; the prompt shrinks |
 | A **skill** the base model lacks | a niche programming language, an internal DSL | examples in the prompt don't teach enough |
@@ -139,6 +139,7 @@ W' = W + (α / r) · B·A        A: r × d_in,   B: d_out × r,   r ≪ d
 Instead of learning a full d_out × d_in update, it learns two thin matrices whose product has rank
 at most r. The demo prints the savings:
 
+<!-- result: lora | worked -->
 ```
 4096x4096 attention proj   r=8   LoRA params     65,536 vs full   16,777,216 (0.39%)
 4096x4096 attention proj   r=16  LoRA params    131,072 vs full   16,777,216 (0.78%)
@@ -147,6 +148,7 @@ at most r. The demo prints the savings:
 4096x14336 MLP proj        r=16  LoRA params    294,912 vs full   58,720,256 (0.50%)
 4096x14336 MLP proj        r=64  LoRA params  1,179,648 vs full   58,720,256 (2.01%)
 ```
+<!-- /result -->
 
 The formula is `r × (d_in + d_out)`: for 4096 × 4096 at r = 16, 16 × 8192 = 131,072.
 
@@ -193,11 +195,18 @@ Details that come up in interviews:
 `train_demo` creates a target layer that differs from W by a **rank-4** change, then trains an
 adapter to imitate it with only A and B updated:
 
+<!-- result: lora | toy -->
+> **Toy model.** A 64×64 layer trained with plain gradient descent on random data; the shapes, not the values, carry over to real models.
+
 ```
 LoRA training demo: loss 0.02788 -> 0.000632 while the base weights stayed frozen
 ```
+<!-- /result -->
 
 Now vary the adapter's rank on the same problem (500 steps each):
+
+<!-- result: lesson25 | toy -->
+> **Toy model.** A 64×64 layer trained with plain gradient descent on random data; the shapes, not the values, carry over to real models.
 
 | r | trainable params | loss before | loss after |
 |---|---|---|---|
@@ -205,18 +214,23 @@ Now vary the adapter's rank on the same problem (500 steps each):
 | 2 | 256 | 0.02788 | 0.009373 |
 | 4 | 512 | 0.02788 | 0.000632 |
 | 8 | 1,024 | 0.02788 | 0.001146 |
+<!-- /result -->
 
 Ranks 1 and 2 *can't* represent a rank-4 change, however long they train. Linear algebra says exactly
 how much they must leave behind (the Eckart-Young theorem): the best rank-r approximation keeps the
-r largest singular values. The change's singular values are 0.851, 0.674, 0.541, 0.490, so its total
+r largest singular values. In this toy model, the change's singular values are 0.851, 0.674, 0.541, 0.490, so its total
 "energy" is 0.851² + 0.674² + 0.541² + 0.490² = 1.711.
 
+<!-- result: lesson25 | toy -->
+> **Toy model.** A 64×64 layer trained with plain gradient descent on random data; the shapes, not the values, carry over to real models.
+
 ```
-r = 1 can capture at most 0.851²              → leaves (1.711 − 0.725) / 1.711 = 58% of the loss
+r = 1 can capture at most 0.851²              → leaves (1.711 − 0.724) / 1.711 = 58% of the loss
 r = 2 can capture at most 0.851² + 0.674²     → leaves (1.711 − 1.179) / 1.711 = 31%
 ```
+<!-- /result -->
 
-The measured results, 0.0164 / 0.0279 = 59% and 0.0094 / 0.0279 = 34%, sit right at those floors.
+The toy model's results, 0.0164 / 0.0279 = 59% and 0.0094 / 0.0279 = 34%, sit right at those floors.
 Rank 8 has more capacity than needed; it reaches a slightly higher loss in 500 steps only because
 it's converging more slowly, not because it can't fit.
 

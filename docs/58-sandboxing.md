@@ -76,6 +76,7 @@ backend_for("bwrap", workspace).argv("pytest -q")
 
 For a workspace at `/home/me/project`:
 
+<!-- figures: reference -->
 ```
 docker run --rm -i
   --network none                                   # no network at all
@@ -87,6 +88,7 @@ docker run --rm -i
   --env HOME=/workspace --env LANG=C.UTF-8         # allowlisted environment, nothing else
   python:3.12-slim bash -c 'pytest -q'
 ```
+<!-- /figures -->
 
 Walk through the attack: `env` prints `HOME` and `LANG` only, because the API keys were never passed in.
 `~/.ssh` doesn't exist inside the container. `curl` fails because there's no network. The command ran, and

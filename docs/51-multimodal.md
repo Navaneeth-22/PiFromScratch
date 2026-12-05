@@ -120,11 +120,15 @@ Illustrative costs per 1,000 pages, from `pipeline_cost()`. It assumes $3 per mi
 million output tokens, 300 output tokens per page, 600 text tokens per page and $1.50 per 1,000 pages of OCR.
 Replace these assumptions with your own prices:
 
+<!-- result: multimodal | illustrative -->
+> **Illustrative.** The prices are assumptions set in `pipeline_cost()`; only the arithmetic is real.
+
 | Pipeline | Input tokens per page | Cost per 1,000 pages |
 |---|---|---|
 | Text layer + LLM | ~600 | $6.30 |
 | OCR + LLM | ~600 | $7.80 |
 | Page image to a vision model | ~1,600 | $9.30 |
+<!-- /result -->
 
 The differences are smaller than people expect. Output tokens are priced at 5× input tokens, so the 300 output
 tokens per page cost as much as 1,500 input tokens and form a large share of every row. The bigger differences
@@ -150,6 +154,7 @@ columns stay aligned, and `to_markdown` / `to_csv` produce compact text. The sam
 | Markdown table | ~89 |
 | CSV | ~67 |
 
+<!-- result: multimodal | measured -->
 ```text
 | SKU | Description | Qty | Unit price | Total |
 |---|---|---|---|---|
@@ -157,6 +162,7 @@ columns stay aligned, and `to_markdown` / `to_csv` produce compact text. The sam
 ...
 | Total due |  |  |  | $794.50 |
 ```
+<!-- /result -->
 
 Raw HTML spends more than two thirds of its tokens on markup. Markdown keeps the table readable to the model at a
 third of the cost, and CSV is cheaper still. The `colspan` handling matters: without it, "$794.50" would shift
@@ -168,7 +174,10 @@ converting each row to "SKU: A-100; Qty: 4; ..." lines, helps.
 
 Extracting fields from documents (invoice number, date, total, customer) is one of the most common LLM jobs. Use
 structured outputs (lesson 14) to get the fields, then score them **field by field**, because "the invoice was
-90% right" hides which field is failing. `field_accuracy(preds, golds)` scores 4 invoices:
+mostly right" hides which field is failing. `field_accuracy(preds, golds)` scores 4 invoices:
+
+<!-- result: multimodal | synthetic -->
+> **Synthetic data.** Four made-up invoices with hand-written predictions; the scorer is real code.
 
 | Field | Exact match | Normalised | Normalised, dates read month-first |
 |---|---|---|---|
@@ -176,6 +185,7 @@ structured outputs (lesson 14) to get the fields, then score them **field by fie
 | date | 0.25 | 1.00 | 0.50 |
 | invoice_number | 0.75 | 0.75 | 0.75 |
 | total | 0.00 | 0.75 | 0.75 |
+<!-- /result -->
 
 What each column shows:
 
@@ -213,12 +223,16 @@ typically a few hundred milliseconds, and replies that take much longer than a s
 transcript, 450 ms to the LLM's first token, 60 tokens per second, 200 ms to the first TTS audio, 80 ms of
 network):
 
+<!-- result: multimodal | simulated -->
+> **Simulated.** Stage latencies are assumed medians with random jitter, not measurements of real services.
+
 | Configuration | p50 | p95 |
 |---|---|---|
 | Baseline: 600 ms silence to end the turn, TTS starts after the first sentence | 1,702 ms | 2,023 ms |
 | Wait for the full reply before TTS | 2,835 ms | 3,157 ms |
 | 300 ms silence to end the turn | 1,402 ms | 1,723 ms |
 | 300 ms silence + a faster model (200 ms to first token) | 1,150 ms | 1,349 ms |
+<!-- /result -->
 
 The biggest item in the baseline is not the model. It's the **600 ms of silence** the system waits for to decide
 the user has finished. Streaming matters as much: starting TTS on the first sentence instead of the full
@@ -231,6 +245,9 @@ Waiting less for silence makes the agent faster and makes it interrupt people wh
 `endpointing_tradeoff` measures this with simulated turns that contain 0 to 4 mid-turn pauses of around 350 ms
 (an assumed distribution; measure your own users):
 
+<!-- result: multimodal | simulated -->
+> **Simulated.** Pauses drawn from an assumed distribution.
+
 | Silence threshold | Turns cut off mid-sentence |
 |---|---|
 | 200 ms | 75.9% |
@@ -239,18 +256,23 @@ Waiting less for silence makes the agent faster and makes it interrupt people wh
 | 800 ms | 16.2% |
 | 1,000 ms | 8.3% |
 | 1,500 ms | 1.8% |
+<!-- /result -->
 
 No silence threshold is both fast and polite. The fix is a turn detector that also reads the words: "and then
 I..." sounds unfinished, "that's all, thanks." doesn't. `semantic_endpointing` waits 250 ms when it predicts the
 user has finished and 1,200 ms when it predicts they haven't:
+
+<!-- result: multimodal | simulated -->
+> **Simulated.** The detector's accuracy is set in code.
 
 | Detector accuracy | Turns cut off | Average wait at the real end of a turn |
 |---|---|---|
 | 80% | 26.2% | 445 ms |
 | 90% | 15.9% | 343 ms |
 | 95% | 9.5% | 298 ms |
+<!-- /result -->
 
-At 90% accuracy it interrupts as often as an 800 ms silence threshold (15.9% vs 16.2%) and answers in 343 ms
+In the simulation, at 90% accuracy it interrupts as often as an 800 ms silence threshold (15.9% vs 16.2%) and answers in 343 ms
 instead of 800. That's why voice platforms ship small turn-detection models that combine audio and transcript.
 
 Other voice details that interviews and production both bring up:
@@ -290,7 +312,7 @@ the relevant segment before analysing it in detail.
 - **Sending tall screenshots whole.** A 1000 × 6000 page is shrunk to 261 pixels wide.
 - **Not measuring accuracy against image size.** You either overpay for resolution or lose details you need.
 - **Sending raw HTML tables.** About 3× the tokens of Markdown, plus misaligned columns without colspan handling.
-- **Scoring extraction by exact match.** It reported 0.00 for totals that were 75% correct.
+- **Scoring extraction by exact match.** On the synthetic invoices it reported 0.00 for totals that were 75% correct.
 - **Normalising dates without knowing the convention.** Day-first versus month-first halved date accuracy.
 - **Treating "the model returned JSON" as "the fields are right".** Validate totals and formats, and review low
   confidence.

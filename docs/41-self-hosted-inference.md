@@ -35,6 +35,9 @@ PagedAttention.
 ```bash
 uv run hermes-lite gpu --model 8b --gpu h100
 ```
+<!-- result: lesson41 | analytical -->
+> **Analytical.** Computed from datasheet specs and assumed efficiencies (70% of peak bandwidth, 40% MFU), not measured on a GPU.
+
 ```
 8B dense on 1x H100 80GB SXM
 weights        16 GB; KV cache 128 KB per token
@@ -43,6 +46,7 @@ decode         144 tok/s for one user; 5,553 tok/s total at full batch
 prefill        83 ms for a 2,048-token prompt
 cost           $0.18 per 1M output tokens at full utilisation
 ```
+<!-- /result -->
 
 Every line is arithmetic you can do yourself.
 
@@ -65,12 +69,14 @@ GQA is one of the main reasons modern open models are cheap to serve.
 **What fits.** `estimate()` uses 90% of GPU memory (the rest goes to activations, CUDA context and
 fragmentation):
 
+<!-- figures: worked -->
 ```
 usable    = 0.9 × 80 GB          = 72 GB
 KV room   = 72 − 16 (weights)    = 56 GB
 KV tokens = 56e9 / 131,072        = 427,246 tokens
 sequences = 427,246 / 4,096       = 104 sequences of 4k context at once
 ```
+<!-- /figures -->
 
 **KV capacity decides concurrency.** The weights are a fixed cost. Every extra user costs KV memory in
 proportion to their context. One 128k-token conversation holds 128k × 128 KB = 16 GB of KV, as much as the
@@ -95,10 +101,12 @@ decode         67 tok/s for one user; 4,826 tok/s total at full batch
 To generate one token, the GPU runs the whole model once, so it has to read **every weight** from HBM (GPU
 memory) once. Compare the two costs for one sequence on an H100:
 
+<!-- figures: worked -->
 ```
 memory:   16e9 bytes / (3,350 GB/s × 0.7 achievable)  = 6.8 ms     ← the limit
 compute:  2 × 8e9 FLOPs / (989 TFLOPS × 0.4 MFU)       = 0.04 ms
 ```
+<!-- /figures -->
 
 Reading the weights takes 170× longer than the arithmetic. The compute units are idle more than 99% of the
 time. Adding the sequence's own KV reads gives `step_time(1)` = 6.94 ms, or **144 tokens/s for one user**.
@@ -107,6 +115,9 @@ factors: real kernels reach about 60-80% of peak bandwidth and 30-50% of peak FL
 
 **Batching** is the fix. One read of the weights can serve every sequence in the batch: B sequences produce B
 tokens per step for barely more memory traffic. `throughput_curve` for the 8B model on one H100 at 4k context:
+
+<!-- result: lesson41 | analytical -->
+> **Analytical.** Computed from datasheet specs and assumed efficiencies (70% of peak bandwidth, 40% MFU), not measured on a GPU.
 
 | Batch | Total tok/s | Per-user tok/s | |
 |---|---|---|---|
@@ -118,6 +129,7 @@ tokens per step for barely more memory traffic. `throughput_curve` for the 8B mo
 | 104 | 5,553 | 53.4 | the KV memory limit at 4k context |
 | 169 | 6,458 | 38.2 | beyond memory at 4k context: needs shorter contexts |
 | 256 | 7,086 | 27.7 | |
+<!-- /result -->
 
 The curve isn't linear forever, and the reason is the KV cache. Each sequence reads its own KV every step (on
 average half its context: 2,048 × 128 KB = 268 MB). At batch 104 that's 27.9 GB of KV reads per step, *more
@@ -135,11 +147,15 @@ memory is *the* resource in LLM serving.
 
 The same 8B model on the same H100 at three context lengths:
 
+<!-- result: lesson41 | analytical -->
+> **Analytical.** Computed from datasheet specs and assumed efficiencies (70% of peak bandwidth, 40% MFU), not measured on a GPU.
+
 | Context | Concurrent sequences | Total tok/s | $/1M output tokens |
 |---|---|---|---|
 | 1k | 417 | 22,232 | $0.04 |
 | 4k | 104 | 5,553 | $0.18 |
 | 32k | 13 | 694 | $1.40 |
+<!-- /result -->
 
 Going from 1k to 32k context makes each token about 32× more expensive to serve. Fewer sequences fit, and each
 reads more KV per step. API pricing hides this behind a per-token price, but on your own GPUs it's direct. For
@@ -151,10 +167,12 @@ a shorter context is more users per GPU.
 The prompt is processed differently from the answer. All prompt tokens go through the model **in parallel**, as
 one big matrix multiply, so the weights are read once for the whole prompt. Prefill is **compute bound**:
 
+<!-- figures: worked -->
 ```
 prefill = 2 × params × prompt_tokens / effective FLOPs
         = 2 × 8e9 × 2,048 / (989e12 × 0.4) = 83 ms
 ```
+<!-- /figures -->
 
 | Phase | Bound by | Sets | Scales with |
 |---|---|---|---|
@@ -182,12 +200,16 @@ output tokens:  mean 173, median 114, p95 574, max 1,024 (the max_tokens cap)
 ```bash
 uv run hermes-lite batching --rps 5
 ```
+<!-- result: lesson41 | simulated -->
+> **Simulated.** A step-by-step model of a server (`inference_sim.py`), not a measured GPU.
+
 ```
 policy                  tok/s  TTFT p50  TTFT p95  lat p50  lat p95  batch  preempt
 static                    235    109.0s    186.6s   112.0s   194.9s    5.1        0
 continuous-reserved       652      0.1s      6.7s     4.2s    16.3s   16.3        0
 continuous-paged          684      0.0s      0.1s     3.0s    14.4s   17.3        0
 ```
+<!-- /result -->
 
 **Static batching** collects a batch, runs it until the *longest* answer finishes, then takes the next batch.
 With long-tailed outputs, that is very wasteful. Take groups of 21 requests (about how many fit in memory, see
@@ -217,23 +239,32 @@ partly filled block per sequence.
 
 The capacity arithmetic explains the TTFT p95 difference in the run above (32,768 KV tokens):
 
+<!-- figures: worked -->
 ```
 reserved:  32,768 / 1,508 ≈ 21 sequences  →  21 / (20 + 0.25×21) ms ≈  830 tok/s capacity
 paged:     32,768 /   570 ≈ 57 sequences  →  57 / (20 + 0.25×57) ms ≈ 1,660 tok/s capacity
 offered:   5 req/s × 173 tokens          ≈  866 tok/s
 ```
+<!-- /figures -->
 
 Reserved runs right at its limit (830 against 866 offered), so queues form during bursts: TTFT p95 is 6.7 s.
 Paged has twice the headroom: TTFT p95 is 0.1 s. At lower load, memory isn't the constraint and paging changes
 nothing:
+
+<!-- result: lesson41 | simulated -->
+> **Simulated.** A step-by-step model of a server (`inference_sim.py`), not a measured GPU.
 
 ```
 uv run hermes-lite batching --rps 2
 continuous-reserved       297      0.0s      0.1s     2.6s    12.1s    6.5        0
 continuous-paged          297      0.0s      0.1s     2.6s    12.1s    6.5        0
 ```
+<!-- /result -->
 
 Under memory pressure (half the KV memory, 4× the load) the gap is large:
+
+<!-- result: lesson41 | simulated -->
+> **Simulated.** A step-by-step model of a server (`inference_sim.py`), not a measured GPU.
 
 ```
 uv run hermes-lite batching --rps 20 --kv-tokens 16384 --requests 200
@@ -242,6 +273,7 @@ static                    156    108.7s    207.5s   114.0s   208.2s    3.3      
 continuous-reserved       375     36.0s     67.0s    40.9s    70.4s    8.5        0
 continuous-paged          629     13.5s     26.7s    18.4s    33.5s   15.7       52
 ```
+<!-- /result -->
 
 Nearly twice the batch and 1.7× the throughput from the same memory. Paging has a cost, though. Because it
 doesn't reserve, sequences can outgrow the pool mid-generation. When the blocks run out, the simulator
@@ -285,6 +317,9 @@ time. Lesson 55 §3 discusses what that last number means for how you build prom
 A 32,000-token prompt arrives while 32 users are streaming. Same cost model as the simulator (20 ms per step
 plus 0.25 ms per sequence, 0.02 ms per prefill token):
 
+<!-- result: lesson41 | analytical -->
+> **Analytical.** The step-cost model above (20 ms per step, 0.25 ms per sequence, 0.02 ms per prefill token), not a measured server.
+
 | Prefill | Long prompt's TTFT | Worst gap between tokens for the 32 streaming users |
 |---|---|---|
 | whole prompt in one step | 0.66 s | **688 ms** |
@@ -292,6 +327,7 @@ plus 0.25 ms per sequence, 0.02 ms per prefill token):
 | chunks of 2,048 | 1.09 s | 69 ms |
 | chunks of 512 | 2.40 s | 38 ms |
 | chunks of 256 | 4.14 s | 33 ms |
+<!-- /result -->
 
 Without chunking, every streaming user's output freezes for two-thirds of a second, and that happens every
 time a long prompt arrives. Chunking makes the stalls disappear at the price of a slower first token for the
@@ -305,12 +341,16 @@ accepted run is kept, plus one token from the large model. If each draft token i
 one large-model pass yields `(1 − α^(k+1)) / (1 − α)` tokens. Drafting isn't free, so with each draft step
 costing c of a large-model step, the speedup is that divided by `1 + k·c`. With c = 0.05:
 
+<!-- result: lesson41 | analytical -->
+> **Analytical.** The formula above, assuming every draft token is accepted independently with probability α.
+
 | α (acceptance) | best k | speedup |
 |---|---|---|
 | 0.6 | 4 | 1.92× |
 | 0.7 | 6 | 2.35× |
 | 0.8 | 8 | 3.09× |
 | 0.9 | 13 | 4.67× |
+<!-- /result -->
 
 A better draft is worth drafting further with; a costlier draft (c = 0.2) cuts the best speedups to 1.4-2.4×.
 Acceptance depends on how predictable the text is: code and structured output accept far more than creative
@@ -342,10 +382,14 @@ here the batch matters: one sequence touches the active experts, but different t
 experts, so a batch touches more of them. `moe_bytes_read(batch)` models B independent tokens touching an
 expected `1 − (1 − r)^B` of the weights (r = active/total). For a 30B model with 3B active:
 
+<!-- result: lesson41 | analytical -->
+> **Analytical.** Computed from datasheet specs and assumed efficiencies (70% of peak bandwidth, 40% MFU), not measured on a GPU.
+
 ```
 batch:        1      4      16     64
 GB read:      6.0   20.6   48.9   59.9    (of 60 GB)
 ```
+<!-- /result -->
 
 So MoE's bandwidth advantage is large for a single stream and nearly gone at batch 64. One stream on 2 H100s
 decodes at 756 tok/s, five times the dense 8B on one GPU; at batch 8 each user gets 131 tok/s, about what the
@@ -362,16 +406,20 @@ The KV cache drops to **69 KB per token** in bf16 for a 61-layer model, compared
 **FP8.** One byte per weight halves memory and bandwidth compared with bf16 *and* runs on FP8 tensor cores at
 about twice the bf16 FLOPs on H100 and newer. In the calculator, the 70B model in FP8 fits on 2 H100s instead
 of 4, keeps the same 67 tok/s per stream (half the bytes over half the bandwidth), and halves the cost per
-token ($0.35 vs $0.69 per 1M). Quality loss from FP8 weights is usually small for large models, but it's a
+token ($0.40 vs $0.81 per 1M). Quality loss from FP8 weights is usually small for large models, but it's a
 model change: run your evals.
 
 Put together, a 671B MoE with MLA in FP8 on 8 × H200 shows the shape of modern serving:
+
+<!-- result: lesson41 | analytical -->
+> **Analytical.** Computed from datasheet specs and assumed efficiencies (70% of peak bandwidth, 40% MFU), not measured on a GPU.
 
 ```
 671B MoE (37B active, MLA, FP8) on 8x H200 141GB
 KV capacity    4,898,110 tokens = 1195 sequences of 4,096 tokens
 decode         724 tok/s for one user (upper bound); 38,105 tok/s total at full batch
 ```
+<!-- /result -->
 
 The single-stream figure is a bandwidth bound that ignores communication between GPUs. Every layer of every
 decode step waits for collectives (all-reduce for tensor parallelism, all-to-all for routing tokens to experts
@@ -386,6 +434,7 @@ latency.
 The calculator's headline number, $0.18 per 1M output tokens for an 8B model on an H100, assumes **100%
 utilisation**, so treat it as a best case. A worked example of what a real deployment pays:
 
+<!-- result: lesson41 | worked | ignore=3.50 2.59 1,000 720 -->
 ```
 1 H100 at $3.50/h × 720 h                         = $2,520 / month
 capacity: 5,553 tok/s × 2.59M s/month             = 14.4 B tokens / month at 100%
@@ -393,6 +442,7 @@ your traffic: 1 B output tokens / month           → 7% utilisation
 real cost: $2,520 / 1,000 M tokens                = $2.52 per 1M tokens          (14× the headline)
 plus a second GPU for availability (no single point of failure) → $5.04 per 1M
 ```
+<!-- /result -->
 
 That's before engineering time. The hidden costs the naive comparison misses:
 

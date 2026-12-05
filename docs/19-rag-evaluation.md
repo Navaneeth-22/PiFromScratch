@@ -64,6 +64,7 @@ they share few words with the answer:
 Query: "agent forgets things between conversations", relevant = {`06-memory.md`, `08-sessions.md`}.
 Suppose retrieval returns, best first: `[05-agent.md, 06-memory.md, 02-chat.md, 08-sessions.md]`.
 
+<!-- result: lesson19 | worked -->
 | Metric @ k=3 | Computation | Value |
 |---|---|---|
 | hit_rate@3 | is any relevant doc in the top 3? `06-memory.md` at rank 2 | 1.0 |
@@ -71,6 +72,7 @@ Suppose retrieval returns, best first: `[05-agent.md, 06-memory.md, 02-chat.md, 
 | precision@3 | relevant docs in top 3 / 3 = 1/3 | 0.333 |
 | reciprocal rank | 1 / rank of first relevant = 1/2 | 0.5 |
 | nDCG@3 | DCG = 0/log₂2 + 1/log₂3 + 0/log₂4 = 0.631; ideal = 1/log₂2 + 1/log₂3 = 1.631 | 0.387 |
+<!-- /result -->
 
 nDCG discounts each hit by log₂(rank + 1), so a relevant document at rank 1 counts fully and one at
 rank 3 counts half, and normalises by the best possible ordering. It also supports graded relevance
@@ -109,6 +111,7 @@ for mode in ("bm25", "vector", "hybrid"):
 With the offline hashing embedder over the 28 lesson files (lessons 00-27) frozen in
 `evals/retrieval/corpus/`:
 
+<!-- result: lesson19 | measured -->
 ```
 k=3     hit_rate@3   recall@3   precision@3   mrr     ndcg@3
 bm25       0.917      0.875       0.319       0.812    0.802
@@ -120,6 +123,7 @@ bm25       0.708      0.646       0.708
 vector     0.708      0.646       0.708
 hybrid     0.750      0.688       0.750
 ```
+<!-- /result -->
 
 1. **The winner depends on k.** Hybrid is best at k=1 and on MRR (it puts the right file *first* more
    often), while BM25 edges it at k=3. Measure at the k you actually put in the prompt.

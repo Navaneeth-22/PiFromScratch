@@ -189,10 +189,12 @@ def __call__(self, x, cache=None):
 The demo decodes 32 tokens twice, once recomputing everything each step and once with the cache,
 and asserts the outputs are identical:
 
+<!-- result: attention | measured -->
 ```
 identical outputs: True; attention-score work without cache 732,160 vs with cache 33,792 (21.7x less)
 Llama-3-8B-style KV cache at 8k tokens: 1.00 GiB per sequence
 ```
+<!-- /result -->
 
 The cache is an optimisation that changes cost, not results. The saving grows with sequence
 length: the uncached work is O(n³) summed over n steps (O(n²) per step), the cached work O(n²) in
@@ -259,6 +261,9 @@ def probs_from_logits(logits, temperature=1.0):
 The demo uses six "tokens" with logits `[6.0, 3.5, 3.0, 0.5, 0.2, -1.0]` for the next word after
 "The capital of France is", sampling 1,000 times at each temperature:
 
+<!-- result: sampling | toy -->
+> **Toy model.** A made-up next-token distribution with six tokens; the sampler is real code.
+
 ```
 T=0.0  entropy=0.00 bits  samples(%)={'Paris': 100.0}
 T=0.5  entropy=0.08 bits  samples(%)={'Paris': 99.1, 'London': 0.8, 'Lyon': 0.1}
@@ -266,6 +271,7 @@ T=1.0  entropy=0.70 bits  samples(%)={'Paris': 88.2, 'London': 7.4, 'Lyon': 3.6,
 T=2.0  entropy=1.72 bits  samples(%)={'Paris': 61.4, 'London': 17.6, 'Lyon': 13.2, 'pizza': 2.5, 'the': 3.4, 'banana': 1.9}
 top_p=0.9 keeps: ['Paris', 'London']
 ```
+<!-- /result -->
 
 - **temperature** T divides the logits before softmax. T < 1 sharpens the distribution (more
   deterministic), T > 1 flattens it (more random). At T=2, "banana" appears 1.9% of the time: over
@@ -325,9 +331,11 @@ latency ≈ overhead + input / prefill_speed + output / decode_speed
 With the demo's typical mid-tier pricing ($3 per million input tokens, $15 per million output,
 $0.30 per million cached input) and speeds (5,000 tokens/s prefill, 80 tokens/s decode):
 
+<!-- result: costs | worked -->
 ```
 one request (10k in, 500 out): $0.0375, ~8.6s
 ```
+<!-- /result -->
 
 Break that down: input costs 10,000 × $3/1M = $0.030 and output 500 × $15/1M = $0.0075. The latency
 is 0.3 s overhead + 2 s of prefill + **6.25 s of decode**. Output tokens usually cost 3-5× input and
@@ -339,11 +347,13 @@ cheapest latency win is usually *asking for shorter output*.
 Each step re-sends everything so far (lesson 2). `agent_run_cost` simulates an agent with a
 3,000-token system prompt that adds 800 tokens (tool call + result) and 150 output tokens per step:
 
+<!-- result: costs | worked -->
 ```
  5-step agent run:    24,500 input tokens  no cache $0.0848  with cache $0.0353  (2.4x)
 20-step agent run:   240,500 input tokens  no cache $0.7665  with cache $0.1663  (4.6x)
 50-step agent run: 1,313,750 input tokens  no cache $4.0537  with cache $0.6206  (6.5x)
 ```
+<!-- /result -->
 
 10× more steps (5 → 50) means 54× more input tokens: that's O(n²). With prompt caching, everything
 already sent is a cheap cache read, so the cost is dominated by the new tokens per step and grows

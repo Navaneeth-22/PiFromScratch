@@ -119,7 +119,16 @@ grad[t] += (w[:, None] * (onehot - p)) / group
 
 ## 4. What a training run shows
 
-150 steps, 8 prompts per step, groups of 8, success measured on fresh samples:
+<!-- lesson-results: toy -->
+> **Toy model.** Every result in this lesson comes from `internals/grpo.py`: a tiny tabular policy trained on
+> a digit-sum task. The mechanisms are the real ones; the numbers are not predictions for a real model.
+
+150 steps, 8 prompts per step, groups of 8, success measured on fresh samples ("start" is the mean of the
+first 5 steps, "end" the mean of the last 10, KL at the final step;
+`uv run python -m hermes_lite.devtools.lesson_demos 59` reprints the table):
+
+<!-- result: lesson59 | toy | ignore=0.02 0.2 -->
+> **Toy model.** A tabular policy that writes 3 digits to hit a target sum, one seed per run; real RL runs are far noisier, so compare shapes, not values.
 
 | Run | Success at start | Success at end | Groups with no signal (start → end) | Final KL |
 |---|---|---|---|---|
@@ -131,6 +140,7 @@ grad[t] += (w[:, None] * (onehot - p)) / group
 | GRPO, G = 4 | 0.04 | 0.51 | 0.85 → 0.54 | 2.33 |
 | GRPO, G = 16 | 0.04 | 0.95 | 0.50 → 0.49 | 2.65 |
 | hackable reward | 0.05 | **0.04** (reward 0.97) | 0.15 → 0.80 | 0.92 |
+<!-- /result -->
 
 Read it row by row; each one is a lesson that holds at scale.
 

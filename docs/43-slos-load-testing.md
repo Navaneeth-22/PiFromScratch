@@ -95,11 +95,13 @@ day, p99 happens 10,000 times.
 The tail also **compounds** when one user action makes many calls. If each call independently has a 1% chance
 of hitting its p99:
 
+<!-- figures: worked -->
 ```
 P(at least one call ≥ p99) = 1 − 0.99^n
 n = 1:  1%        n = 10:  9.6%        n = 30:  26%
 P(at least one call ≥ p95) with n = 30:  1 − 0.95^30 = 79%
 ```
+<!-- /figures -->
 
 An agent run of 30 model calls hits the per-call p95 in most runs, and a quarter of runs hit the p99. For
 agents, *per-call* tail latency becomes *typical run* latency. That's why agent SLOs should be written on run
@@ -132,6 +134,9 @@ The test `test_closed_loop_hides_the_stall_open_loop_shows_it` uses a one-worker
 **freezes for one second** half a second in, like a GC pause, a deploy or a noisy neighbour. Both modes ran for
 3 s:
 
+<!-- figures: simulated -->
+> **Simulated.** A one-worker fake server with a scripted one-second stall; re-runs differ slightly.
+
 ```
 closed-loop (1 users) load: 196 requests in 3.0s, achieved 65.15/s, errors 0.0%
             p50     p95     p99   (seconds)
@@ -141,13 +146,18 @@ open-loop load: 99 requests in 3.0s (offered 40/s), achieved 32.98/s, errors 0.0
             p50     p95     p99   (seconds)
 E2E     0.130   0.865   0.981
 ```
+<!-- /figures -->
 
 Against an SLO of p95 E2E ≤ 100 ms:
+
+<!-- figures: simulated -->
+> **Simulated.** A simulated server driven in real time with asyncio; re-runs differ by a few percent.
 
 | | Requests > 100 ms | p95 E2E | SLO | Goodput |
 |---|---|---|---|---|
 | closed loop | **1 of 196** | 0.010 s | met | 64.8/s |
 | open loop | **57 of 99** | 0.865 s | violated | 14.0/s (of 33.0/s achieved) |
+<!-- /figures -->
 
 The server and the stall are identical, and the verdicts are opposite. The closed-loop user was *waiting* during
 the stall, so it sent nothing and recorded one slow sample. In the open loop, about 40 requests arrived during
@@ -188,6 +198,9 @@ A simulated server with a known capacity makes the results checkable: 4 workers,
 capacity is 4 / 0.2 = **20 requests/s**. SLO: p95 E2E ≤ 0.5 s. Open-loop steps of 10 s each (`find_knee` does
 this loop for you):
 
+<!-- figures: simulated -->
+> **Simulated.** A fake server with a known capacity (4 workers × 200 ms) so the knee can be checked; real servers are noisier.
+
 | Offered rps | Utilisation | Achieved | p50 | p95 | p99 | Goodput | SLO |
 |---|---|---|---|---|---|---|---|
 | 5 | 25% | 5.37 | 0.201 | 0.202 | 0.202 | 5.37 | met |
@@ -197,14 +210,15 @@ this loop for you):
 | 20 | 100% | 19.53 | 0.498 | 1.109 | 1.174 | 9.95 | violated |
 | 22 | 110% | 19.67 | 0.862 | 1.752 | 1.783 | 2.51 | violated |
 | 25 | 125% | 19.66 | 1.701 | 2.920 | 3.069 | 1.99 | violated |
+<!-- /figures -->
 
 (Achieved rates differ a little from offered because Poisson arrivals are random: seed 1 sent slightly more than
 5/s and slightly fewer than 10/s.)
 
-Read it column by column:
+Read the simulated run column by column:
 
 - **p50 is flat to 75% utilisation, then climbs.** That's lesson 36's queueing curve: waiting time grows like
-  ρ / (1 − ρ). The **p95 moves first**, already at 50% (0.294 s vs 0.201 s), because tails feel queueing
+  ρ / (1 − ρ). The **p95 moves first**, already at 50% (0.294 s vs 0.201 s in the simulation), because tails feel queueing
   earliest.
 - **Achieved throughput flattens at about 19.7/s** and never exceeds capacity, however much you offer. Past
   that point, extra load only adds queue.
@@ -220,15 +234,19 @@ depends on the SLO: with a looser 1 s target this server would pass at 18 rps.
 
 **The closed loop can't find the knee.** The same server under closed loops:
 
+<!-- figures: simulated -->
+> **Simulated.** A simulated server driven in real time with asyncio; re-runs differ by a few percent.
+
 ```
 closed 4 users:  achieved 19.94/s   p50 0.201   p95 0.201
 closed 8 users:  achieved 19.94/s   p50 0.401   p95 0.401
 closed 16 users: achieved 19.94/s   p50 0.802   p95 0.803
 ```
+<!-- /figures -->
 
 Doubling users doubles latency and adds no throughput. That's Little's law (lesson 36): N = X × R, so with X
 fixed at 20/s, R = N / 20. The closed loop never shows the collapse, because it can never offer more than the
-system completes. It tells you the maximum throughput (19.94/s), and that's all it can tell you.
+system completes. It tells you the maximum throughput (19.94/s on the simulated server), and that's all it can tell you.
 
 ### Running it against a real endpoint
 
@@ -238,6 +256,9 @@ uv run hermes-lite loadtest --base-url http://localhost:8000/v1 --model my-model
 
 Against the test suite's fake endpoint (`FakeLLM(latency=0.2)`), open loop at 5/s, then a closed loop with 4
 users:
+
+<!-- figures: simulated -->
+> **Simulated.** The test suite's fake endpoint, not a model.
 
 ```
 open-loop load: 43 requests in 10.1s (offered 5/s), achieved 4.28/s, errors 0.0%
@@ -251,6 +272,7 @@ closed-loop (4 users) load: 188 requests in 10.0s, achieved 18.73/s, errors 0.0%
 ...
 goodput 18.73 req/s within SLO; SLO met
 ```
+<!-- /figures -->
 
 Poisson arrivals gave 43 requests rather than exactly 50. TPOT is 0 because the fake server sends its whole reply
 in one chunk, while a real model streams token by token. `--users N` switches to a closed loop for measuring

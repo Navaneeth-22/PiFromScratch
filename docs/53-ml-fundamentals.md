@@ -18,6 +18,11 @@ support-ticket data from lesson 48. As in lesson 48, the tickets come from 8 phr
 measure the gap between "same phrasings as training" and "phrasings never seen". That gap turns out to be the
 most important number in the lesson.
 
+<!-- lesson-results: synthetic -->
+> **Synthetic data.** Every number in this lesson comes from real code (the metrics, the classifier, the
+> calibration) run on generated tickets with only 8 phrasings per class. The near-perfect scores on "same
+> phrasings" are an artifact of that template data; the *gaps* and *patterns* are the lesson, not the values.
+
 ## What you'll learn
 
 - Precision, recall, F1, confusion matrices, and macro vs weighted vs micro averages.
@@ -39,6 +44,9 @@ For each class, count true positives (TP), false positives (FP) and false negati
 `classification_report` computes them per class, and `confusion_matrix` shows which classes get confused. On
 tickets in unseen phrasings (section 4 explains why these are hard):
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | Class | Precision | Recall | F1 | Support |
 |---|---|---|---|---|
 | billing | 0.32 | 0.45 | 0.37 | 107 |
@@ -46,6 +54,7 @@ tickets in unseen phrasings (section 4 explains why these are hard):
 | account | 0.83 | 0.49 | 0.62 | 90 |
 | shipping | 0.19 | 0.35 | 0.24 | 65 |
 | cancellation | 0.89 | 0.53 | 0.67 | 47 |
+<!-- /result -->
 
 ```text
 rows: true class, columns: predicted   billing  technical  account  shipping  cancellation
@@ -62,11 +71,15 @@ so their precision is low (0.32 and 0.19). Cancellation is rarely predicted, so 
 
 There are three ways to average over classes:
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | Average | How | Value | Use when |
 |---|---|---|---|
 | Macro F1 | plain mean of per-class F1 | 0.483 | every class matters equally, including rare ones |
 | Weighted F1 | mean weighted by class size | 0.473 | you care about performance per ticket |
 | Micro F1 | F1 from pooled counts | 0.438 (= accuracy) | single-label tasks: identical to accuracy |
+<!-- /result -->
 
 **Choose by the cost of each error.** A guardrail that blocks harmful content wants high recall: a miss is
 expensive, and a false alarm only costs a review. An auto-refund classifier wants high precision: a wrong refund
@@ -80,11 +93,15 @@ from ranks, with ties counting half). **Average precision** is the area under th
 mean precision at each positive's rank. Here is the same scorer (positives score about 1.5 standard deviations
 higher than negatives) at different positive rates:
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Scores drawn from two normal distributions 1.5 standard deviations apart.
+
 | Positive rate | ROC-AUC | Average precision | Precision at 80% recall | Accuracy of "always negative" |
 |---|---|---|---|---|
 | 50% | 0.857 | 0.856 | 0.758 | 0.500 |
 | 10% | 0.854 | 0.462 | 0.252 | 0.900 |
 | 1% | 0.847 | 0.108 | 0.027 | 0.990 |
+<!-- /result -->
 
 ROC-AUC barely moves. But at a 1% positive rate, catching 80% of positives means only 2.7% of flagged items are
 real: 36 false alarms for every true one. Average precision shows this and ROC-AUC hides it, because ROC-AUC's
@@ -115,10 +132,14 @@ The pipeline:
 
 Results, trained on 900 tickets from 6 of the 8 phrasings per class:
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | Model | Same phrasings | Unseen phrasings |
 |---|---|---|
 | TF-IDF + logistic regression | 1.000 | 0.438 |
 | TF-IDF + k-NN (k = 5) | 0.990 | 0.438 |
+<!-- /result -->
 
 The logistic regression has 776 terms × 5 classes = 3,880 weights. It classifies a ticket in microseconds on a
 CPU, at no marginal cost. Compare an LLM call at 300 tokens and a fraction of a cent, with a few hundred
@@ -145,11 +166,15 @@ generalise much better than TF-IDF to new phrasings.
 You train on one set, choose settings on a validation set, and report on a test set you touch once (lesson 48's
 winner's curse is what happens otherwise). The split itself can lie:
 
+<!-- result: ml_basics | synthetic | ignore=70 -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | Evaluation | Accuracy |
 |---|---|
 | Random 70/30 split of all tickets | test 1.000 |
 | 5-fold cross-validation with random folds | 1.000 ± 0.000 |
 | Train on 6 phrasings, test on the 2 unseen ones | 0.438 |
+<!-- /result -->
 
 73 of the 450 random-split test tickets appear **word for word** in the training data, and nearly all the rest
 share a phrasing with training tickets. A random split measured memorisation. The honest test, on phrasings the
@@ -171,6 +196,9 @@ at prediction time, such as a "resolution time" field when predicting the ticket
 
 Accuracy as the training set grows, averaged over 5 random draws:
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | Training examples | Train | Test, same phrasings | Test, unseen phrasings |
 |---|---|---|---|
 | 10 | 1.000 | 0.394 | 0.282 |
@@ -179,6 +207,7 @@ Accuracy as the training set grows, averaged over 5 random draws:
 | 100 | 1.000 | 0.905 | 0.308 |
 | 200 | 1.000 | 0.994 | 0.389 |
 | 450 | 1.000 | 1.000 | 0.404 |
+<!-- /result -->
 
 The same-phrasing column is a textbook learning curve. With 10 examples the model fits its training data
 perfectly and gets 39% of new tickets right: **overfitting**, a gap between training and test accuracy that
@@ -188,12 +217,16 @@ The unseen-phrasing column looks different: it creeps up and stays around 0.4. T
 **distribution shift**: the test data comes from somewhere the training data doesn't cover. Regularisation shows
 the difference:
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | L2 strength | Train | Test, unseen phrasings |
 |---|---|---|
 | 0 | 1.000 | 0.440 |
 | 0.001 | 1.000 | 0.438 |
 | 0.01 | 1.000 | 0.362 |
 | 0.1 | 0.547 | 0.268 |
+<!-- /result -->
 
 Stronger regularisation made the model worse on unseen phrasings. Regularisation (L2, dropout, early stopping)
 reduces overfitting. It can't invent knowledge of phrasings that aren't in the data. For shift, the fixes are
@@ -223,6 +256,9 @@ confidence drives a decision:
 held-out data. T > 1 softens overconfident models and T < 1 sharpens underconfident ones. It never changes which
 class is predicted. Results:
 
+<!-- result: ml_basics | synthetic -->
+> **Synthetic data.** Generated support tickets; real code.
+
 | Evaluated on | Temperature | Mean confidence | Accuracy | ECE |
 |---|---|---|---|---|
 | Same phrasings, raw | 1.00 | 0.821 | 1.000 | 0.179 |
@@ -230,6 +266,7 @@ class is predicted. Results:
 | Unseen phrasings, raw | 1.00 | 0.336 | 0.438 | 0.143 |
 | Unseen phrasings, T fitted on validation | 0.05 | 0.936 | 0.438 | **0.499** |
 | Unseen phrasings, T fitted on 200 new-phrasing tickets | 0.63 | 0.420 | 0.438 | 0.120 |
+<!-- /result -->
 
 On familiar data the regularised model was underconfident (82% confidence, 100% accuracy). The validation set
 looked like the training data, so temperature scaling sharpened it to near-certainty, which was right there. On
@@ -266,7 +303,7 @@ Measure any of these with ECE on labelled data before using it as a threshold.
 ## Common mistakes
 
 - **Reporting accuracy on imbalanced data.** "Always negative" scores 99% at a 1% positive rate.
-- **ROC-AUC alone for rare events.** 0.847 AUC with 2.7% precision at 80% recall.
+- **ROC-AUC alone for rare events.** On the synthetic scores, 0.847 AUC with 2.7% precision at 80% recall.
 - **Random splits when data has groups or duplicates.** 1.000 on a random split, 0.438 on unseen phrasings.
 - **Trusting cross-validation with random folds** on grouped data: same leak, with error bars.
 - **Treating every train/test gap as overfitting.** Regularisation made distribution shift worse here.
@@ -291,7 +328,7 @@ Measure any of these with ECE on labelled data before using it as a threshold.
 1. **Precision vs recall: which matters more?** It depends on the cost of each error. Content-safety blocking and
    fraud flagging favour recall with a review step behind it; auto-actions such as refunds favour precision.
    Choose the threshold from those costs on validation data, and report both numbers.
-2. **Your fraud model has 99% accuracy. Is it good?** Unknown. At a 1% fraud rate, predicting "no fraud" always gets
+2. **Your fraud model has 99% accuracy. Is it good?** Unknown. At a 1% fraud rate (a hypothetical figure), predicting "no fraud" always gets
    99%. Report precision and recall at the threshold, average precision, and the confusion matrix.
 3. **Macro vs weighted F1?** Macro treats every class equally, so rare classes count as much as common ones;
    weighted reflects per-example performance and is dominated by big classes. Use macro when rare classes matter.
@@ -314,7 +351,7 @@ Measure any of these with ECE on labelled data before using it as a threshold.
 ## Exercises
 
 1. Replace TF-IDF with `HashingEmbedder` vectors (lesson 17) and with a real sentence-embedding model if you have
-   one. Compare accuracy on unseen phrasings with TF-IDF's 0.438.
+   one. Compare accuracy on unseen phrasings with TF-IDF's 0.438 on the synthetic tickets.
 2. Implement Platt scaling for a binary version of the task (cancellation vs not) and compare its ECE with
    temperature scaling.
 3. Distillation: label 600 tickets with `InContextModel` from lesson 48 (or a real LLM), train the logistic

@@ -53,17 +53,21 @@ goes to live forever.
 Most LLM product metrics are rates: task success, resolution without escalation, thumbs-up share, conversion.
 `ztest_two_proportions(successes_a, n_a, successes_b, n_b)` compares two:
 
+<!-- result: experiments | illustrative -->
+> **Illustrative.** Hypothetical success counts; the statistics on them are computed by real code.
+
 | Experiment | Rates | Difference | 95% CI | p-value |
 |---|---|---|---|---|
 | 4,000 conversations per arm | 0.620 → 0.650 | +0.030 | (+0.009, +0.051) | 0.0053 |
 | 400 conversations per arm | 0.620 → 0.650 | +0.030 | (−0.037, +0.097) | 0.378 |
+<!-- /result -->
 
 Same rates, opposite conclusions. With 400 per arm, the interval runs from "3.7 points worse" to "9.7 points
 better", so the experiment can't tell. The interval is more useful than the p-value: it says how big the effect
 could plausibly be, which is what the decision needs.
 
 Plan the size before starting. `sample_size_per_arm(p_base, mde)` gives the users per arm needed to detect a
-minimum detectable effect (MDE) with 5% false positives and 80% power, from a 62% baseline:
+minimum detectable effect (MDE) with 5% false positives and 80% power, from the hypothetical 62% baseline above:
 
 | Absolute change to detect | Per arm |
 |---|---|
@@ -95,10 +99,14 @@ Everyone wants to check the dashboard every day and stop when it's significant. 
 runs 2,000 **A/A tests**: both arms are identical, so every "significant" result is a false positive. Each test
 has 200 users per arm per day for 20 days:
 
+<!-- result: experiments | simulated -->
+> **Simulated.** Monte Carlo A/A tests: the inflation is a property of the procedure, not of any product.
+
 | Procedure | False-positive rate |
 |---|---|
 | Test once, at the planned end | 5.0% |
 | Test every day, stop the first time p < 0.05 | 25.3% |
+<!-- /result -->
 
 Checking daily and stopping on the first significant result turns a 5% error rate into 25%. One in four
 "winning" changes would be noise. The p-value fluctuates as data arrives, and if you stop at the first dip below
@@ -115,6 +123,9 @@ Checking daily and stopping on the first significant result turns a 5% error rat
 `feedback_estimates` simulates a product whose answers are good 80% of the time. Users rarely vote, and unhappy
 users vote six times as often as happy ones (12% vs 2%), a pattern commonly seen with feedback buttons:
 
+<!-- result: experiments | simulated -->
+> **Simulated.** Quality and voting rates are set in code.
+
 | Estimate | Value |
 |---|---|
 | True quality | 80% |
@@ -122,12 +133,13 @@ users vote six times as often as happy ones (12% vs 2%), a pattern commonly seen
 | Thumbs-up share on the dashboard | **43.1%** |
 | Thumbs reweighted by voting propensity | 82.0% |
 | From implicit signals | 80.7% |
+<!-- /result -->
 
 The dashboard says the product is mostly bad; it's mostly good. Raw thumbs are a biased sample of a small
 sample. Two ways to get a real number:
 
 1. **Reweight by propensity.** Each down-vote represents 1 / 0.12 users like it, and each up-vote 1 / 0.02
-   (inverse propensity weighting). That gives 82.0%. You need to know the voting rates, and you get them by having
+   (inverse propensity weighting, with the voting rates assumed in the simulation). That gives 82.0%. You need to know the voting rates, and you get them by having
    people label a random sample of conversations and comparing with who voted.
 2. **Use implicit signals.** These are behaviours that happen for most users without them choosing to give
    feedback: regenerating the answer, rephrasing the question, copying the answer, escalating to a human,
@@ -146,11 +158,15 @@ few-shot examples (lesson 48) and fixed bugs. Which ones to label? `labeling_yie
 answers, 10% of them wrong, with a model confidence score and a negative-signal flag. It reports errors found
 per 100 labels:
 
+<!-- result: experiments | simulated -->
+> **Simulated.** Error rate, confidence scores and signals are generated in code.
+
 | Sampling strategy | Errors found per 100 labels |
 |---|---|
 | Random | 9.0 |
 | Lowest confidence | 80.0 |
 | Has a negative signal (regenerate, thumbs down) | 52.0 |
+<!-- /result -->
 
 Targeted sampling finds 6 to 9 times as many failures for the same labelling budget. But a targeted sample
 can't tell you the overall error rate, because it's chosen to be bad. So keep two streams:
@@ -182,21 +198,29 @@ The first is the one you detect statistically.
 ln(actual% / expected%). The usual rule of thumb is below 0.1 stable, 0.1 to 0.25 a moderate shift, above 0.25 a
 large shift. On the support-ticket data:
 
+<!-- result: experiments | synthetic -->
+> **Synthetic data.** The course's generated support tickets.
+
 | Comparison | PSI |
 |---|---|
 | Intent mix, next week vs this week | 0.010 |
 | Intent mix after a price rise (more cancellations, fewer shipping questions) | 0.169 |
 | Ticket length, next week | 0.007 |
 | Ticket length, tickets in phrasings the baseline never contained | 0.023 |
+<!-- /result -->
 
 The intent mix caught the price rise. Ticket length didn't notice that every ticket was now worded differently.
 Simple statistics catch simple changes. For changes in *what* people say, compare embeddings
 (`embedding_drift`):
 
+<!-- result: experiments | synthetic -->
+> **Synthetic data.** Same generated tickets, embedded with the course's local embedder.
+
 | Comparison | Centroid cosine | "Novel" inputs (nearest-neighbour test) | Same-sample neighbours (k-NN test) |
 |---|---|---|---|
 | Next week | 0.991 | 2.6% | 0.510 |
 | New phrasings | 0.853 | 1.8% | 0.791 |
+<!-- /result -->
 
 Three measures, three outcomes:
 
@@ -207,7 +231,7 @@ Three measures, three outcomes:
   New-phrasing tickets still share openers, closers and distracting sentences with *some* old ticket, so
   each one has a close neighbour. One neighbour is weak evidence.
 - **The k-NN two-sample test worked.** Pool both samples. For each ticket, check what share of its 10 nearest
-  neighbours come from its own sample. With no drift that's 0.5, and here it's 0.510. With drift, tickets cluster
+  neighbours come from its own sample. With no drift that's 0.5, and on the synthetic tickets it's 0.510. With drift, tickets cluster
   with their own kind: 0.791. The statistic has a natural scale and a known no-drift value, and it's a cheap
   version of the "classifier two-sample test" (train a model to tell old from new traffic: if it can, they
   differ).
@@ -230,7 +254,7 @@ guardrail settings. Version them together, so "roll back" means one thing.
 - **Shadow traffic:** run the new version on a copy of live requests without showing its output to users. Compare
   cost, latency, error rate and judge scores with no user risk. Watch for side effects: a shadow agent must not
   call tools that change anything.
-- **Canary:** route a small share (1%, then 5%, 25%...) of users to the new version with automated checks.
+- **Canary:** route a small share (for example 1%, then 5%, 25%...) of users to the new version with automated checks.
   `canary_check` compares canary metrics with control against allowed regressions:
 
   | Canary | Samples | Decision |
@@ -256,7 +280,7 @@ more than knowing all of them.
 - **Peeking and stopping early.** 25.3% false positives instead of 5%.
 - **Randomising by request.** Users see both versions; observations aren't independent.
 - **Reporting the metric that moved.** Choose the primary metric in advance and keep guardrail metrics.
-- **Treating thumbs-up share as quality.** 43% on the dashboard for an 80% product.
+- **Treating thumbs-up share as quality.** In the simulation, 43% on the dashboard for an 80% product.
 - **Labelling only random samples, or only targeted ones.** Random measures; targeted finds failures. You need both.
 - **Monitoring only simple statistics.** Ticket length missed a complete change in wording.
 - **Floating model aliases.** The provider can change your system without a release.

@@ -81,12 +81,14 @@ def delay(self, attempt, exc):
 With the defaults (`base_delay=0.5`, `max_delay=20`, `max_attempts=4`), the upper bound of each wait
 doubles:
 
+<!-- figures: worked -->
 | After attempt | Upper bound | Actual wait |
 |---|---|---|
 | 1st failure | 0.5 × 2⁰ = 0.5 s | uniform in [0, 0.5] |
 | 2nd failure | 0.5 × 2¹ = 1 s | uniform in [0, 1] |
 | 3rd failure | 0.5 × 2² = 2 s | uniform in [0, 2] |
 | 4th failure | give up on this endpoint | |
+<!-- /figures -->
 
 - **Exponential**, so a struggling service gets more breathing room with each failure instead of
   a steady hammering.
@@ -241,6 +243,7 @@ def acquire(self, n=1.0):
 Worked example with `HERMES_RPM=30`: `from_config` sets `rate = 30/60 = 0.5` tokens per second and
 `capacity = max(1, 30/10) = 3`. Starting full:
 
+<!-- figures: worked -->
 ```
 t=0.0s  request 1 → tokens 3→2   (no wait)
 t=0.0s  request 2 → tokens 2→1   (no wait)
@@ -249,6 +252,7 @@ t=0.0s  request 4 → empty: wait (1-0)/0.5 = 2.0 s
 t=2.0s  request 4 → tokens 1→0
 ...     from now on, one request every 2 s = 30 per minute on average
 ```
+<!-- /figures -->
 
 It allows short bursts (up to `capacity`) and enforces the average rate. Note the sleep happens
 *outside* the lock, so other threads can check the bucket meanwhile. The rate is refilled lazily

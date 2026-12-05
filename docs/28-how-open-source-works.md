@@ -37,10 +37,12 @@ A rough picture of a mid-sized project: three maintainers with perhaps five spar
 fifteen hours in total. In a week they receive 30 issues and 20 pull requests, and also need to fix
 their own bugs, cut a release and answer a security report.
 
+<!-- figures: worked -->
 ```
 a PR that needs 10 minutes of review    → 20 of them fit in 3.3 hours: they get merged
 a PR that needs 2 hours of review       → 20 of them would need 40 hours: most wait forever
 ```
+<!-- /figures -->
 
 The 2-hour PR isn't rejected because it's bad. It's rejected, or more often silently ignored, because
 reviewing it costs more than the project can afford, and *merging* it costs even more: once it's in,
@@ -155,6 +157,7 @@ Read these **before** writing code, in this order:
 This repository has a complete set (everything above except an agent-instructions file). Here's what
 a careful contributor extracts from each, in about ten minutes:
 
+<!-- figures: reference -->
 | File | What it tells you | Consequence for your PR |
 |---|---|---|
 | `CONTRIBUTING.md` priorities | bug fixes and clarity first; new lessons need an issue first | don't open a surprise 500-line lesson PR |
@@ -165,6 +168,7 @@ a careful contributor extracts from each, in about ten minutes:
 | `.github/workflows/ci.yml` | ruff, mypy on `hermes_lite`, pytest, on Python 3.11 and 3.13 | test on the older Python too; `./scripts/check.sh` runs the same steps |
 | `.pre-commit-config.yaml` | whitespace, YAML, merge markers, large files, private keys, ruff | install it and most nits never reach a reviewer |
 | `SECURITY.md` | private reporting; what counts (policy bypasses, secret leaks) and what doesn't | a redaction bypass goes to private reporting, not an issue |
+<!-- /figures -->
 
 That table is the output of reconnaissance. Every row prevents a review round trip.
 

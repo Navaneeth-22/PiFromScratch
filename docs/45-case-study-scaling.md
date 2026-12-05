@@ -47,6 +47,7 @@ each sends 6,000 input tokens (history included) and gets 400 back, a task takes
 uv run hermes-lite capacity --requests-per-day 1000000 --input 6000 --output 400 --latency 40 \
     --calls 8 --cache-hit 0.8 --tpm-per-key 10000000
 ```
+<!-- result: lesson45 | worked -->
 ```
 traffic      11.6 req/s average, 34.7 req/s at peak (x3)
 concurrency  1,389 requests in flight at peak (Little's law: 34.7/s x 40s)
@@ -55,6 +56,7 @@ tokens/min   100,000,000 input + 6,666,667 output at peak
 cost         $0.08832/request, $88,320/day, $2,649,600/month ($5,760,000/month without caching)
 provider     11 key(s)/quota tier(s) needed at peak
 ```
+<!-- /result -->
 
 Read it line by line, the way an interviewer would:
 
@@ -70,12 +72,14 @@ Read it line by line, the way an interviewer would:
 
 The default prices are $3 / $15 per million input/output tokens, $0.30 cached. One model call costs:
 
+<!-- result: lesson45 | worked | ignore=1,200 3.00 4,800 0.30 400 15.0 -->
 ```
 uncached input   1,200 × $3.00/M  = $0.00360    33%
 cached input     4,800 × $0.30/M  = $0.00144    13%
 output             400 × $15.0/M  = $0.00600    54%
 per call                            $0.01104  × 8 calls = $0.08832 per task
 ```
+<!-- /result -->
 
 With caching on, **output tokens are the biggest cost**, at a fifth of the input volume. So after caching, the next
 levers are fewer calls per task (skills, better planning) and shorter outputs (no restating the plan every step,
@@ -95,9 +99,11 @@ model by default, escalating to the strong model when the task is classified as 
 check (tests fail, the judge rejects the answer). If 15% of tasks escalate, and an escalated task pays for *both*
 attempts:
 
+<!-- result: lesson45 | worked -->
 ```
 0.00624 (every task tries small first)  +  0.15 × 0.08832 (escalations)  ≈  $0.0195 per task
 ```
+<!-- /result -->
 
 That's under the target, with room to spare. The "with room to spare" depends entirely on the 15%, so it has to be
 measured on the eval (lesson 20) rather than assumed, and monitored in production. Then reduce tokens: compression
@@ -177,13 +183,17 @@ decode         142 tok/s for one user; 2,777 tok/s total at full batch
 prefill        243 ms for a 6,000-token prompt
 ```
 
+<!-- result: lesson45 | analytical | ignore=6.67 100 989 3.50 720 0.85 20 -->
+> **Analytical.** Lesson 41's calculator (datasheet specs, assumed efficiencies, an assumed $3.50/h): a sizing sketch, not a quote.
+
 ```
-decode at peak:   6.67M output tokens/min = 111k tok/s  ÷ 2,777 per H100  ≈ 40 H100s
+decode at peak:   6.67M output tokens/min = 111k tok/s  ÷ 2,777 per H100  = 40.02 → 41 H100s
 prefill at peak:  20% of 100M input tokens/min are uncached = 333k tok/s
-                  ÷ ~24.7k tok/s per H100 (2 × 8e9 FLOPs per token at 40% of 989 TFLOPS)  ≈ 14 H100s
-total             ≈ 54 H100s at peak  ×  $3.50/h  ×  720 h  ≈ $136k/month if sized for peak all month
+                  ÷ ~24.7k tok/s per H100 (2 × 8e9 FLOPs per token at 40% of 989 TFLOPS)  = 13.5 → 14 H100s
+total             = 55 H100s at peak  ×  $3.50/h  ×  720 h  ≈ $139k/month if sized for peak all month
 API (small model, the 85% that doesn't escalate):  0.85 × $187k ≈ $159k/month
 ```
+<!-- /result -->
 
 It's roughly **break-even**, which is a real answer: self-hosting isn't clearly better here. Autoscaling toward
 the average (a third of peak) would cut GPU cost, but GPU replicas take minutes to start (lesson 43), so in

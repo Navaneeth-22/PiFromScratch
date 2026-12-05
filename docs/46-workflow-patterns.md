@@ -79,23 +79,28 @@ def chain(steps: list[tuple[str, Step, Gate | None]], x: str, retries: int = 1) 
 A gate is anything you can check without a model, or with a cheap one: valid JSON, matches the schema (lesson
 14), every cited ID exists, under the length limit, contains the required sections, the SQL parses.
 
-Measured: a 5-step chain where each step is right 90% of the time, and a gate that catches 90% of bad outputs.
+A simulated 5-step chain where each step is right 90% of the time, and a gate that catches 90% of bad outputs,
 10,000 runs of each:
+
+<!-- result: workflows | simulated -->
+> **Simulated.** Step accuracy (90%) and gate catch rate (90%) are set in code. The table shows how gates and retries
+> behave under those assumptions, not how a real model performs. Measure your own steps to get real rates.
 
 | Setup | Correct | Reported OK | Wrong but reported OK |
 |---|---|---|---|
 | no gates | 0.592 | 1.000 | **0.408** |
 | gates, no retry | 0.588 | 0.623 | 0.034 |
 | gates + 1 retry | **0.901** | 0.956 | 0.055 |
+<!-- /result -->
 
 Read it carefully, because it's counterintuitive:
 
 - **Without gates, 41% of runs are wrong and every one says it succeeded.** 0.9^5 = 0.59, and nothing notices
   the other 41%. These are the dangerous failures: wrong output shipped with confidence.
-- **Gates alone don't make the output more correct** (0.588 vs 0.592). What they do is turn silent failures into
+- **Gates alone don't make the output more correct** (0.588 vs 0.592 in the simulation). What they do is turn silent failures into
   loud ones: wrong-but-OK falls from 41% to 3.4%. A failure you know about can be retried, escalated to a human,
   or shown as "couldn't do this", and that's worth a lot.
-- **Gates plus a retry** fix most errors at the step where they happened: correctness goes from 0.59 to 0.90.
+- **Gates plus a retry** fix most errors at the step where they happened: simulated correctness goes from 0.59 to 0.90.
   Retries without a gate would be pointless, since you wouldn't know which step to retry.
 
 The rule: **put a check after any step whose output you can check**, especially before irreversible actions and
@@ -133,9 +138,11 @@ Things to get right:
 writes it. A long document is summarised by section. A code change is reviewed for security, performance and
 style by three separate prompts. The same four 0.2 s calls, measured:
 
+<!-- result: workflows | measured -->
 ```
 sequential 0.80s   parallel 0.20s
 ```
+<!-- /result -->
 
 `parallel()` runs the branches in a thread pool and returns results in branch order. It's the same idea as the
 agent's parallel read-only tools (lesson 42).
@@ -186,8 +193,12 @@ def evaluate_optimize(task, generate, evaluate, max_rounds=3) -> Optimized:
     return Optimized(draft, False, max_rounds, history)   # return the last draft, flagged as not approved
 ```
 
-Measured with first drafts right 40% of the time and revisions after feedback right 70% (and an evaluator that
+Simulated, with first drafts right 40% of the time and revisions after feedback right 70% (and an evaluator that
 judges correctly):
+
+<!-- result: workflows | simulated -->
+> **Simulated.** The 40% and 70% success rates are set in code, so these numbers are arithmetic on those assumptions.
+> They show the shape (diminishing returns per round), not what any real model achieves.
 
 | max_rounds | Approved | Model calls per task (generate + evaluate) |
 |---|---|---|
@@ -195,8 +206,9 @@ judges correctly):
 | 2 | 0.825 | 3.18 |
 | 3 | 0.941 | 3.58 |
 | 5 | 0.995 | 3.70 |
+<!-- /result -->
 
-The second round doubles the approval rate. The third adds 12 points. After that, rounds are cheap because few
+In this simulation, the second round doubles the approval rate. The third adds 12 points. After that, rounds are cheap because few
 tasks still need them (the average only rises from 3.58 to 3.70 calls), but they add little. Two to three rounds
 is the usual setting.
 
@@ -279,7 +291,7 @@ Workflows are easier to test than agents because each step is a function:
 ## Common mistakes
 
 - **Building an agent for a fixed procedure.** You pay variable cost and latency for flexibility you don't need.
-- **Chains without gates.** 41% of runs were wrong and *all* of them reported success.
+- **Chains without gates.** In the simulated chain, 41% of runs were wrong and *all* of them reported success.
 - **Retrying without knowing what failed.** Without a gate, there's nothing to retry against.
 - **Routers with no default**, or no evaluation of the router itself.
 - **Uncapped fan-out** in orchestrator-workers.
@@ -291,12 +303,13 @@ Workflows are easier to test than agents because each step is a function:
 
 - Workflows fix the steps in code. Agents let the model choose. Prefer the simplest design that works, and
   combine them where useful.
-- Gates turn silent failures into visible ones. Gates plus retries took a 5-step chain from 59% to 90% correct.
+- Gates turn silent failures into visible ones. In the simulation (90%-accurate steps), gates plus retries took a
+  5-step chain from 59% to 90% correct.
 - Routing needs a default and its own evaluation. Parallel sections cut latency (0.8 s → 0.2 s). Voting doubles
   as a confidence signal.
 - Orchestrator-workers is for subtasks discovered at run time. Cap the fan-out.
-- Evaluator-optimizer: 2-3 rounds capture most of the gain (0.41 → 0.83 → 0.94), if feedback is specific and the
-  evaluator is reliable.
+- Evaluator-optimizer: 2-3 rounds capture most of the gain (0.41 → 0.83 → 0.94 in a simulation with assumed
+  success rates), if feedback is specific and the evaluator is reliable.
 - Human approval needs durable state, idempotent steps, an audit trail and escalation for stalled requests.
 
 ## Interview questions
@@ -306,13 +319,13 @@ Workflows are easier to test than agents because each step is a function:
    is discovered (exploring a codebase, open research). You can mix them: an agent as one step of a workflow.
 2. **What is a gate in a prompt chain, and what does it actually improve?** A programmatic check between steps
    (schema, citations, length, parses). On its own it barely changes correctness. It converts silent failures
-   into detected ones (41% → 3% here), which makes retries, escalation and honest error messages possible.
+   into detected ones (41% → 3% in the lesson's simulation), which makes retries, escalation and honest error messages possible.
    Gates plus retries improve correctness.
 3. **Sectioning vs voting vs orchestrator-workers?** Sectioning runs different fixed subtasks in parallel. Voting
    runs the same task n times and takes the mode (only helps when the right answer is the most likely one).
    Orchestrator-workers lets a planner choose the subtasks at run time.
-4. **How many evaluator-optimizer rounds would you allow?** Measure, but usually 2-3. Here round 2 took approval
-   from 0.41 to 0.83 and round 3 to 0.94, with little gain after. The evaluator's false-positive rate caps the
+4. **How many evaluator-optimizer rounds would you allow?** Measure, but usually 2-3. In the lesson's simulation (assumed 40%/70%
+   success rates) round 2 took approval from 0.41 to 0.83 and round 3 to 0.94, with little gain after. The evaluator's false-positive rate caps the
    benefit.
 5. **Design an approval step for an agent that can issue refunds.** Threshold-based approval. Durable state
    saved per step. The approver sees the exact amount, customer and reason. Decisions recorded with who and

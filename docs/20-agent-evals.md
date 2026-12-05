@@ -128,12 +128,14 @@ With `c` successes out of `n` trials:
 
 Worked example: a task passes 7 of 10 trials.
 
+<!-- result: lesson20 | worked | ignore=7/10 120 35 21 252 -->
 ```
 pass rate = 7/10                                  = 0.70
 pass@3    = 1 − C(3,3)/C(10,3) = 1 − 1/120        = 0.99
 pass^3    = C(7,3)/C(10,3)     = 35/120           = 0.29
 pass^5    = C(7,5)/C(10,5)     = 21/252           = 0.08
 ```
+<!-- /result -->
 
 The same agent looks excellent by pass@3 and poor by pass^3. Which matters depends on how it's used:
 
@@ -172,13 +174,15 @@ def bootstrap_ci(values, iters=5000, alpha=0.05, seed=0):
 25 tasks, one trial each. A passes 15 (60%); B passes 16 (64%): B fixes 3 tasks A failed and breaks 2
 that A passed.
 
+<!-- result: lesson20 | worked -->
 ```
 A: 60%  95% CI [40%, 80%]
 B: 64%  95% CI [44%, 84%]
-paired: mean diff +4 points, 95% CI [−12, +24], p_better 0.58, significant: False
+paired: mean diff +4 points, 95% CI [−12, +20], p_better 0.59, significant: False
 ```
+<!-- /result -->
 
-Not yet. The interval spans everything from a 12-point regression to a 24-point improvement, and B
+Not yet. The interval spans everything from a 12-point regression to a 20-point improvement, and B
 *broke two tasks that used to work*. Next steps: run more trials per task (`-n 5`) to reduce
 per-task noise, add tasks, and look at the two regressions; if they're important cases, B isn't
 shippable whatever the average says.

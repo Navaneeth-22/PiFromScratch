@@ -5,10 +5,12 @@
 Lesson 18's HNSW index handles a few million vectors on one machine. Now take 100 million documents with
 1,024-dimension float32 embeddings:
 
+<!-- result: lesson40 | worked | ignore=100,000,000 1,024 32 16 128 -->
 ```
 100,000,000 vectors × 1,024 dims × 4 bytes = 409.6 GB      (before any index structure)
 HNSW links, M=16: ~32 neighbours × 4 bytes at layer 0 ≈ 128 B/vector = +12.8 GB
 ```
+<!-- /result -->
 
 That doesn't fit in RAM on an ordinary machine, and a brute-force query reads all 410 GB. Even at 50 GB/s
 of memory bandwidth that's 8 seconds per query. There are three tools for this, and every large vector
@@ -20,6 +22,10 @@ database combines them:
 
 Every number below comes from running the lesson's code on `synthetic_vectors(20_200, dim=64)`: 20,000
 vectors to search and 200 held-out queries, with recall@10 measured against brute-force ground truth.
+
+<!-- lesson-results: synthetic -->
+> **Synthetic data.** Clustered Gaussian vectors, not real embeddings: the methods are real, but real embeddings
+> are more clustered, so expect higher recall from IVF and binary codes on yours. Measure on your own data.
 
 ## What you'll learn
 
@@ -35,14 +41,18 @@ vectors to search and 200 held-out queries, with recall@10 measured against brut
 
 Here are the results in one table, before the mechanics. 64-d vectors, so float32 is 256 bytes:
 
+<!-- result: lesson40 | synthetic | ignore=256 -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
+
 | Method | Bytes/vector | Smaller by | recall@10 | + rescore top 100 |
 |---|---|---|---|---|
 | float32 (exact) | 256 | 1× | 1.000 | |
 | int8 | 64 | 4× | 0.984 | |
 | PQ m=32 | 32 | 8× | 0.858 | 1.000 |
 | PQ m=16 | 16 | 16× | 0.604 | 0.994 |
-| binary | 8 | 32× | 0.143 | 0.451 |
-| PQ m=8 | 8 | 32× | 0.311 | 0.788 |
+| binary | 8 | 32× | 0.142 | 0.451 |
+| PQ m=8 | 8 | 32× | 0.311 | 0.787 |
+<!-- /result -->
 
 Three things to notice:
 
@@ -50,7 +60,7 @@ Three things to notice:
   it's usually the first thing to turn on.
 - PQ on its own looks bad (0.604), but with rescoring it is almost exact. Its *ranking* is rough while its
   *candidate set* is very good.
-- At the same 8 bytes, PQ m=8 (0.788 rescored) beats binary (0.451) by a wide margin. The bits are the same;
+- At the same 8 bytes, PQ m=8 (0.787 rescored) beats binary (0.451) by a wide margin. The bits are the same;
   what matters is how they're spent.
 
 ## 2. Scalar quantization: int8
@@ -68,11 +78,15 @@ class Int8Quantizer:
 A worked example on dimension 0 of the data. Its largest absolute value is 4.8975, so
 `scale = 4.8975 / 127 = 0.03856`. The first vector's first four values:
 
+<!-- result: lesson40 | synthetic -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
+
 ```
 x        [ 1.1073   0.0859  -0.9263  -0.5285]
 code     [   29        2      -23      -14 ]       1.1073 / 0.03856 = 28.71 → 29
 decoded  [ 1.1183   0.0811  -0.9261  -0.5248]      29 × 0.03856 = 1.1183
 ```
+<!-- /result -->
 
 Rounding is off by at most half a step (`scale / 2`, about 0.019 here). Over all the data the mean absolute
 error was 0.0101, against a mean |x| of 0.973: about 1%. Distances computed from decoded vectors stay very
@@ -95,7 +109,7 @@ def hamming(...):     unpackbits(bitwise_xor(q, codes)).sum()   # XOR + popcount
 Keep only the sign of each dimension. Distance becomes the **Hamming distance**: XOR the two bit strings and
 count the 1s. CPUs do this in one instruction per 64 bits (`popcnt`), so it is the fastest distance there is.
 
-It collapsed on this data: 0.143 recall, 0.451 after rescoring the top 100, and still only 0.825 after
+It collapsed on this data: 0.142 recall, 0.451 after rescoring the top 100, and still only 0.825 after
 rescoring the top 1,000. With 64 dimensions there are only 65 possible Hamming distances (0 to 64), so many
 vectors tie, and the sign throws away all magnitude. Binary works when the vectors were *trained* for it:
 embedding models built to survive binarisation, with 1,024+ dimensions so the bit count is high. Generic
@@ -132,11 +146,15 @@ sum(tables[q, j, codes[v, j]] for j in range(m))     # 16 lookups and 16 adds
 
 Checked on stored vector 7 against query 0:
 
+<!-- result: lesson40 | synthetic -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
+
 ```
 ADC (16 table lookups)                 146.508
 exact distance to the decoded vector   146.508      identical, by construction
 true distance to the original vector   149.529      the PQ approximation error
 ```
+<!-- /result -->
 
 ADC is *exact* for the reconstructed vector. All of the error comes from encoding, none from the lookup trick
 (`test_pq_compresses_and_rescoring_recovers_recall` checks this equality).
@@ -162,6 +180,9 @@ def rescore(candidates, data, queries, k):
 Fetch more candidates than you need from the compressed index, then re-rank just those with the
 full-precision vectors. For PQ m=16:
 
+<!-- result: lesson40 | synthetic -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
+
 | Candidates fetched | recall@10 after rescore |
 |---|---|
 | 10 (no rescore) | 0.604 |
@@ -169,6 +190,7 @@ full-precision vectors. For PQ m=16:
 | 50 | 0.967 |
 | 100 | 0.994 |
 | 200 | 1.000 |
+<!-- /result -->
 
 Why this works: PQ's errors *reorder* neighbours that are close together, but they rarely push a true top-10
 neighbour out of the top 100. Rescoring 100 candidates costs 100 full distances per query. Against 20,000 (or
@@ -193,6 +215,9 @@ With `nlist=128` on 20,000 vectors, the lists held 90 to 354 vectors (median 126
 equal clusters, which matters for latency because a query that probes a big list scans more. Sweeping
 `nprobe`:
 
+<!-- result: lesson40 | synthetic -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
+
 | nprobe | recall@10 | Data scanned |
 |---|---|---|
 | 1 | 0.596 | 0.9% |
@@ -203,14 +228,19 @@ equal clusters, which matters for latency because a query that probes a big list
 | 32 | 0.940 | 30.4% |
 | 64 | 0.988 | 57.5% |
 | 128 | 1.000 | 100% |
+<!-- /result -->
 
 **Where the misses come from.** A true neighbour is found exactly when its list is among the probed ones.
 Measuring where each true neighbour's list ranks among the query's nearest centroids:
+
+<!-- result: lesson40 | synthetic -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
 
 ```
 true neighbour's list is the query's nearest centroid:   59.6%
 ...within the 4 nearest:   72.4%     ...16 nearest: 87.2%     ...32 nearest: 94.0%
 ```
+<!-- /result -->
 
 These match the recall column exactly, because within a probed list the scan is exact (no compression yet).
 The misses are neighbours sitting across a cluster border. This data has deliberately overlapping clusters,
@@ -223,11 +253,15 @@ target on *your* queries.
 Store PQ codes in the lists instead of raw vectors (FAISS's `IndexIVFPQ`). `IVFIndex(nlist, pq=...)` does
 this: within the probed lists it scores with ADC. Fetch 100 candidates, then rescore:
 
+<!-- result: lesson40 | synthetic -->
+> **Synthetic data.** `synthetic_vectors(20_200, dim=64)`; recall against brute force.
+
 | nprobe | IVF-PQ raw | IVF-PQ + rescore | IVF exact (from section 6) |
 |---|---|---|---|
 | 8 | 0.560 | 0.792 | 0.792 |
 | 16 | 0.584 | 0.872 | 0.872 |
 | 32 | 0.598 | 0.938 | 0.940 |
+<!-- /result -->
 
 The rescored column reaches the exact-IVF column but never passes it. The two errors are separate:
 
@@ -260,10 +294,12 @@ any global top-k item is in the top k of its own shard.
 **Tail latency grows with S.** The query waits for the slowest shard. If each shard's latency exceeds its p99
 1% of the time, a query fanning out to S shards is slow whenever *any* shard is:
 
+<!-- result: lesson40 | worked | ignore=0.99 -->
 ```
 P(query slow) = 1 − 0.99^S
 S = 1: 1%      S = 10: 9.6%      S = 20: 18.2%      S = 100: 63.4%
 ```
+<!-- /result -->
 
 With 20 shards, the query's p99 is roughly each shard's p99.95. Fixes: fewer, bigger shards; **hedged
 requests** (if a shard hasn't answered by its p95, send the same request to a replica and take whichever
@@ -288,12 +324,14 @@ the model sees applies to retrieval too.
 
 Back to the opening: 100M vectors, 1,024-d.
 
+<!-- result: lesson40 | worked | ignore=410 13 64 16 100 -->
 | Layout | RAM for vectors | Notes |
 |---|---|---|
 | float32 + HNSW | 410 GB + 13 GB links | several large machines |
 | int8 + HNSW | 102 GB + 13 GB | one large machine, no rescoring |
 | IVF-PQ m=64 (16-d sub-vectors) | 6.4 GB codes + 0.8 GB ids | one ordinary machine |
 | ... + full vectors for rescoring | 410 GB on NVMe, not RAM | ~100 random reads per query |
+<!-- /result -->
 
 IVF-PQ with SSD rescoring cuts RAM about 60×. Recall comes from tuning `nprobe` and the oversampling factor
 against a labelled query set, using lesson 19's evaluation.
@@ -315,7 +353,7 @@ against a labelled query set, using lesson 19's evaluation.
 
 ## Common mistakes
 
-- **Picking a method from a benchmark instead of your data.** Binary got 0.143 here. On embeddings trained for
+- **Picking a method from a benchmark instead of your data.** Binary got 0.142 on this lesson's synthetic vectors. On embeddings trained for
   it, it does far better. Only your own data tells you which case you're in.
 - **Compressing without rescoring.** PQ alone (0.604) looks useless, while PQ plus a 100-candidate rescore
   (0.994) is nearly exact.
@@ -333,7 +371,7 @@ against a labelled query set, using lesson 19's evaluation.
 - At scale the problem is bytes: 100M × 1,024-d float32 is 410 GB. Compress, search less, then shard.
 - int8: 4× smaller, about 1.6 points of recall lost, no rescoring needed. PQ: 16-64× smaller, rough ranking but
   an excellent candidate set.
-- Oversample, then rescore with full vectors from SSD: PQ m=16 goes from 0.604 to 0.994 recall with 100
+- Oversample, then rescore with full vectors from SSD: on the synthetic vectors, PQ m=16 goes from 0.604 to 0.994 recall with 100
   candidates.
 - IVF's `nprobe` trades recall for data scanned. Misses are neighbours across cluster borders, and only more
   probes recover them.
@@ -362,7 +400,7 @@ against a labelled query set, using lesson 19's evaluation.
    in parallel (a batch re-embed), dual-write new and changed documents to both, evaluate the new index on
    shadow traffic and labelled queries, switch reads over gradually, keep the old index for rollback, then
    delete it.
-6. **Your IVF-PQ index has 0.87 recall. Rescoring more candidates doesn't help. Why?** The misses are probe
+6. **Your IVF-PQ index has 0.85 recall. Rescoring more candidates doesn't help. Why?** The misses are probe
    errors: the true neighbours are in lists that weren't scanned, so they never became candidates. Raise
    `nprobe` (or, with drift, retrain the centroids).
 7. **Why does sharding hurt p99 latency, and what can you do?** The query waits for the slowest of S shards, so

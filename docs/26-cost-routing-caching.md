@@ -50,11 +50,13 @@ Every iteration of the agent loop resends the whole conversation (lesson 3). `in
 models an agent run with a 3,000-token system prompt where each step adds 800 tokens of tool call and
 result plus 150 output tokens, at $3 / $15 per million input/output tokens and $0.30 for cached input:
 
+<!-- result: lesson26 | worked -->
 ```
  5-step agent run:    24,500 input tokens  no cache $0.0848  with cache $0.0353  (2.4x)
 20-step agent run:   240,500 input tokens  no cache $0.7665  with cache $0.1663  (4.6x)
 50-step agent run: 1,313,750 input tokens  no cache $4.0537  with cache $0.6206  (6.5x)
 ```
+<!-- /result -->
 
 Ten times the steps (5 → 50) means 54 times the input tokens. That's why step count is a cost metric
 (lesson 20 tracks tool calls per trial), and why caching matters more the longer the loop.
@@ -65,6 +67,7 @@ The interview classic: "1M requests/day, 2,000 input and 300 output tokens each,
 $3 / $15 per million tokens. What's the monthly bill? What changes with 70% prompt-cache hits
 (cached input at $0.30)?"
 
+<!-- result: lesson26 | worked | ignore=2,000 300 15 1,400 0.30 600 30 0.0060 -->
 ```
 per request:  input  2,000 × $3  / 1M = $0.0060
               output   300 × $15 / 1M = $0.0045
@@ -77,6 +80,7 @@ with 70% of input cached:
               output     300 × $15   / 1M = $0.0045
               total                         $0.00672   → $201,600 / month (−36%)
 ```
+<!-- /result -->
 
 Notice what happened: before caching, output was 43% of the bill; after, it's 67%. Once input is
 cheap, **output tokens dominate**, and they also dominate latency (each one is a sequential decode
@@ -175,6 +179,7 @@ This catches paraphrases an exact cache can't. It's a nearest-neighbour search (
 yes/no cut-off, and **the threshold is everything**. Here are real similarities to the cached query
 "how do I reset my password", using the hashing embedder from the test:
 
+<!-- result: lesson26 | measured -->
 | Query | Cosine | Same answer? |
 |---|---|---|
 | how can I reset my password? | 0.933 | yes |
@@ -183,6 +188,7 @@ yes/no cut-off, and **the threshold is everything**. Here are real similarities 
 | how do I change my password | 0.710 | **arguably not**: changing needs the old password, resetting doesn't |
 | how do I reset my router | 0.573 | **no** |
 | how do I delete my account | 0.267 | no |
+<!-- /result -->
 
 The test uses a threshold of 0.6, so "delete my account" correctly misses. But "reset my router" is
 only 0.027 below the threshold, and "change my password" is above it. A word-hashing embedder sees
@@ -281,12 +287,14 @@ tokens, the small model costs $0.00048 and the large $0.0105 per request. With a
 expected cost = c_small + (1 − a) × c_large
 ```
 
+<!-- result: lesson26 | worked | ignore=0.10 0.30 0.70 1.00 -->
 | Acceptance rate | Expected cost | vs always-large |
 |---|---|---|
 | 90% | 0.00048 + 0.10 × 0.0105 = $0.00153 | 6.9x cheaper |
 | 70% | 0.00048 + 0.30 × 0.0105 = $0.00363 | 2.9x cheaper |
 | 30% | 0.00048 + 0.70 × 0.0105 = $0.00783 | 1.3x cheaper |
 | 0% | 0.00048 + 1.00 × 0.0105 = $0.01098 | 5% *more* expensive |
+<!-- /result -->
 
 The break-even is `a > c_small / c_large` ≈ 4.6% here: because the small model is so cheap, almost
 any acceptance rate saves money. **Latency** is the less forgiving cost: escalated requests pay for

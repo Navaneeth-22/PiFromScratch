@@ -109,6 +109,11 @@ every call.
 
 ## 3. Measuring a prompt
 
+<!-- lesson-results: simulated -->
+> **Simulated.** Every number from here on comes from `InContextModel`, a stand-in classifier, on generated tickets.
+> The numbers show how prompt changes behave and how to measure them. They are not scores of a real LLM; don't quote
+> them as findings. Run the same experiment on a real model to get numbers you can use.
+
 To measure prompts offline we need a model whose behaviour depends on the prompt. `InContextModel` is a
 transparent stand-in for an LLM doing classification. It can only use what the prompt contains:
 
@@ -128,12 +133,17 @@ cancellation ticket). It is split 360 / 120 / 120 into an example pool, a dev se
 `evaluate_prompt(model, template, data, ...)` renders the template for each ticket, calls the model, parses the
 reply, and reports accuracy, the parse-failure rate, per-class accuracy and the average prompt size:
 
+<!-- result: prompts | simulated | ignore=5 -->
+> **Simulated.** The "model" is a transparent stand-in classifier and the tickets are generated, so these numbers show
+> how the levers behave, not how a real LLM scores. Run the experiment on a real model before quoting a figure.
+
 | Version | Change | Accuracy (strict parser) | Parse failures | Accuracy (lenient parser) | Prompt tokens |
 |---|---|---|---|---|---|
 | v1 | bare label names | 0.000 | 100% | 0.208 | ~58 |
 | v2 | describe each label | 0.000 | 100% | 0.700 | ~174 |
 | v3 | "Answer with only the intent name" | 0.700 | 0% | 0.700 | ~186 |
 | v4 | + 5 examples chosen per ticket | 1.000 | 0% | 1.000 | ~311 |
+<!-- /result -->
 
 Read it row by row:
 
@@ -167,6 +177,10 @@ different diagnoses. The first one is fixed by a parser or a format instruction,
 
 Accuracy on the 120 test tickets with v4:
 
+<!-- result: prompts | simulated -->
+> **Simulated.** The "model" is a transparent stand-in classifier and the tickets are generated, so these numbers show
+> how the levers behave, not how a real LLM scores. Run the experiment on a real model before quoting a figure.
+
 | k | Prompt tokens | random | similar | mmr | balanced |
 |---|---|---|---|---|---|
 | 0 | ~185 | 0.700 | | | |
@@ -174,6 +188,7 @@ Accuracy on the 120 test tickets with v4:
 | 3 | ~257 | 0.358 | 1.000 | 0.992 | 1.000 |
 | 5 | ~306 | 0.450 | 1.000 | 0.992 | 1.000 |
 | 10 | ~438 | 0.467 | 1.000 | 1.000 | 1.000 |
+<!-- /result -->
 
 Two findings:
 
@@ -198,12 +213,17 @@ arrive every week.
 `support_tickets(templates=(0, 6))` builds the pool from 6 phrasings per class, and `templates=(6, 8)` builds 200
 test tickets from the other 2 (a test checks that the two share no ticket). The same comparison:
 
+<!-- result: prompts | simulated -->
+> **Simulated.** The "model" is a transparent stand-in classifier and the tickets are generated, so these numbers show
+> how the levers behave, not how a real LLM scores. Run the experiment on a real model before quoting a figure.
+
 | Prompt | Accuracy on unseen wording |
 |---|---|
 | v3 zero-shot | 0.410 |
 | v4, 5 random examples | 0.260 |
 | v4, 5 most similar examples | 0.410 |
 | v4, 5 balanced examples (one per class) | 0.495 |
+<!-- /result -->
 
 Everything drops, and the ranking changes. "Most similar" no longer helps, because the most similar examples
 are no longer similar. One example per class does best, because covering every label matters more than
@@ -219,9 +239,13 @@ closeness. The general lessons:
 Every number above comes from 120 or 200 items, so each has noise. With paired results (both prompts run on the
 same tickets), use the paired bootstrap from lesson 20. For v3 vs v4 on the test set:
 
+<!-- result: prompts | simulated -->
+> **Simulated.** A paired bootstrap on the stand-in model's answers to generated tickets.
+
 ```text
 diff +0.300, 95% CI (+0.225, +0.383), significant True
 ```
+<!-- /result -->
 
 That difference is real. Most prompt tweaks are not like this. A typical change moves accuracy by 1 to 3
 points, and on 120 items one item is 0.8 points, so the confidence interval is several points wide and a
@@ -241,10 +265,14 @@ examples (often from the model's own successful runs) to maximise a metric on a 
 
 The result:
 
+<!-- result: prompts | simulated -->
+> **Simulated.** Stand-in model, generated tickets: the winner's curse shows up in any model, these exact numbers don't.
+
 ```text
 dev accuracy of candidates: worst 0.175, best 0.475
 the winner on the test set: 0.383   (average candidate on test: 0.363)
 ```
+<!-- /result -->
 
 The winner looked 0.475 on dev and was 0.383 on unseen data. Most of its apparent lead was noise: on 40 items,
 the standard error of an accuracy near 0.4 is about √(0.4 × 0.6 / 40) ≈ 0.077, so among 30 candidates some will
@@ -304,10 +332,11 @@ Practical rules:
 - **Reporting accuracy without parse failures.** A format problem looks like a model problem.
 - **Editing a published version in place.** Logs and experiments that say "v3" now mean two prompts.
 - **Testing on items that look like the examples.** Few-shot prompts score near-perfect on near-duplicates
-  (1.000 here) and much lower on new wording (0.495).
+  (1.000 with the stand-in) and much lower on new wording (0.495).
 - **Assuming more examples is better.** Bad or unbalanced examples hurt (0.700 → 0.358 with random examples
-  here), and every example costs tokens on every call.
-- **Reporting the score that was optimised.** The best of 30 candidates scored 0.475 on dev and 0.383 on test.
+  for the stand-in), and every example costs tokens on every call.
+- **Reporting the score that was optimised.** In the stand-in experiment, the best of 30 candidates scored
+  0.475 on dev and 0.383 on test.
 - **Carrying prompts across model upgrades untested.** The upgrade changes every prompt at once.
 - **Putting variable content at the start of the prompt.** It defeats prompt caching.
 - **Writing rules in capitals instead of explaining why.** The model follows the reason better than the shouting.
@@ -337,12 +366,12 @@ Practical rules:
    describe: formats, styles, unusual labels. Retrieve examples similar to the input, or cover every class, and
    watch for label-frequency and order bias. Test on inputs unlike the examples, and remember examples cost
    tokens on every call and dynamic ones defeat prompt caching.
-4. **Your classifier's accuracy fell from 70% to 0% after a prompt change. What happened?** Almost certainly the
+4. **Your classifier's accuracy fell sharply (in the lesson's stand-in, from 70% to 0%) after a prompt change. What happened?** Almost certainly the
    output format: the model now answers in a sentence and the strict parser rejects it. Check the parse-failure
    rate first. Fix with a format instruction, a more robust parser, or better, structured outputs with an enum.
 5. **What is the winner's curse in prompt optimisation?** Picking the best of many noisy candidates picks the one
    that got luckiest on the selection set, so its score overstates its true quality (0.475 on dev, 0.383 on test
-   here). Optimise on train, select on dev, report on an untouched test set, and use larger dev sets for larger
+   with the stand-in). Optimise on train, select on dev, report on an untouched test set, and use larger dev sets for larger
    searches.
 6. **Should you use chain-of-thought prompting?** For multi-step reasoning, usually yes, measured against the
    cost. For lookups and simple classification, often no. With reasoning models, set the reasoning budget and
