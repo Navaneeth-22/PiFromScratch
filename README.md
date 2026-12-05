@@ -21,6 +21,9 @@ patterns and multi-agent systems, prompt engineering and management, guardrails 
 multimodal documents and voice, LLMOps (A/B tests, feedback, drift), classical ML fundamentals, and a map of the job
 market. Part 10 covers the frontier topics 2026 interviews probe: context engineering, reasoning models, computer-use
 agents, sandboxing, RL post-training (GRPO, built and measured), red-teaming, and provider APIs and remote MCP.
+Part 11 covers graph engineering: a LangGraph-style engine built from scratch (supersteps, reducers, joins, map-reduce,
+checkpoints with resume and time travel, human-in-the-loop interrupts), loop engineering, and agent architectures as
+graphs, measured.
 
 - Runs on **free** model APIs (Groq, Gemini, OpenRouter) or fully offline with Ollama.
 - Every lesson is runnable code + a guide in [`docs/`](docs/) with interview questions and exercises.
@@ -205,6 +208,17 @@ Short refreshers on the skills every lesson assumes, each with a practice file g
 | 60 | [Red-teaming and the failure-to-regression loop](docs/60-red-teaming.md) | `evals/redteam.py`, `evals/from_traces.py` |
 | 61 | [Provider APIs, agent SDKs and remote MCP](docs/61-provider-apis-and-sdks.md) | `providers.py` |
 | C10 | [**Capstone:** a sandboxed browser agent, or GRPO from scratch (choose a track)](docs/capstones/10-frontier-agent-or-rl.md) | your repo |
+
+### Part 11: Graph engineering
+| # | Lesson | Code |
+|---|---|---|
+| 62 | [From agent loops to state graphs: loop engineering, supersteps, validation](docs/62-loops-to-graphs.md) | `graph/engine.py` |
+| 63 | [State, reducers and supersteps: joins, Send, Command, subgraphs](docs/63-state-and-supersteps.md) | `graph/state.py` |
+| 64 | [Checkpoints and durable execution: resume, idempotency, time travel](docs/64-checkpoints-and-durability.md) | `graph/checkpoint.py` |
+| 65 | [Human in the loop: interrupts, the re-run rule, approval design](docs/65-human-in-the-loop.md) | `graph/engine.py` |
+| 66 | [Agent architectures as graphs, measured](docs/66-architectures-as-graphs.md) | `graph/patterns.py` |
+| 67 | [Graphs in production, frameworks, and a deep-research agent](docs/67-production-graphs.md) | `graph/patterns.py` |
+| C11 | [**Capstone:** a durable research agent on your own graph engine](docs/capstones/11-graph-agent.md) | your repo |
 
 Lesson 41 also gained prefix caching, chunked prefill and speculative decoding (`scaling/inference_opt.py`) and
 MoE, MLA and FP8 serving maths (`scaling/gpu_math.py`).

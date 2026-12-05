@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Part 11, graph engineering (lessons 62-67, capstone 11): `hermes_lite/graph/`, a state-graph engine built from
+  scratch with a LangGraph-style API (StateGraph, reducers, supersteps, joins, Send, Command, subgraphs, build-time
+  validation, recursion limit), checkpointers (memory and SQLite) with resume, pending writes, history, update_state
+  and forking, static and dynamic interrupts, retry policies, stream modes with live custom events, tracing and
+  Mermaid output. `graph/patterns.py` builds ReAct (with step budgets, loop detection and a wrap-up node),
+  plan-and-execute, reflection, routing, map-reduce, supervisor, handoffs and a deep-research agent on it.
+  `python -m hermes_lite.graph` measures what the lessons quote; `tests/test_graph.py` has 29 tests.
+- Python in depth (P10-P15): iterators and generators, decorators and metaprogramming, asyncio, threads and
+  processes, typing and pydantic, and internals with interview classics, each with exercises and tests.
 - Capstones: one per part (1-10), built by the student from an empty repository and reviewed. Specs in
   `docs/capstones/` (PR review agent, GPT-2 inference engine, LLM gateway, FinanceBench RAG, eval and red-team
   harness, distil-serve-route, merged open-source PRs, agent job platform, document intake with a data flywheel,

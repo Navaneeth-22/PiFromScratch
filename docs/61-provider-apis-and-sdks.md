@@ -292,4 +292,4 @@ Choose a track: a browser agent that is sandboxed, benchmarked, attacked and ser
 No starter code: design it, build it in your own repository, and submit it for review
 ([how reviews and help work](capstones/REVIEWING.md)).
 
-Next: [Interview preparation](interview/README.md)
+Next: [Part 11, Lesson 62: From agent loops to state graphs](62-loops-to-graphs.md)

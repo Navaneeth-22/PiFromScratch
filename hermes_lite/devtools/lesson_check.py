@@ -61,6 +61,7 @@ PY = [sys.executable]
 # Demo name -> argv. Each must be deterministic (seeded) and finish in seconds.
 DEMOS: dict[str, list[str]] = {
     "workflows": [*PY, "-m", "hermes_lite.workflows"],
+    "graph": [*PY, "-m", "hermes_lite.graph"],
     "multiagent": [*PY, "-m", "hermes_lite.multiagent"],
     "prompts": [*PY, "-m", "hermes_lite.prompts"],
     "guardrails": [*PY, "-m", "hermes_lite.guardrails"],
