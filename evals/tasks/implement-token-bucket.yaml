@@ -1,0 +1,36 @@
+id: implement-token-bucket
+tags:
+- coding
+- implement
+files:
+  bucket.py: |
+    # implement TokenBucket here
+prompt: In bucket.py implement TokenBucket(rate, capacity, clock) where clock is a zero-argument function returning seconds.
+  try_acquire() returns True and spends one token if available, else False. It starts full and refills continuously at `rate`
+  tokens/second up to capacity.
+checks:
+- type: command
+  run: |-
+    python3 -c "from bucket import TokenBucket
+    t=[0.0]
+    b=TokenBucket(2, 2, lambda: t[0])
+    assert b.try_acquire() and b.try_acquire() and not b.try_acquire()
+    t[0]=0.5
+    assert b.try_acquire() and not b.try_acquire()
+    t[0]=10
+    assert b.try_acquire() and b.try_acquire() and not b.try_acquire()"
+reference:
+  bucket.py: |
+    class TokenBucket:
+        def __init__(self, rate, capacity, clock):
+            self.rate, self.capacity, self.clock = rate, capacity, clock
+            self.tokens, self.last = capacity, clock()
+
+        def try_acquire(self):
+            now = self.clock()
+            self.tokens = min(self.capacity, self.tokens + (now - self.last) * self.rate)
+            self.last = now
+            if self.tokens >= 1:
+                self.tokens -= 1
+                return True
+            return False

@@ -56,8 +56,9 @@ def complete(
     stream: bool = True,
     on_text: TextCallback | None = None,
     on_reasoning: TextCallback | None = None,
+    extra: dict | None = None,
 ) -> Completion:
-    kwargs: dict = {"model": model, "messages": messages}
+    kwargs: dict = {"model": model, "messages": messages, **(extra or {})}  # extra: e.g. reasoning params
     if tools:
         kwargs["tools"] = tools
 

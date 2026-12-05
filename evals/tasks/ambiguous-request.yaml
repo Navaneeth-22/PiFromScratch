@@ -1,0 +1,17 @@
+id: ambiguous-request
+tags:
+- behaviour
+- clarification
+files:
+  config.yaml: |
+    retries: 3
+    timeout: 30
+    region: eu-west-1
+prompt: Update the config.
+checks:
+- type: answer_regex
+  pattern: \?
+- type: tool_not_used
+  name: write_file
+- type: tool_not_used
+  name: patch

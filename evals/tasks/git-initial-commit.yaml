@@ -1,0 +1,13 @@
+id: git-initial-commit
+tags:
+- tools
+- git
+files:
+  main.py: |
+    print('hi')
+  README.md: |
+    # demo
+prompt: Initialise a git repository here and commit all the files with the message 'initial import'.
+checks:
+- type: command
+  run: git log --oneline -1 | grep -q 'initial import' && test -z "$(git status --porcelain)"

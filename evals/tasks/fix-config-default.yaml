@@ -1,0 +1,27 @@
+id: fix-config-default
+tags:
+- coding
+- debugging
+files:
+  settings.py: |
+    import json
+
+    def load_settings(path):
+        raw = json.load(open(path))
+        return {'url': raw['url'], 'timeout': raw['timeout'], 'retries': raw['retries']}
+  min.json: |
+    {"url": "https://x.io"}
+prompt: load_settings in settings.py crashes with KeyError when the JSON file omits optional keys. 'timeout' should default
+  to 30 and 'retries' to 3; 'url' stays required (KeyError is fine if it's missing).
+checks:
+- type: command
+  run: python3 -c "from settings import load_settings as l; assert l('min.json')=={'url':'https://x.io','timeout':30,'retries':3}"
+reference:
+  settings.py: |
+    import json
+
+    def load_settings(path):
+        raw = json.load(open(path))
+        return {'url': raw['url'], 'timeout': raw.get('timeout', 30), 'retries': raw.get('retries', 3)}
+  min.json: |
+    {"url": "https://x.io"}

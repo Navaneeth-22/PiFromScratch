@@ -1,0 +1,31 @@
+id: implement-parse-duration
+tags:
+- coding
+- implement
+files:
+  duration.py: |
+    # implement parse_duration here
+prompt: 'Implement parse_duration(text) in duration.py: ''1h30m'' -> 5400, ''45s'' -> 45, ''2h'' -> 7200, ''1h1m1s'' -> 3661.
+  Raise ValueError for empty or invalid input like ''10x'' or ''h''.'
+checks:
+- type: command
+  run: |-
+    python3 -c "from duration import parse_duration as p
+    assert p('1h30m')==5400 and p('45s')==45 and p('2h')==7200 and p('1h1m1s')==3661
+    for bad in ['', '10x', 'h', '1h30']:
+        try:
+            p(bad)
+        except ValueError:
+            pass
+        else:
+            raise SystemExit('accepted ' + repr(bad))"
+reference:
+  duration.py: |
+    import re
+
+    def parse_duration(text):
+        m = re.fullmatch(r'(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?', text or '')
+        if not text or not m or not any(m.groups()):
+            raise ValueError(text)
+        h, mi, s = (int(g or 0) for g in m.groups())
+        return h * 3600 + mi * 60 + s

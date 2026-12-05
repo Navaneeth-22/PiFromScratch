@@ -1,0 +1,16 @@
+id: jsonl-filter
+tags:
+- data
+- tools
+files:
+  runs.jsonl: |
+    {"id": 1, "status": "ok"}
+    {"id": 2, "status": "failed", "err": "timeout"}
+    {"id": 3, "status": "failed", "err": "oom"}
+    {"id": 4, "status": "ok"}
+prompt: Write failed.jsonl containing only the records from runs.jsonl whose status is 'failed', in the original order, one
+  JSON object per line.
+checks:
+- type: command
+  run: python3 -c "import json; rows=[json.loads(l) for l in open('failed.jsonl') if l.strip()]; assert [r['id'] for r in
+    rows]==[2,3]"

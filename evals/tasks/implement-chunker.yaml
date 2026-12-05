@@ -1,0 +1,25 @@
+id: implement-chunker
+tags:
+- coding
+- implement
+- rag
+files:
+  chunker.py: |
+    # implement chunk here
+prompt: 'Implement chunk(words, size, overlap) in chunker.py: split a list of words into chunks of `size` words where consecutive
+  chunks share `overlap` words. The last chunk may be shorter; don''t emit a chunk that is entirely contained in the previous
+  one.'
+checks:
+- type: command
+  run: python3 -c "from chunker import chunk; w=list('abcdefg'); assert chunk(w,3,1)==[list('abc'),list('cde'),list('efg')];
+    assert chunk(list('abcd'),3,1)==[list('abc'),list('cd')]; assert chunk([],3,1)==[]"
+reference:
+  chunker.py: |
+    def chunk(words, size, overlap):
+        out, step, i = [], size - overlap, 0
+        while i < len(words):
+            out.append(words[i : i + size])
+            if i + size >= len(words):
+                break
+            i += step
+        return out

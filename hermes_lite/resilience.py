@@ -205,6 +205,7 @@ class ResilientLLM:
         stream: bool = False,
         on_text: Callable[[str], None] | None = None,
         on_reasoning: Callable[[str], None] | None = None,
+        extra: dict | None = None,
     ) -> Completion:
         tracer = get_tracer()
         errors: list[str] = []
@@ -231,7 +232,7 @@ class ResilientLLM:
                             waited = endpoint.limiter.acquire()
                             if waited:
                                 span.event("rate_limited_locally", waited_s=round(waited, 2))
-                        result = complete(endpoint.client, endpoint.model, messages, tools, stream, text_cb, on_reasoning)
+                        result = complete(endpoint.client, endpoint.model, messages, tools, stream, text_cb, on_reasoning, extra)
                     except Exception as exc:  # noqa: BLE001
                         # Not retryable (400, 401, bad schema...): the request is wrong, not the
                         # service, so don't count it against the endpoint's health. And a stream

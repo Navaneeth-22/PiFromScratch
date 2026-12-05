@@ -1,0 +1,12 @@
+id: json-to-csv
+tags:
+- data
+- tools
+files:
+  people.json: |
+    [{"name": "Ada", "age": 36, "city": "London"}, {"city": "Paris", "name": "Marie", "age": 66}]
+prompt: Convert people.json to people.csv with a header row name,age,city (in that order), one row per person.
+checks:
+- type: command
+  run: python3 -c "import csv; rows=list(csv.reader(open('people.csv'))); assert rows==[['name','age','city'],['Ada','36','London'],['Marie','66','Paris']],
+    rows"

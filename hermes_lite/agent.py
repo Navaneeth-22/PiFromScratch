@@ -238,12 +238,18 @@ class AIAgent:
 
     # ---- the loop -----------------------------------------------------------
     def _call_model(self, with_tools: bool = True) -> Completion:
+        kwargs: dict = {}
+        if getattr(self.cfg, "reasoning_effort", ""):  # only send it when asked: many servers reject unknown params
+            from hermes_lite.reasoning import reasoning_params
+
+            kwargs["extra"] = reasoning_params("openai", self.cfg.reasoning_effort)
         return self.llm.complete(
             self.messages,
             tools=self.tool_defs if with_tools else None,
             stream=self.stream,
             on_text=self.callbacks.on_text,
             on_reasoning=self.callbacks.on_reasoning,
+            **kwargs,
         )
 
     def run_conversation(self, user_message: str) -> str:

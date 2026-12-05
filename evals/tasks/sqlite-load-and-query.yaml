@@ -1,0 +1,20 @@
+id: sqlite-load-and-query
+tags:
+- data
+- tools
+- sql
+files:
+  users.csv: |
+    id,name,signup_date
+    1,ana,2023-12-31
+    2,ben,2024-01-01
+    3,cho,2024-06-15
+    4,dee,2025-01-02
+    5,eli,2024-12-31
+prompt: Load users.csv into a SQLite database users.db (table users, same columns), then tell me how many users signed up
+  in 2024.
+checks:
+- type: answer_contains
+  text: '3'
+- type: command
+  run: python3 -c "import sqlite3; c=sqlite3.connect('users.db'); assert c.execute('select count(*) from users').fetchone()[0]==5"

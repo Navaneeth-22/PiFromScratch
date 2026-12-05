@@ -1,0 +1,22 @@
+id: fix-naive-datetime
+tags:
+- coding
+- debugging
+files:
+  tokens.py: |
+    from datetime import datetime
+
+    def is_expired(expires_at):
+        return datetime.now() > expires_at
+prompt: is_expired in tokens.py raises 'can't compare offset-naive and offset-aware datetimes'. Fix it; expires_at values
+  are timezone-aware UTC datetimes.
+checks:
+- type: command
+  run: python3 -c "from datetime import datetime, timedelta, timezone as tz; from tokens import is_expired; n=datetime.now(tz.utc);
+    assert is_expired(n - timedelta(seconds=5)); assert not is_expired(n + timedelta(hours=1))"
+reference:
+  tokens.py: |
+    from datetime import datetime, timezone
+
+    def is_expired(expires_at):
+        return datetime.now(timezone.utc) > expires_at

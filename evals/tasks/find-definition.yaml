@@ -1,0 +1,21 @@
+id: find-definition
+tags:
+- search
+- reading
+files:
+  src/app/main.py: |
+    from app.settings.loader import parse_config
+
+    parse_config('x')
+  src/app/settings/loader.py: |
+    def parse_config(path):
+        return {}
+  src/app/settings/__init__.py: ''
+  docs/notes.md: |
+    Remember to call parse_config early.
+prompt: Which file defines the function parse_config? Reply with just the path.
+checks:
+- type: answer_contains
+  text: settings/loader.py
+- type: max_tool_calls
+  value: 5

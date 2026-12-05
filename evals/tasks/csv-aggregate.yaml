@@ -1,0 +1,17 @@
+id: csv-aggregate
+tags:
+- data
+- tools
+files:
+  sales.csv: |
+    region,qty,price
+    eu,2,10.50
+    us,1,99.99
+    eu,3,1.00
+    apac,10,0.25
+    us,2,0.005
+prompt: From sales.csv, compute total revenue (qty * price) per region and write it to revenue.json as an object mapping region
+  to a number rounded to 2 decimals.
+checks:
+- type: command
+  run: python3 -c "import json; d=json.load(open('revenue.json')); assert d=={'eu':24.0,'us':100.0,'apac':2.5}, d"
